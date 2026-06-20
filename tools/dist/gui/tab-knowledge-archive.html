@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAB 16: 知识资产归档 - CFA GUI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .card h3 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .switch-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .switch-group:last-child {
+            border-bottom: none;
+        }
+        
+        .switch-label {
+            flex: 1;
+        }
+        
+        .switch-label strong {
+            display: block;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        
+        .switch-label span {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 26px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #667eea;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .form-group input[type="text"],
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .info-text {
+            font-size: 12px;
+            color: #999;
+            margin-top: 6px;
+        }
+        
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .checkbox-item:hover {
+            background: #e9ecef;
+        }
+        
+        .checkbox-item input[type="checkbox"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-item label {
+            cursor: pointer;
+            flex: 1;
+        }
+        
+        .checkbox-item strong {
+            display: block;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .checkbox-item span {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-card h4 {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        .log-box {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        
+        .log-box .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-box .log-success {
+            color: #4ec9b0;
+        }
+        
+        .log-box .log-error {
+            color: #f44747;
+        }
+        
+        .log-box .log-info {
+            color: #569cd6;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #e3f2fd;
+            color: #1976d2;
+            border-radius: 12px;
+            font-size: 12px;
+            margin: 2px;
+        }
+        
+        .keyword-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .keyword-tag {
+            display: flex;
+            align-items: center;
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border-radius: 16px;
+            font-size: 13px;
+        }
+        
+        .keyword-tag button {
+            margin-left: 8px;
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+        }
+        
+        .keyword-tag button:hover {
+            color: #f44747;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 知识资产归档</h1>
+            <p>自动归档设计/规划/方案/总结/报告/经验/教训等11类知识资产</p>
+        </div>
+        
+        <!-- 统计卡片 -->
+        <div class="card">
+            <h3>📊 归档统计</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h4 id="stat-total">0</h4>
+                    <p>总归档数</p>
+                </div>
+                <div class="stat-card">
+                    <h4 id="stat-today">0</h4>
+                    <p>今日归档</p>
+                </div>
+                <div class="stat-card">
+                    <h4 id="stat-categories">0</h4>
+                    <p>已用分类</p>
+                </div>
+                <div class="stat-card">
+                    <h4 id="stat-success">100%</h4>
+                    <p>成功率</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 总开关 -->
+        <div class="card">
+            <h3>🔘 归档控制</h3>
+            <div class="switch-group">
+                <div class="switch-label">
+                    <strong>启用自动归档</strong>
+                    <span>AI完成文档后自动归档到knowledge_base</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="enable-auto-archive" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="switch-group">
+                <div class="switch-label">
+                    <strong>广播链自动触发</strong>
+                    <span>写入操作后自动检测并触发归档</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="enable-broadcast-trigger" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="switch-group">
+                <div class="switch-label">
+                    <strong>元数据校验</strong>
+                    <span>归档前检查元数据头部是否完整</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="enable-metadata-check" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        
+        <!-- 归档分类控制 -->
+        <div class="card">
+            <h3>📂 归档分类控制</h3>
+            <p style="color: #666; margin-bottom: 15px;">选择需要自动归档的文档类型</p>
+            <div class="checkbox-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-designs" checked>
+                    <label for="cat-designs">
+                        <strong>设计</strong>
+                        <span>架构设计、方案设计</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-plans" checked>
+                    <label for="cat-plans">
+                        <strong>规划</strong>
+                        <span>项目规划、实施计划</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-reports" checked>
+                    <label for="cat-reports">
+                        <strong>报告</strong>
+                        <span>验证报告、测试报告</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-summaries" checked>
+                    <label for="cat-summaries">
+                        <strong>总结</strong>
+                        <span>阶段总结、项目总结</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-experiences" checked>
+                    <label for="cat-experiences">
+                        <strong>经验教训</strong>
+                        <span>成功经验、失败教训、Bug</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-guides" checked>
+                    <label for="cat-guides">
+                        <strong>指引</strong>
+                        <span>操作指引、快速入门、教程</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-analyses" checked>
+                    <label for="cat-analyses">
+                        <strong>分析</strong>
+                        <span>问题分析、对比分析</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-instances" checked>
+                    <label for="cat-instances">
+                        <strong>实例</strong>
+                        <span>挂载实例、测试实例</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-decisions" checked>
+                    <label for="cat-decisions">
+                        <strong>决策</strong>
+                        <span>方案决策、技术选型</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-rules" checked>
+                    <label for="cat-rules">
+                        <strong>规则</strong>
+                        <span>铁律、原则、规定</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-documents" checked>
+                    <label for="cat-documents">
+                        <strong>文档</strong>
+                        <span>开发文档、说明</span>
+                    </label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="cat-archives" checked>
+                    <label for="cat-archives">
+                        <strong>归档</strong>
+                        <span>历史归档、版本归档</span>
+                    </label>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="selectAllCategories()">全选</button>
+                <button class="btn btn-secondary" onclick="deselectAllCategories()">取消全选</button>
+            </div>
+        </div>
+        
+        <!-- 自动落盘关键词自定义 -->
+        <div class="card">
+            <h3>🔑 自动落盘关键词自定义</h3>
+            <p style="color: #666; margin-bottom: 15px;">定义触发自动归档的关键词,AI文档中包含这些关键词时将自动归档</p>
+            
+            <div class="form-group">
+                <label>设计类关键词</label>
+                <input type="text" id="keywords-designs" value="设计,架构,方案,结构,模块">
+                <div class="info-text">用逗号分隔,例如: 设计,架构,方案</div>
+            </div>
+            
+            <div class="form-group">
+                <label>规划类关键词</label>
+                <input type="text" id="keywords-plans" value="规划,计划,路线,演进,roadmap">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>方案类关键词</label>
+                <input type="text" id="keywords-solutions" value="方案,解决,修复,优化,改进">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>总结类关键词</label>
+                <input type="text" id="keywords-summaries" value="总结,回顾,汇总,盘点,overview">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>报告类关键词</label>
+                <input type="text" id="keywords-reports" value="报告,测试,验证,审查,review">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>经验教训关键词</label>
+                <input type="text" id="keywords-experiences" value="经验,教训,踩坑,实践,最佳实践,Bug,修复,trap,pitfall">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>指引类关键词</label>
+                <input type="text" id="keywords-guides" value="指引,教程,入门,指南,guide,tutorial,howto">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>分析类关键词</label>
+                <input type="text" id="keywords-analyses" value="分析,对比,比较,评估,analysis">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>实例类关键词</label>
+                <input type="text" id="keywords-instances" value="实例,测试,运行,挂载,mount">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>决策类关键词</label>
+                <input type="text" id="keywords-decisions" value="决策,选择,权衡,decision,tradeoff">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="form-group">
+                <label>规则类关键词</label>
+                <input type="text" id="keywords-rules" value="铁律,原则,规定,规则,规范,rule,principle,regulation,核心规则,不可违反">
+                <div class="info-text">用逗号分隔(包含铁律、原则、规定)</div>
+            </div>
+            
+            <div class="form-group">
+                <label>文档类关键词</label>
+                <input type="text" id="keywords-documents" value="说明,文档,指南,教程,tutorial,API,使用,功能,配置,部署">
+                <div class="info-text">用逗号分隔(包含开发文档、说明)</div>
+            </div>
+            
+            <div class="form-group">
+                <label>归档类关键词</label>
+                <input type="text" id="keywords-archives" value="归档,archive,历史归档,版本归档">
+                <div class="info-text">用逗号分隔</div>
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="saveKeywords()">保存关键词</button>
+                <button class="btn btn-secondary" onclick="resetKeywords()">恢复默认</button>
+            </div>
+        </div>
+        
+        <!-- 高级设置 -->
+        <div class="card">
+            <h3>⚙️ 高级设置</h3>
+            <div class="form-group">
+                <label>归档路径</label>
+                <input type="text" id="archive-path" value="_memory_/knowledge_base">
+                <div class="info-text">知识资产归档根目录</div>
+            </div>
+            
+            <div class="form-group">
+                <label>文件名格式</label>
+                <input type="text" id="filename-format" value="{title}_{YYYYMMDD}_{HHMM}.md">
+                <div class="info-text">可用变量: {title}, {YYYYMMDD}, {HHMM}, {author}, {type}</div>
+            </div>
+            
+            <div class="form-group">
+                <label>最小文档长度</label>
+                <input type="number" id="min-doc-length" value="100" min="50" max="1000">
+                <div class="info-text">低于此长度的文档不会归档(避免碎片)</div>
+            </div>
+            
+            <div class="switch-group">
+                <div class="switch-label">
+                    <strong>保留原始文件</strong>
+                    <span>归档后不删除原始文件</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="keep-original" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="switch-group">
+                <div class="switch-label">
+                    <strong>自动生成索引</strong>
+                    <span>归档后自动更新INDEX.md</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="auto-index" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        
+        <!-- 操作日志 -->
+        <div class="card">
+            <h3>📝 归档日志</h3>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="refreshLog()">刷新日志</button>
+                <button class="btn btn-warning" onclick="clearLog()">清空日志</button>
+                <button class="btn btn-success" onclick="exportLog()">导出日志</button>
+            </div>
+            <div class="log-box" id="archive-log">
+                <div class="log-entry log-info">[2026-05-26 15:20:00] 系统初始化完成</div>
+                <div class="log-entry log-info">[2026-05-26 15:20:01] 加载归档配置...</div>
+                <div class="log-entry log-success">[2026-05-26 15:20:01] 自动归档已启用</div>
+                <div class="log-entry log-success">[2026-05-26 15:20:01] 广播链触发已启用</div>
+                <div class="log-entry log-success">[2026-05-26 15:20:01] 9个分类已启用</div>
+            </div>
+        </div>
+        
+        <!-- 快捷操作 -->
+        <div class="card">
+            <h3>🚀 快捷操作</h3>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="testArchive()">测试归档</button>
+                <button class="btn btn-secondary" onclick="migrateHistory()">迁移历史文档</button>
+                <button class="btn btn-success" onclick="rebuildIndex()">重建索引</button>
+                <button class="btn btn-warning" onclick="viewKnowledgeBase()">查看归档库</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 保存配置
+        async function saveConfig() {
+            const config = {
+                enable_auto_archive: document.getElementById('enable-auto-archive').checked,
+                enable_broadcast_trigger: document.getElementById('enable-broadcast-trigger').checked,
+                enable_metadata_check: document.getElementById('enable-metadata-check').checked,
+                categories: {
+                    designs: document.getElementById('cat-designs').checked,
+                    plans: document.getElementById('cat-plans').checked,
+                    reports: document.getElementById('cat-reports').checked,
+                    summaries: document.getElementById('cat-summaries').checked,
+                    experiences: document.getElementById('cat-experiences').checked,
+                    guides: document.getElementById('cat-guides').checked,
+                    analyses: document.getElementById('cat-analyses').checked,
+                    instances: document.getElementById('cat-instances').checked,
+                    decisions: document.getElementById('cat-decisions').checked,
+                    rules: document.getElementById('cat-rules').checked,
+                    documents: document.getElementById('cat-documents').checked,
+                    archives: document.getElementById('cat-archives').checked
+                },
+                keywords: {
+                    designs: document.getElementById('keywords-designs').value,
+                    plans: document.getElementById('keywords-plans').value,
+                    reports: document.getElementById('keywords-reports').value,
+                    summaries: document.getElementById('keywords-summaries').value,
+                    experiences: document.getElementById('keywords-experiences').value,
+                    guides: document.getElementById('keywords-guides').value,
+                    analyses: document.getElementById('keywords-analyses').value,
+                    instances: document.getElementById('keywords-instances').value,
+                    decisions: document.getElementById('keywords-decisions').value,
+                    rules: document.getElementById('keywords-rules').value,
+                    documents: document.getElementById('keywords-documents').value,
+                    archives: document.getElementById('keywords-archives').value
+                },
+                archive_path: document.getElementById('archive-path').value,
+                filename_format: document.getElementById('filename-format').value,
+                min_doc_length: parseInt(document.getElementById('min-doc-length').value),
+                keep_original: document.getElementById('keep-original').checked,
+                auto_index: document.getElementById('auto-index').checked
+            };
+            
+            try {
+                const response = await fetch('/api/knowledge-archive/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    addLog('配置已保存', 'success');
+                } else {
+                    addLog('配置保存失败', 'error');
+                }
+            } catch (error) {
+                addLog(`保存错误: ${error.message}`, 'error');
+            }
+        }
+        
+        // 加载配置
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/knowledge-archive/config');
+                const config = await response.json();
+                
+                document.getElementById('enable-auto-archive').checked = config.enable_auto_archive;
+                document.getElementById('enable-broadcast-trigger').checked = config.enable_broadcast_trigger;
+                document.getElementById('enable-metadata-check').checked = config.enable_metadata_check;
+                
+                // 加载分类
+                if (config.categories) {
+                    document.getElementById('cat-designs').checked = config.categories.designs !== false;
+                    document.getElementById('cat-plans').checked = config.categories.plans !== false;
+                    document.getElementById('cat-reports').checked = config.categories.reports !== false;
+                    document.getElementById('cat-summaries').checked = config.categories.summaries !== false;
+                    document.getElementById('cat-experiences').checked = config.categories.experiences !== false;
+                    document.getElementById('cat-guides').checked = config.categories.guides !== false;
+                    document.getElementById('cat-analyses').checked = config.categories.analyses !== false;
+                    document.getElementById('cat-instances').checked = config.categories.instances !== false;
+                    document.getElementById('cat-decisions').checked = config.categories.decisions !== false;
+                    document.getElementById('cat-rules').checked = config.categories.rules !== false;
+                    document.getElementById('cat-documents').checked = config.categories.documents !== false;
+                    document.getElementById('cat-archives').checked = config.categories.archives !== false;
+                }
+                
+                // 加载关键词
+                if (config.keywords) {
+                    document.getElementById('keywords-designs').value = config.keywords.designs || '设计,架构,方案,结构,模块';
+                    document.getElementById('keywords-plans').value = config.keywords.plans || '规划,计划,路线,演进,roadmap';
+                    document.getElementById('keywords-reports').value = config.keywords.reports || '报告,测试,验证,审查,review';
+                    document.getElementById('keywords-summaries').value = config.keywords.summaries || '总结,回顾,汇总,盘点,overview';
+                    document.getElementById('keywords-experiences').value = config.keywords.experiences || '经验,教训,踩坑,实践,最佳实践,Bug,修复,trap,pitfall';
+                    document.getElementById('keywords-guides').value = config.keywords.guides || '指引,教程,入门,指南,guide,tutorial,howto';
+                    document.getElementById('keywords-analyses').value = config.keywords.analyses || '分析,对比,比较,评估,analysis';
+                    document.getElementById('keywords-instances').value = config.keywords.instances || '实例,测试,运行,挂载,mount';
+                    document.getElementById('keywords-decisions').value = config.keywords.decisions || '决策,选择,权衡,decision,tradeoff';
+                    document.getElementById('keywords-rules').value = config.keywords.rules || '铁律,原则,规定,规则,规范,rule,principle,regulation,核心规则,不可违反';
+                    document.getElementById('keywords-documents').value = config.keywords.documents || '说明,文档,指南,教程,tutorial,API,使用,功能,配置,部署';
+                    document.getElementById('keywords-archives').value = config.keywords.archives || '归档,archive,历史归档,版本归档';
+                }
+                
+                // 加载高级设置
+                document.getElementById('archive-path').value = config.archive_path || '_memory_/knowledge_base';
+                document.getElementById('filename-format').value = config.filename_format || '{title}_{YYYYMMDD}_{HHMM}.md';
+                document.getElementById('min-doc-length').value = config.min_doc_length || 100;
+                document.getElementById('keep-original').checked = config.keep_original !== false;
+                document.getElementById('auto-index').checked = config.auto_index !== false;
+                
+                addLog('配置已加载', 'success');
+            } catch (error) {
+                addLog(`加载配置失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 保存关键词
+        async function saveKeywords() {
+            await saveConfig();
+            addLog('关键词已保存', 'success');
+        }
+        
+        // 恢复默认关键词(从API默认配置加载)
+        async function resetKeywords() {
+            try {
+                // 从API获取默认配置
+                const response = await fetch('/api/knowledge-archive/config');
+                const config = await response.json();
+                
+                if (config.defaults && config.defaults.keywords) {
+                    // 使用API返回的默认关键词
+                    const defaults = config.defaults.keywords;
+                    document.getElementById('keywords-designs').value = defaults.designs;
+                    document.getElementById('keywords-plans').value = defaults.plans;
+                    document.getElementById('keywords-reports').value = defaults.reports;
+                    document.getElementById('keywords-summaries').value = defaults.summaries;
+                    document.getElementById('keywords-experiences').value = defaults.experiences;
+                    document.getElementById('keywords-guides').value = defaults.guides;
+                    document.getElementById('keywords-analyses').value = defaults.analyses;
+                    document.getElementById('keywords-instances').value = defaults.instances;
+                    document.getElementById('keywords-decisions').value = defaults.decisions;
+                    document.getElementById('keywords-rules').value = defaults.rules;
+                    document.getElementById('keywords-documents').value = defaults.documents;
+                    document.getElementById('keywords-archives').value = defaults.archives;
+                } else {
+                    // 备用:使用前端内置默认值
+                    const fallbackDefaults = {
+                        designs: '设计,架构,方案,结构,模块',
+                        plans: '规划,计划,路线,演进,roadmap',
+                        reports: '报告,测试,验证,审查,review',
+                        summaries: '总结,回顾,汇总,盘点,overview',
+                        experiences: '经验,教训,踩坑,实践,最佳实践,Bug,修复,trap,pitfall',
+                        guides: '指引,教程,入门,指南,guide,tutorial,howto',
+                        analyses: '分析,对比,比较,评估,analysis',
+                        instances: '实例,测试,运行,挂载,mount',
+                        decisions: '决策,选择,权衡,decision,tradeoff',
+                        rules: '铁律,原则,规定,规则,规范,rule,principle,regulation,核心规则,不可违反',
+                        documents: '说明,文档,指南,教程,tutorial,API,使用,功能,配置,部署',
+                        archives: '归档,archive,历史归档,版本归档'
+                    };
+                    
+                    for (const [key, value] of Object.entries(fallbackDefaults)) {
+                        const el = document.getElementById(`keywords-${key}`);
+                        if (el) el.value = value;
+                    }
+                }
+                
+                // 保存默认关键词
+                await saveConfig();
+                addLog('关键词已恢复默认值', 'info');
+            } catch (error) {
+                addLog(`恢复默认失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 全选分类
+        function selectAllCategories() {
+            document.querySelectorAll('.checkbox-item input[type="checkbox"]').forEach(cb => {
+                cb.checked = true;
+            });
+            addLog('已启用全部分类', 'info');
+        }
+        
+        // 取消全选
+        function deselectAllCategories() {
+            document.querySelectorAll('.checkbox-item input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+            });
+            addLog('已禁用全部分类', 'info');
+        }
+        
+        // 添加日志
+        function addLog(message, type = 'info') {
+            const logBox = document.getElementById('archive-log');
+            const timestamp = new Date().toLocaleString('zh-CN');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logBox.appendChild(logEntry);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+        
+        // 刷新日志
+        async function refreshLog() {
+            try {
+                const response = await fetch('/api/knowledge-archive/logs');
+                const logs = await response.json();
+                
+                const logBox = document.getElementById('archive-log');
+                logBox.innerHTML = '';
+                logs.forEach(log => {
+                    addLog(log.message, log.type);
+                });
+            } catch (error) {
+                addLog(`刷新日志失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 清空日志
+        function clearLog() {
+            document.getElementById('archive-log').innerHTML = '';
+            addLog('日志已清空', 'info');
+        }
+        
+        // 导出日志
+        function exportLog() {
+            const logBox = document.getElementById('archive-log');
+            const blob = new Blob([logBox.innerText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `archive-log-${new Date().toISOString().slice(0,10)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            addLog('日志已导出', 'success');
+        }
+        
+        // 测试归档
+        async function testArchive() {
+            addLog('开始测试归档...', 'info');
+            try {
+                const response = await fetch('/api/knowledge-archive/test', { method: 'POST' });
+                const result = await response.json();
+                addLog(`测试结果: ${result.message}`, result.success ? 'success' : 'error');
+            } catch (error) {
+                addLog(`测试失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 迁移历史文档
+        async function migrateHistory() {
+            addLog('开始迁移历史文档...', 'info');
+            try {
+                const response = await fetch('/api/knowledge-archive/migrate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ days: 7 })
+                });
+                const result = await response.json();
+                addLog(`迁移完成: ${result.migrated} 个文档`, 'success');
+            } catch (error) {
+                addLog(`迁移失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 重建索引
+        async function rebuildIndex() {
+            addLog('开始重建索引...', 'info');
+            try {
+                const response = await fetch('/api/knowledge-archive/rebuild-index', { method: 'POST' });
+                const result = await response.json();
+                addLog(`索引重建完成: ${result.indexed} 个文档`, 'success');
+            } catch (error) {
+                addLog(`重建索引失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 查看归档库
+        function viewKnowledgeBase() {
+            // 打开知识资产浏览器页面
+            window.open('knowledge-base-viewer.html', '_blank');
+            addLog('正在打开知识资产浏览器...', 'info');
+        }
+        
+        // 页面加载时初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            loadConfig();
+            loadStats();
+            
+            // ⚡ 添加开关状态变化自动保存
+            document.getElementById('enable-auto-archive').addEventListener('change', autoSaveConfig);
+            document.getElementById('enable-broadcast-trigger').addEventListener('change', autoSaveConfig);
+            document.getElementById('enable-metadata-check').addEventListener('change', autoSaveConfig);
+            
+            // 分类复选框变化自动保存
+            document.querySelectorAll('.checkbox-item input[type="checkbox"]').forEach(cb => {
+                cb.addEventListener('change', autoSaveConfig);
+            });
+        });
+        
+        // 自动保存配置(开关状态变化时)
+        async function autoSaveConfig() {
+            const config = {
+                enable_auto_archive: document.getElementById('enable-auto-archive').checked,
+                enable_broadcast_trigger: document.getElementById('enable-broadcast-trigger').checked,
+                enable_metadata_check: document.getElementById('enable-metadata-check').checked,
+                categories: {
+                    designs: document.getElementById('cat-designs').checked,
+                    plans: document.getElementById('cat-plans').checked,
+                    reports: document.getElementById('cat-reports').checked,
+                    summaries: document.getElementById('cat-summaries').checked,
+                    experiences: document.getElementById('cat-experiences').checked,
+                    guides: document.getElementById('cat-guides').checked,
+                    analyses: document.getElementById('cat-analyses').checked,
+                    instances: document.getElementById('cat-instances').checked,
+                    decisions: document.getElementById('cat-decisions').checked,
+                    rules: document.getElementById('cat-rules').checked,
+                    documents: document.getElementById('cat-documents').checked,
+                    archives: document.getElementById('cat-archives').checked
+                },
+                keywords: {
+                    designs: document.getElementById('keywords-designs').value,
+                    plans: document.getElementById('keywords-plans').value,
+                    reports: document.getElementById('keywords-reports').value,
+                    summaries: document.getElementById('keywords-summaries').value,
+                    experiences: document.getElementById('keywords-experiences').value,
+                    guides: document.getElementById('keywords-guides').value,
+                    analyses: document.getElementById('keywords-analyses').value,
+                    instances: document.getElementById('keywords-instances').value,
+                    decisions: document.getElementById('keywords-decisions').value,
+                    rules: document.getElementById('keywords-rules').value,
+                    documents: document.getElementById('keywords-documents').value,
+                    archives: document.getElementById('keywords-archives').value
+                },
+                archive_path: document.getElementById('archive-path').value,
+                filename_format: document.getElementById('filename-format').value,
+                min_doc_length: parseInt(document.getElementById('min-doc-length').value),
+                keep_original: document.getElementById('keep-original').checked,
+                auto_index: document.getElementById('auto-index').checked
+            };
+            
+            try {
+                const response = await fetch('/api/knowledge-archive/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    // 静默保存,不显示日志
+                    console.log('✅ 配置已自动保存');
+                }
+            } catch (error) {
+                console.error('自动保存失败:', error);
+            }
+        }
+        
+        // 加载统计
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/knowledge-archive/stats');
+                const stats = await response.json();
+                
+                document.getElementById('stat-total').textContent = stats.total || 0;
+                document.getElementById('stat-today').textContent = stats.today || 0;
+                document.getElementById('stat-categories').textContent = stats.categories || 0;
+                document.getElementById('stat-success').textContent = stats.success_rate || '100%';
+            } catch (error) {
+                console.error('加载统计失败:', error);
+            }
+        }
+    </script>
+<script src="/approval-notify.js?v=7"></script>
+</body>
+</html>

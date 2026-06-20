@@ -1,0 +1,12 @@
+<div class="tab-content" id="tab-process">
+            <div class="card">
+                <div class="card-title">子进程管理 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadProcess()">刷新</button></div>
+                <div id="subprocDisplay"><div class="empty-msg">加载中...</div></div>
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">批量操作</div>
+                    <div class="config-row">
+                        <button class="action-btn warn" onclick="restartAllSubprocess()">🔄 重启全部子进程</button>
+                        <span id="batchRestartResult" style="font-size:12px;"></span>
+                    </div>
+                </div>
+            </div>

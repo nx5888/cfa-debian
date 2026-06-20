@@ -1,0 +1,23 @@
+{
+  "task": "gate_daemon闪退审计",
+  "root_cause": "双重管理冲突",
+  "chain": "start_gui.bat->_gui_server.py->_start_gate_daemon()->cfa_agent.py->p.kill()",
+  "total_depth": 1,
+  "nodes": [
+    {
+      "step": 0,
+      "file": "tools/_gui_server.py",
+      "findings": "start",
+      "next_target": "",
+      "ts": 1781855402.9080894
+    },
+    {
+      "step": 1,
+      "file": "tools/_gui_server.py",
+      "findings": "在startup_event中调用了_start_gate_daemon",
+      "next_target": "gate_daemon.py的_start_gate_daemon实现",
+      "ts": 1781855402.956518
+    }
+  ],
+  "concluded_at": "2026-06-19T15:50:03.050058"
+}

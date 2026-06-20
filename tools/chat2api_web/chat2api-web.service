@@ -1,0 +1,16 @@
+[Unit]
+Description=Chat2API Web Configuration Panel
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/debian/chat2api-web
+Environment=CHAT2API_HOST=http://127.0.0.1:8080
+Environment=CHAT2API_SECRET=mgmt_79188b35-69f2-445b-9c9b-9b713a6dcf27
+Environment=PORT=8081
+ExecStart=/usr/bin/python3 /home/debian/chat2api-web/app.py --port 8081
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,17 @@
+【终极任务：构建 CFA 待办任务自动注入与跨目录驱动 QwenPaw Claw 核心的外部监工脚本】
+核心目标：
+请在当前 CFA 系统目录（D:\workspace\_memory\tools）下，有一个名为 qwenpaw.py 的自动化监工脚本需要完善。该脚本需要打通 CFA 内部待办任务系统与外部 QwenPaw 主程序的连接，实现对 AI Agent 的无休止、自动化驱动。
+具体执行要求：
+1. 精准定位外部 Claw 核心与接口分析
+深入分析 D:\Program Files\QwenPaw 目录下的代码结构，找到 QwenPaw 的核心启动文件（如 claw.py、main.py 或核心的 Agent 类）。明确如何通过 Python 的 import 机制或命令行调用（subprocess），从外部精准触发 QwenPaw 的 AI 思考与执行能力。
+2. 实现 CFA 待办任务自动注入逻辑
+在脚本中增加一个“任务注入”模块，用于打通 CFA 内部待办任务与 agent_state.json 的连接：
+定位待办机制：分析当前 CFA 系统的代码结构，找到系统自动生成、存储待办任务的核心模块或数据结构。
+任务自动写入：编写逻辑，能够实时抓取 CFA 系统内最新生成的待办任务，并将其自动写入到同目录下的 agent_state.json 文件中。
+状态同步与去重：在写入任务时，要做好状态判断。如果 agent_state.json 中已有正在执行的任务（status 为 pending），则暂不覆盖；只有当监工脚本将上一个任务状态更新为 completed 后，才自动填入下一个 CFA 待办任务，确保任务不丢失、不冲突。
+3. 构建跨目录绝对路径体系
+脚本必须内置严谨的绝对路径处理逻辑（推荐使用 Python 的 os 或 pathlib 库）。确保脚本在 D:\workspace\_memory\tools 下运行时，既能精准读写当前目录下的 agent_state.json 任务状态文件，又能准确指向并调用 D:\Program Files\QwenPaw 下的核心程序，同时能够正确读取 CFA 系统内部的待办任务源。
+4. 打造鲁棒的自动化死循环
+实现一个带有异常捕获（try-except）和智能休眠机制（如任务完成或报错后休眠 10 秒）的死循环。当监测到 agent_state.json 中的状态为 pending 时，自动提取任务，通过调用 QwenPaw 的核心接口喂给 AI 执行；AI 执行完毕后，脚本自动更新 JSON 状态，并触发 CFA 系统检查是否需要生成下一个优化任务。
+5. 自主测试与闭环验收
+脚本编写完成后，请自主在后台启动并测试该脚本。通过模拟 CFA 系统生成待办任务，验证它是否能成功写入 agent_state.json，并成功触发外部监工脚本去驱动 QwenPaw 执行，最终实现“CFA 生成任务 -> 写入 JSON -> 监工调用 QwenPaw -> QwenPaw 执行 -> CFA 验收并生成新任务”的完美全自动闭环。

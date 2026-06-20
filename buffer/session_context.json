@@ -1,0 +1,253 @@
+{
+  "version": "1.0",
+  "session": {
+    "id": "20260619-unknown-model",
+    "mount_time": "2026-06-19T20:09:38.232519",
+    "model": "unknown-model",
+    "mode": "MANDATORY_GATE"
+  },
+  "focus": {
+    "known_issues": [
+      {
+        "id": "CLOSE_WAIT",
+        "severity": "medium",
+        "status": "open",
+        "summary": "Port 8899: 10 CLOSE_WAIT 连接，可能 socket 泄漏",
+        "detail_ref": "buffer/detail_close_wait.md",
+        "found_at": "2026-06-19 20:09"
+      },
+      {
+        "id": "RTS_PARSE_ERROR",
+        "severity": "low",
+        "status": "open",
+        "summary": "RTS 信号解析错误: 2 条（含无效方向 BAD 等）",
+        "detail_ref": "buffer/detail_rts_parse_errors.md",
+        "found_at": "2026-06-19 20:09"
+      }
+    ],
+    "pending_task": "请帮我用 Python 写一个贪吃蛇小游戏，要求包含计分功能和加速机制。"
+  },
+  "discovered_context": [],
+  "hot_rules": [
+    "MG模式下功能变更须用户同意或提出——AI主动发现优化点并建议，但未经批准不得自行修改(如缓存命中率标签/算法)",
+    "修复后必须用Playwright+API双重验证，确认无JS错误+功能正常，严禁未验证直接报告",
+    "含中文文件禁止用Edit工具读写，必须用Python脚本(subprocess+git show或直接open)操作，防止UTF-8编码损坏",
+    "优先通过向量库(cfa_memory/documents collection)查询已有知识，而非全文grep",
+    "缓冲区文件仅当前会话有效，有价值的内容通过归档API写入knowledge_base/",
+    "每次发现新系统知识后更新 session_context.json 的 discovered_context",
+    "会话结束时清理 buffer/ 目录中无价值的临时文件",
+    "自动裁剪: discovered_context 最多15条、仅保留7天内高置信度条目，防轻量模型过载",
+    "手动构建上下文快照: python cfamonitor.py --上下文快照 或 python _build_session_context.py --auto",
+    "技能库有playwright_browser/Umi-OCR，GUI验证优先用视觉测试而非纯API检查"
+  ],
+  "work_in_progress": {
+    "current_task": "",
+    "started_at": "",
+    "related_files": []
+  },
+  "system_snapshot": {
+    "mode": "MANDATORY_GATE",
+    "startup_verified": true,
+    "gui_listening": true,
+    "git_dirty": false,
+    "git_uncommitted": 0,
+    "vector_db_size_mb": 160.7,
+    "knowledge_assets": 572,
+    "loaded_layers": [],
+    "recent_errors": [
+      {
+        "file": "rts_parse_errors.log",
+        "errors": [
+          "[2026-06-19 18:19:35] ERROR: parse error: Unknown direction: 'BAD', valid: ['BUY', 'SELL', 'RESONANCE']",
+          "[2026-06-19 18:19:35] ERROR: missing signal_id"
+        ]
+      }
+    ]
+  },
+  "session_log": [
+    {
+      "ts": "2026-06-01 14:08:15",
+      "event": "会话挂载 (model=deepseek-v4-flash-free)"
+    },
+    {
+      "ts": "2026-06-01 14:20:00",
+      "event": "实施: 分层会话上下文机制 — 创建 _build_session_context.py, 生成 session_context.json, 创建 detail 文件, 集成到 cfamonitor --auto 步骤1.6"
+    },
+    {
+      "ts": "2026-06-01 14:40:00",
+      "event": "关联开发文档: 从 DEVELOP.md 找到 CLOSE_WAIT 相关 (§3.40 cfa_agent, §4.1 GUI) 和 RTS 相关 (§3.32-3.39 信号链) 章节, 写入 discovered_context"
+    },
+    {
+      "ts": "2026-06-01 14:50:00",
+      "event": "增加中文指令: cfamonitor.py 新增 --上下文快照 参数, session_context.json hot_rules 记录用法"
+    },
+    {
+      "ts": "2026-06-01 15:00:00",
+      "event": "防过载保护: _build_session_context.py 新增 prune_discovered() 裁剪机制 — 最多15条、7天过期、仅保留高置信度"
+    },
+    {
+      "ts": "2026-06-01 14:37:35",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-01 14:41:44",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-01 15:11:13",
+      "event": "会话挂载 (model=DeepSeek-V4-Flash)"
+    },
+    {
+      "ts": "2026-06-01 15:17:37",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-03 03:35:25",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-03 14:14:11",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-03 14:37:01",
+      "event": "会话挂载 (model=deepseek-v4-pro)"
+    },
+    {
+      "ts": "2026-06-03 18:58:09",
+      "event": "铁律落盘: Edit工具禁止操作含中文文件, 已记录到hot_rules + discovered_context"
+    },
+    {
+      "ts": "2026-06-03 19:06:42",
+      "event": "铁律落盘: 修复后必须先验证再报告, 已记录到hot_rules"
+    },
+    {
+      "ts": "2026-06-03 19:24:47",
+      "event": "铁律落盘: MG模式下功能变更须用户同意, AI须主动发现和建议"
+    },
+    {
+      "ts": "2026-06-05 18:20:49",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-06 20:57:32",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-06 20:57:54",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-07 04:10:53",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-08 22:11:21",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-09 19:22:23",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-11 05:31:42",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-11 05:32:03",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-14 00:50:17",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-15 12:35:54",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-15 17:27:13",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-15 21:27:47",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-16 01:27:31",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-16 05:32:11",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-16 09:47:40",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-16 18:39:06",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-16 23:06:26",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-17 03:11:38",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-17 13:20:24",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-17 17:27:13",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-17 21:56:30",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-18 01:55:11",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-18 06:07:16",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-18 10:20:50",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-18 14:35:10",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-18 18:42:43",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-18 22:52:22",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-19 03:07:21",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-19 11:38:34",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-19 16:01:09",
+      "event": "会话挂载 (model=unknown-model)"
+    },
+    {
+      "ts": "2026-06-19 20:09:38",
+      "event": "会话挂载 (model=unknown-model)"
+    }
+  ]
+}

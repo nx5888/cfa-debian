@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MG模式 - 审批中心</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f1419; color: #e7e9ea; min-height: 100vh; }
+.container { max-width: 800px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 24px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+h1 .badge { background: #1d9bf0; color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 12px; }
+.subtitle { color: #71767b; font-size: 14px; margin-bottom: 24px; }
+.status-bar { display: flex; gap: 16px; margin-bottom: 24px; padding: 12px 16px; background: #16202a; border-radius: 12px; }
+.status-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-dot.green { background: #00ba7c; }
+.status-dot.red { background: #f4212e; }
+.status-dot.yellow { background: #ffd400; }
+.section { margin-bottom: 24px; }
+.section-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.section-title .count { background: #2f3336; padding: 2px 8px; border-radius: 10px; font-size: 12px; color: #71767b; }
+.card { background: #16202a; border: 1px solid #2f3336; border-radius: 12px; padding: 16px; margin-bottom: 12px; transition: border-color 0.2s; }
+.card:hover { border-color: #1d9bf0; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.card-id { font-family: monospace; color: #1d9bf0; font-size: 14px; }
+.card-time { color: #71767b; font-size: 12px; }
+.card-op { font-size: 14px; margin-bottom: 4px; }
+.card-op code { background: #2f3336; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+.card-gates { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
+.gate-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #f4212e22; color: #f4212e; border: 1px solid #f4212e44; }
+.card-actions { display: flex; gap: 8px; margin-top: 12px; }
+.btn { padding: 8px 20px; border: none; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-approve { background: #00ba7c; color: #fff; }
+.btn-approve:hover { background: #00a36c; }
+.btn-reject { background: transparent; color: #f4212e; border: 1px solid #f4212e; }
+.btn-reject:hover { background: #f4212e22; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.empty { text-align: center; padding: 40px; color: #71767b; }
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.history-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #16202a; border-radius: 8px; margin-bottom: 8px; font-size: 13px; }
+.history-icon { font-size: 18px; min-width: 24px; }
+.history-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-time { color: #71767b; font-size: 11px; min-width: 80px; }
+.history-type { color: #888; font-size: 11px; min-width: 60px; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; padding: 8px; }
+.pagination button { background: #2f3336; color: #e7e9ea; border: none; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+.pagination button:hover:not(:disabled) { background: #1d9bf0; }
+.pagination .info { color: #71767b; font-size: 12px; }
+.pagination .total { color: #71767b; font-size: 12px; margin-right: 12px; }
+.pagination select { background: #2f3336; color: #e7e9ea; border: 1px solid #2f3336; border-radius: 4px; padding: 4px 8px; font-size: 12px; }
+.toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; font-size: 14px; z-index: 999; transform: translateX(120%); transition: transform 0.3s; }
+.toast.show { transform: translateX(0); }
+.toast.success { background: #00ba7c; color: #fff; }
+.toast.error { background: #f4212e; color: #fff; }
+.reason-input { width: 100%; background: #0f1419; border: 1px solid #2f3336; border-radius: 8px; padding: 8px 12px; color: #e7e9ea; font-size: 13px; margin-top: 8px; resize: none; }
+.reason-input:focus { outline: none; border-color: #1d9bf0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔒 MG审批中心 <span class="badge" id="mode-badge">检查中...</span></h1>
+  <p class="subtitle">MG模式下的操作审批管理</p>
+
+  <div class="status-bar">
+    <div class="status-item"><span class="status-dot" id="mode-dot"></span><span id="mode-text">加载中</span></div>
+    <div class="status-item"><span class="status-dot yellow"></span><span id="pending-count">0 待审批</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">待审批请求 <span class="count" id="pending-badge">0</span></div>
+    <div id="pending-list"><div class="empty"><div class="empty-icon">⏳</div>加载中...</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">审批历史 <span class="count" id="history-total">共 0 条</span></div>
+    <div id="history-list"><div class="empty" style="padding:20px;color:#71767b;">暂无历史记录</div></div>
+    <div class="pagination" id="history-pagination" style="display:none;">
+      <span class="total" id="history-page-total">共 0 条</span>
+      <select id="history-page-size" onchange="historyReload()">
+        <option value="10">10条/页</option>
+        <option value="20" selected>20条/页</option>
+        <option value="50">50条/页</option>
+      </select>
+      <button id="history-prev-btn" onclick="historyPrevPage()" disabled>◀ 上一页</button>
+      <span class="info" id="history-page-info">第 1 / 1 页</span>
+      <button id="history-next-btn" onclick="historyNextPage()" disabled>下一页 ▶</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = window.location.origin;
+let _allHistory = [];
+let _historyPage = 0;
+
+// 操作类型中文映射
+const OP_MAP = {
+  'config': '配置变更',
+  'arch_change': '架构变更',
+  'delete': '删除操作',
+  'code_change': '代码变更',
+  'honeypot_block': '🛡️ 蜜罐IP封禁'
+};
+
+// 闸门中文映射
+const GATE_MAP = {
+  'G1': '意图审查',
+  'G2': '路径审查',
+  'G3': '方案审查',
+  'G4': '盲点检查',
+  'G5': '结论验证',
+  'G6': '执行确认',
+  'G7': '最终确认'
+};
+
+// 目标路径中文描述
+function describeTarget(target) {
+  if (target.includes('/architect-mode')) return '模式切换（野生模式/MG模式）';
+  if (target.includes('/config/search')) return '搜索配置';
+  if (target.includes('/config/advanced')) return '高级配置';
+  if (target.includes('/config/basic')) return '基础配置';
+  if (target.includes('/knowledge')) return '知识库操作';
+  return target;
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function timeAgo(ts) {
+  const d = Math.floor(Date.now()/1000 - ts);
+  if (d < 60) return d + '秒前';
+  if (d < 3600) return Math.floor(d/60) + '分钟前';
+  return Math.floor(d/3600) + '小时前';
+}
+
+async function fetchStatus() {
+  try {
+    const r = await fetch(API + '/api/config/architect-mode/status');
+    const d = await r.json();
+    const s = d.status || {};
+    const mg = s.config?.mandatory_gate?.enabled;
+    const active = s.active;
+    const dot = document.getElementById('mode-dot');
+    const badge = document.getElementById('mode-badge');
+    const text = document.getElementById('mode-text');
+    if (active) {
+      dot.className = 'status-dot green';
+      badge.textContent = '野生模式';
+      badge.style.background = '#00ba7c';
+      text.textContent = 'AUTONOMOUS';
+    } else if (mg) {
+      dot.className = 'status-dot red';
+      badge.textContent = 'MG模式';
+      badge.style.background = '#f4212e';
+      text.textContent = 'MANDATORY_GATE';
+    } else {
+      dot.className = 'status-dot yellow';
+      badge.textContent = '裸奔模式';
+      badge.style.background = '#ffd400';
+      badge.style.color = '#000';
+      text.textContent = 'UNPROTECTED';
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function fetchPending() {
+  try {
+    const r = await fetch(API + '/api/approve/pending');
+    const d = await r.json();
+    const list = d.pending || [];
+    const container = document.getElementById('pending-list');
+    document.getElementById('pending-badge').textContent = list.length;
+    document.getElementById('pending-count').textContent = list.length + ' 待审批';
+
+    if (list.length === 0) {
+      container.innerHTML = '<div class="empty"><div class="empty-icon">✅</div>暂无待审批请求</div>';
+      return;
+    }
+
+    container.innerHTML = list.map(item => {
+      if (item.type === 'honeypot_block') {
+        const loc = item.geo ? `${item.geo.country||'?'} ${item.geo.city||'?'}` : '?';
+        const remaining = Math.max(0, item.timeout_seconds - (Date.now()/1000 - item.created_at));
+        const secs = Math.floor(remaining);
+        return `
+          <div class="card" id="card-${item.request_id}" data-target="${escapeHtml(item.target || item.operation || '')}" style="border-color:#ff980044;">
+            <div class="card-header">
+              <span class="card-id">🛡️ 蜜罐封禁审批</span>
+              <span class="card-time">${timeAgo(item.created_at)} · 剩余${secs}秒</span>
+            </div>
+            <div style="margin:8px 0;padding:10px;background:#0f1419;border-radius:8px;font-size:13px;line-height:1.8;">
+              <div style="font-size:15px;margin-bottom:6px;">🚨 ${item.msg}</div>
+              <div><strong>IP：</strong><code style="color:#ff9800;">${item.ip}</code></div>
+              <div><strong>端口：</strong>${item.port}</div>
+              <div><strong>地理位置：</strong>${loc}</div>
+            </div>
+            <div style="font-size:12px;color:#71767b;margin-bottom:8px;">💡 批准后将通过 netsh 防火墙封禁该IP</div>
+            <div class="card-actions">
+              <button class="btn btn-approve" onclick="doApprove('${item.request_id}', true)">🚫 封禁IP</button>
+              <button class="btn btn-reject" onclick="doApprove('${item.request_id}', false)">🔇 忽略</button>
+            </div>
+          </div>
+        `;
+      }
+      const gates = (item.missing_gates || []).map(g => 
+        `<span class="gate-tag">${GATE_MAP[g] || g} (${g})</span>`
+      ).join('');
+      const remaining = Math.max(0, item.timeout_seconds - (Date.now()/1000 - item.created_at));
+      const mins = Math.floor(remaining / 60);
+      const opName = OP_MAP[item.operation] || item.operation;
+      const targetDesc = describeTarget(item.target);
+      return `
+        <div class="card" id="card-${item.request_id}">
+          <div class="card-header">
+            <span class="card-id"># ${item.request_id}</span>
+            <span class="card-time">${timeAgo(item.created_at)} · 剩余${mins}分钟</span>
+          </div>
+          <div style="margin:8px 0;padding:10px;background:#0f1419;border-radius:8px;font-size:13px;line-height:1.6;">
+            <div><strong>🔧 操作类型：</strong>${opName}</div>
+            <div><strong>🎯 操作目标：</strong>${targetDesc}</div>
+            <div><strong>📋 原始路径：</strong><code style="font-size:12px;color:#71767b;">${item.target}</code></div>
+          </div>
+          <div style="font-size:13px;color:#a0a5aa;margin-bottom:4px;">⚠️ 需通过以下闸门：</div>
+          <div class="card-gates">${gates}</div>
+          <textarea class="reason-input" id="reason-${item.request_id}" rows="1" placeholder="审批理由（可选）"></textarea>
+          <div style="font-size:12px;color:#71767b;margin:6px 0;">💡 也可在对话框回复“允许”或“拒绝”进行文字审批</div>
+          <div class="card-actions">
+            <button class="btn btn-approve" onclick="doApprove('${item.request_id}', true)">✅ 允许</button>
+            <button class="btn btn-reject" onclick="doApprove('${item.request_id}', false)">❌ 拒绝</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch(e) {
+    console.error(e);
+    document.getElementById('pending-list').innerHTML = '<div class="empty">⚠️ 获取失败</div>';
+  }
+}
+
+async function doApprove(requestId, approved) {
+  const reason = document.getElementById('reason-' + requestId)?.value || '';
+  const btns = document.querySelectorAll('#card-' + requestId + ' .btn');
+  btns.forEach(b => b.disabled = true);
+
+  try {
+    const r = await fetch(API + '/api/approve/text', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        action: approved ? '允许' : '拒绝',
+        request_id: requestId,
+        reason: reason || '页面审批'
+      })
+    });
+    const d = await r.json();
+    if (d.success) {
+      showToast(approved ? '✅ 已允许' : '❌ 已拒绝');
+      // 追加到历史并刷新（携带 target/reason 便于列表显示）
+      const cardEl = document.getElementById('card-' + requestId);
+      const cardTarget = cardEl ? (cardEl.getAttribute('data-target') || '') : '';
+      _allHistory.unshift({
+        request_id: requestId, approved: approved, ts: Date.now()/1000,
+        target: cardTarget || '',
+        reason: reason || d.message || '',
+        message: d.message || '', operation: d.message || '', type: 'gate'
+      });
+      _historyPage = 0;
+      renderHistoryPage();
+      setTimeout(fetchPending, 300);
+      setTimeout(fetchStatus, 500);
+    } else {
+      showToast('⚠️ ' + (d.message || '审批失败'), 'error');
+      btns.forEach(b => b.disabled = false);
+    }
+  } catch(e) {
+    showToast('❌ 请求失败', 'error');
+    btns.forEach(b => b.disabled = false);
+  }
+}
+
+function renderHistoryPage() {
+  const container = document.getElementById('history-list');
+  const pagination = document.getElementById('history-pagination');
+  const total = _allHistory.length;
+  const size = parseInt(document.getElementById('history-page-size').value);
+  const pages = Math.max(1, Math.ceil(total / size));
+  
+  document.getElementById('history-total').textContent = '共 ' + total + ' 条';
+  document.getElementById('history-page-total').textContent = '共 ' + total + ' 条';
+  
+  if (_historyPage >= pages) _historyPage = pages - 1;
+  const start = _historyPage * size;
+  const pageData = _allHistory.slice(start, start + size);
+  
+  document.getElementById('history-page-info').textContent = '第 ' + (_historyPage + 1) + ' / ' + pages + ' 页';
+  document.getElementById('history-prev-btn').disabled = _historyPage <= 0;
+  document.getElementById('history-next-btn').disabled = _historyPage >= pages - 1;
+  
+  if (pageData.length === 0) {
+    container.innerHTML = '<div class="empty" style="padding:20px;color:#71767b;">暂无历史记录</div>';
+    pagination.style.display = 'none';
+    return;
+  }
+  
+  pagination.style.display = 'flex';
+  const statusColor = {'approved':'#00ba7c','rejected':'#f4212e','timeout':'#ffd400'};
+  const statusIcon = {'approved':'✅','rejected':'❌','timeout':'⏰'};
+  
+  container.innerHTML = pageData.map(function(h) {
+    const approved = h.approved === true || h.approved === 'true';
+    const timedout = h.reason === 'timeout';
+    const rejected = !approved && !timedout;
+    const icon = timedout ? '⏰' : (approved ? '✅' : '❌');
+    const label = timedout ? '超时' : (approved ? '已允许' : '已拒绝');
+    const color = timedout ? '#ffd400' : (approved ? '#00ba7c' : '#f4212e');
+    const ts = h.ts ? new Date(parseFloat(h.ts) * 1000).toLocaleString() : '';
+    const target = h.target || '';
+    const reason = h.reason || h.operation || h.message || '';
+    const opType = h.type || 'gate';
+    return '<div class="history-item" style="border-left:3px solid ' + color + ';flex-direction:column;align-items:stretch;gap:4px;">' +
+      '<div style="display:flex;align-items:center;gap:12px;">' +
+        '<span class="history-icon">' + icon + '</span>' +
+        '<span class="history-type" style="color:' + color + ';font-weight:600;">' + label + '</span>' +
+        '<span style="flex:1;font-size:13px;color:#e7e9ea;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(target) + '">' + escapeHtml(target || opType) + '</span>' +
+        '<span class="history-time">' + ts + '</span>' +
+      '</div>' +
+      (reason ? '<div style="font-size:12px;color:#71767b;margin-left:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(reason) + '">' + escapeHtml(reason.slice(0,120)) + '</div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+function historyPrevPage() { if (_historyPage > 0) { _historyPage--; renderHistoryPage(); } }
+function historyNextPage() { _historyPage++; renderHistoryPage(); }
+function historyReload() { _historyPage = 0; fetchHistory(); renderHistoryPage(); }
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function fetchHistory() {
+  try {
+    const r = await fetch(API + '/api/approve/history');
+    const d = await r.json();
+    if (d.success && d.history) {
+      _allHistory = d.history.map(function(h) {
+        return {
+          request_id: h.request_id || h.id || '?',
+          approved: h.approved,
+          ts: h.ts || h.time || 0,
+          message: h.message || '',
+          target: h.target || '',
+          type: h.type || 'gate',
+          operation: h.operation || '',
+          reason: h.reason || h.operation || h.message || ''
+        };
+      });
+      _historyPage = 0;
+      renderHistoryPage();
+    }
+  } catch(e) { console.error(e); }
+}
+
+// 初始加载
+fetchStatus();
+fetchPending();
+fetchHistory();
+// 每5秒自动刷新
+setInterval(fetchPending, 5000);
+setInterval(fetchStatus, 10000);
+setInterval(fetchHistory, 15000);
+</script>
+<script src="/approval-notify.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "sessionId": "afec4501-4d81-48dc-afee-6af6c14faf56",
+  "linearHistory": [],
+  "linearHistoryIndex": 0,
+  "initialFileContents": [],
+  "recentSnapshot": {
+    "entries": []
+  },
+  "timeline": {
+    "checkpoints": [
+      {
+        "checkpointId": "bc8d76da-70e0-4a34-9f0c-4c7668c1e1ae",
+        "epoch": 0,
+        "label": "Initial State",
+        "description": "Starting point before any edits"
+      }
+    ],
+    "currentEpoch": 1,
+    "fileBaselines": [],
+    "operations": [],
+    "epochCounter": 1
+  }
+}

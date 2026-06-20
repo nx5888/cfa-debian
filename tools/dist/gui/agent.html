@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>盘古管理控制台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #f5f5f5; color: #333;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; padding: 16px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .header-right { display: flex; gap: 10px; align-items: center; }
+        .hdr-btn {
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 13px;
+            transition: background 0.2s;
+        }
+        .hdr-btn:hover { background: rgba(255,255,255,0.35); }
+        .refresh-info { font-size: 12px; opacity: 0.7; }
+        .auth-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;
+        }
+        .auth-badge.unauth { background: rgba(255,82,82,0.3); color: #ff5252; }
+        .auth-badge.auth { background: rgba(76,175,80,0.3); color: #4caf50; }
+
+        /* Tab导航 */
+        .tab-bar {
+            background: white; padding: 0 30px;
+            border-bottom: 1px solid #e0e0e0; display: flex; gap: 0;
+            overflow-x: auto; position: sticky; top: 0; z-index: 100;
+        }
+        .tab-btn {
+            padding: 14px 18px; border: none; background: none;
+            cursor: pointer; font-size: 13px; font-weight: 500; color: #888;
+            border-bottom: 3px solid transparent; white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: #667eea; background: #f8f9ff; }
+        .tab-btn.active { color: #667eea; border-bottom-color: #667eea; }
+        .tab-btn.placeholder { opacity: 0.5; font-style: italic; }
+
+        .container { max-width: 1200px; width: auto; margin: 20px auto; padding: 0 24px; box-sizing: border-box; }
+        .tab-content { display: none; width: 100%; max-width: 100%; overflow-x: hidden; }
+        .tab-content.active { display: block; }
+
+        /* 现有样式保留 */
+        .conn-card {
+            border-radius: 12px; padding: 25px 30px;
+            color: white; margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: background 0.5s;
+        }
+        .conn-card.online { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .conn-card.offline { background: linear-gradient(135deg, #cb2d3e, #ef473a); }
+        .conn-label { font-size: 13px; opacity: 0.85; margin-bottom: 4px; }
+        .conn-status { font-size: 28px; font-weight: bold; }
+        .conn-meta { display: flex; gap: 30px; }
+        .conn-meta-item { text-align: center; }
+        .conn-meta-val { font-size: 20px; font-weight: bold; }
+        .conn-meta-lbl { font-size: 11px; opacity: 0.8; margin-top: 3px; }
+
+        .card {
+            background: white; border-radius: 12px;
+            padding: 20px 25px; margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .card-title {
+            font-size: 15px; font-weight: 600; color: #444;
+            margin-bottom: 16px; display: flex;
+            align-items: center; gap: 8px;
+        }
+
+        .perf-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .gauge-box { text-align: center; }
+        .gauge-circle {
+            width: 90px; height: 90px; border-radius: 50%;
+            position: relative; margin: 0 auto 8px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .gauge-circle::before {
+            content: ''; position: absolute; inset: 5px;
+            background: white; border-radius: 50%;
+        }
+        .gauge-val { position: relative; z-index: 1; font-size: 18px; font-weight: bold; color: #333; }
+        .gauge-lbl { font-size: 12px; color: #888; }
+        .gauge-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+        .idle-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+        }
+        .idle-badge.active { background: #e8f5e9; color: #2e7d32; }
+        .idle-badge.idle   { background: #fff3e0; color: #e65100; }
+        .idle-dot { width: 7px; height: 7px; border-radius: 50%; }
+        .idle-dot.active { background: #4caf50; }
+        .idle-dot.idle   { background: #ff9800; }
+
+        .coord-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .coord-table th { text-align: left; padding: 8px 10px; border-bottom: 2px solid #e0e0e0; color: #666; font-weight: 600; font-size: 11px; }
+        .coord-table td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; }
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+        .status-dot.online  { background: #4caf50; }
+        .status-dot.offline { background: #bbb; }
+        .status-dot.busy    { background: #ff9800; }
+        .empty-msg { padding: 25px; text-align: center; color: #aaa; font-size: 13px; }
+
+        .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+        .mod-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px; border-radius: 8px;
+            background: #f8f9fa; font-size: 12px;
+        }
+        .mod-icon { font-size: 14px; }
+        .mod-name { flex: 1; font-weight: 500; }
+        .mod-status { font-size: 11px; font-weight: 600; }
+        .mod-status.ok  { color: #2e7d32; }
+        .mod-status.off { color: #bbb; }
+
+        .log-stats { display: flex; gap: 25px; flex-wrap: wrap; }
+        .log-stat-val { font-size: 22px; font-weight: bold; color: #667eea; }
+        .log-stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+
+        .config-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+        .config-row label { font-size: 12px; color: #666; min-width: 70px; }
+        .config-row select, .config-row input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; }
+        .apply-btn { padding: 7px 18px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .apply-btn:hover { background: #5568d3; }
+        .apply-btn:disabled { background: #ccc; cursor: not-allowed; }
+        #config-result { margin-top: 8px; font-size: 12px; }
+
+        /* 新增样式：管理表格/列表/按钮 */
+        .mgmt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+        .mgmt-card { background: #f8f9fa; border-radius: 10px; padding: 16px; border: 1px solid #eee; }
+        .mgmt-card h3 { font-size: 14px; margin-bottom: 8px; color: #444; }
+        .mgmt-card .row { display: flex; justify-content: space-between; font-size: 13px; margin: 4px 0; }
+        .mgmt-card .row .lbl { color: #888; }
+        .mgmt-card .row .val { font-weight: 500; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+        .tag.green { background: #e8f5e9; color: #2e7d32; }
+        .tag.red { background: #ffebee; color: #c62828; }
+        .tag.orange { background: #fff3e0; color: #e65100; }
+        .tag.gray { background: #f5f5f5; color: #888; }
+        .tag.blue { background: #e3f2fd; color: #1565c0; }
+
+        .action-btn {
+            padding: 6px 14px; border: none; border-radius: 6px;
+            cursor: pointer; font-size: 12px; font-weight: 600;
+            background: #667eea; color: white; transition: background 0.2s;
+        }
+        .action-btn:hover { background: #5568d3; }
+        .action-btn:disabled { background: #ccc; cursor: not-allowed; }
+        .action-btn.danger { background: #e53935; }
+        .action-btn.danger:hover { background: #c62828; }
+        .action-btn.warn { background: #ff9800; }
+        .action-btn.warn:hover { background: #f57c00; }
+
+        .stat-row { display: flex; gap: 20px; flex-wrap: wrap; margin: 10px 0; }
+        .stat-box { text-align: center; padding: 12px 20px; background: #f8f9fa; border-radius: 10px; flex: 1; min-width: 100px; }
+        .stat-box .num { font-size: 24px; font-weight: bold; color: #667eea; }
+        .stat-box .lbl { font-size: 11px; color: #888; margin-top: 2px; }
+
+        .proc-list { }
+        .proc-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 14px; background: #f8f9fa; border-radius: 8px; margin-bottom: 8px;
+        }
+        .proc-item .info { font-size: 13px; }
+        .proc-item .info strong { font-size: 14px; }
+        .proc-item .info .sub { color: #888; font-size: 12px; margin-left: 8px; }
+
+        .repair-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .repair-table th { text-align: left; padding: 8px 10px; border-bottom: 2px solid #e0e0e0; color: #666; font-weight: 600; }
+        .repair-table td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; }
+
+        /* 聊天区样式 */
+        .chat-area { display: flex; flex-direction: column; height: 600px; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; }
+        .chat-msgs { flex: 1; overflow-y: auto; padding: 16px; background: #fafafa; }
+        .chat-input-row { display: flex; padding: 12px; background: white; border-top: 1px solid #e0e0e0; gap: 8px; }
+        .chat-input-row input { flex: 1; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; }
+        .chat-input-row input:focus { border-color: #667eea; }
+        .msg { margin-bottom: 12px; display: flex; }
+        .msg.user { justify-content: flex-end; }
+        .msg.agent { justify-content: flex-start; }
+        .msg .bubble { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+        .msg.user .bubble { background: #667eea; color: white; border-bottom-right-radius: 4px; }
+        .msg.agent .bubble { background: white; border: 1px solid #e0e0e0; border-bottom-left-radius: 4px; }
+
+        /* 快捷命令 */
+        .quick-bar {
+            flex-shrink: 0; padding: 4px 12px; background: #fff;
+            display: flex; gap: 4px; flex-wrap: wrap; align-items: center;
+            border-top: 1px solid #f0f0f0;
+        }
+        .quick-label { font-size: 11px; color: #999; white-space: nowrap; font-weight: 500; }
+        .quick-btn {
+            padding: 3px 10px; background: #f5f5f5; border: 1px solid #e8e8e8;
+            border-radius: 12px; font-size: 11px; color: #555;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .quick-btn:hover { background: #667eea; color: white; border-color: #667eea; }
+
+        /* 占位符 */
+        .placeholder-box {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 80px 20px; text-align: center;
+        }
+        .placeholder-box .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .placeholder-box h2 { font-size: 20px; color: #888; margin-bottom: 8px; }
+        .placeholder-box p { font-size: 13px; color: #aaa; }
+    .rts-row { position:relative; cursor:pointer; }
+    .rts-pop { display:none; position:absolute; bottom:120%; left:0; z-index:9999999; background:#1a1a2e; color:#e0e0e0; border:1px solid #e94560; border-radius:8px; padding:10px 14px; font-size:11px; line-height:1.6; width:max-content; max-width:min(400px,90vw); box-shadow:0 6px 24px rgba(0,0,0,0.5); white-space:normal; }
+    .rts-row:hover .rts-pop { display:block; }
+    /* 悬停时解除父容器overflow裁剪，让弹窗能浮出（overflow-x:hidden 防宽度膨胀） */
+    #rawSignalDisplay:has(.rts-row:hover), #rtsArbDisplay:has(.rts-row:hover), #rtsSignalLog:has(.rts-row:hover) { overflow:visible !important; }
+    .card:has(.rts-row:hover) { overflow:visible !important; }
+    #tab-quant:has(.rts-row:hover) [style*="overflow"] { overflow:visible !important; }
+    .rts-pop { pointer-events:none; }
+    .rts-row:hover .rts-pop { pointer-events:auto; }
+    .rts-live { display:inline-block; background:#22c55e; color:#fff; font-size:9px; padding:1px 5px; border-radius:3px; font-weight:600; }
+    .rts-hist { display:inline-block; background:#f57c00; color:#fff; font-size:9px; padding:1px 5px; border-radius:3px; }
+    .rts-frozen { display:inline-block; background:#1976d2; color:#fff; font-size:9px; padding:1px 5px; border-radius:3px; }
+    .rts-warmup { display:inline-block; background:#9e9e9e; color:#fff; font-size:9px; padding:1px 5px; border-radius:3px; }
+    .rts-backtest { display:inline-block; background:#f57c00; color:#fff; font-size:9px; padding:1px 5px; border-radius:3px; }
+    .rts-comp { color:#ff6b6b; }
+    .rts-comp span { display:block; font-size:10px; padding-left:8px; color:#aaa; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <button class="hdr-btn" onclick="window.location.href='index.html'">&larr; 首页</button>
+            <h1>盘古管理控制台</h1>
+        </div>
+        <div class="header-right">
+            <span style="display:flex;align-items:center;gap:6px;">
+                <span id="headerStatusDot" style="width:10px;height:10px;border-radius:50%;background:#bbb;display:inline-block;"></span>
+                <span id="headerStatusText" style="font-size:13px;">检测中</span>
+            </span>
+            <span class="auth-badge unauth" id="authBadge">🔒 未认证</span>
+            <button class="hdr-btn" onclick="loadCurrentTab()">刷新</button>
+            <span class="refresh-info" id="refreshInfo"></span>
+        </div>
+    </div>
+
+    <div class="tab-bar" id="tabBar">
+        <button class="tab-btn active" data-tab="overview">📊 系统概览</button>
+        <button class="tab-btn" data-tab="chat">💬 盘古对话</button>
+        <button class="tab-btn" data-tab="auth">🛡️ 授权与白名单</button>
+        <button class="tab-btn" data-tab="process">⚙️ 子进程管理</button>
+        <button class="tab-btn" data-tab="repair">🔧 自动修复</button>
+        <button class="tab-btn" data-tab="perf">📈 性能监控</button>
+        <button class="tab-btn" data-tab="enforcement">盘古执法</button>
+        <button class="tab-btn" data-tab="mode">🔄 运行模式</button>
+        <button class="tab-btn" data-tab="security">🔒 安全管理系统</button>
+        <button class="tab-btn" data-tab="hacking">🔒 黑客攻防系统</button>
+        <button class="tab-btn" data-tab="quant">🔒 股票量化系统</button>
+    </div>
+
+    <div class="container">
+        <!-- ═══ 概览 ═══ -->
+        <div class="tab-content active" id="tab-overview">
+            <div class="conn-card online" id="connCard">
+                <div>
+                    <div class="conn-label">盘古连接状态</div>
+                    <div class="conn-status" id="connStatus">已连接</div>
+                </div>
+                <div class="conn-meta">
+                    <div class="conn-meta-item">
+                        <div class="conn-meta-val" id="connUptime">--</div>
+                        <div class="conn-meta-lbl">运行时间</div>
+                    </div>
+                    <div class="conn-meta-item">
+                        <div class="conn-meta-val" id="connMode">--</div>
+                        <div class="conn-meta-lbl">运行模式</div>
+                    </div>
+                    <div class="conn-meta-item">
+                        <div class="conn-meta-val" id="connEvents">--</div>
+                        <div class="conn-meta-lbl">事件总数</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <span>性能监控</span>
+                    <span style="flex:1"></span>
+                    <span class="idle-badge active" id="idleBadge">
+                        <span class="idle-dot active" id="idleDot"></span>
+                        <span id="idleText">检测中</span>
+                    </span>
+                </div>
+                <div class="perf-row">
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="cpuGauge"><span class="gauge-val" id="cpuVal">--</span></div>
+                        <div class="gauge-lbl">CPU</div>
+                        <div class="gauge-sub" id="cpuAvg">均值: --</div>
+                    </div>
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="memGauge"><span class="gauge-val" id="memVal">--</span></div>
+                        <div class="gauge-lbl">内存</div>
+                        <div class="gauge-sub" id="memAvg">均值: --</div>
+                    </div>
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="threadGauge"><span class="gauge-val" id="threadVal">--</span></div>
+                        <div class="gauge-lbl">线程数</div>
+                        <div class="gauge-sub" id="threadPeak">峰值: --</div>
+                    </div>
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="sampleGauge"><span class="gauge-val" id="sampleVal">--</span></div>
+                        <div class="gauge-lbl">采样点</div>
+                        <div class="gauge-sub" id="sampleWindow">窗口: 60</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Coordinator 多AI实例</div>
+                <div id="coordBody"><div class="empty-msg">加载中...</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">模块状态</div>
+                <div class="mod-grid" id="modGrid"><div class="empty-msg">加载中...</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">日志系统</div>
+                <div class="log-stats" id="logStats">
+                    <div class="log-stat"><div class="log-stat-val" id="logFiles">--</div><div class="log-stat-lbl">日志文件</div></div>
+                    <div class="log-stat"><div class="log-stat-val" id="logSize">--</div><div class="log-stat-lbl">总大小</div></div>
+                    <div class="log-stat"><div class="log-stat-val" id="logCleaned">--</div><div class="log-stat-lbl">已清理</div></div>
+                    <div class="log-stat"><div class="log-stat-val" id="logDisk">--</div><div class="log-stat-lbl">磁盘限制</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">配置热更新</div>
+                <div class="config-row">
+                    <label>风暴策略:</label>
+                    <select id="stormPolicy">
+                        <option value="auto">auto (自动)</option>
+                        <option value="drop">drop (丢弃)</option>
+                        <option value="queue">queue (排队)</option>
+                        <option value="overflow">overflow (溢出)</option>
+                    </select>
+                    <button class="apply-btn" onclick="applyStormPolicy()">应用</button>
+                </div>
+                <div id="config-result"></div>
+            </div>
+        </div>
+
+        <!-- ═══ 对话 ═══ -->
+        <div class="tab-content" id="tab-chat">
+            <div class="card">
+                <div class="card-title">💬 与盘古对话</div>
+                <div class="chat-area">
+                    <div class="chat-msgs" id="chatMsgs">
+                        <div class="msg agent"><div class="bubble">盘古在线。需要先认证才能对话。请发送「认证 密码」验证身份。</div></div>
+                    </div>
+                    <div style="padding:6px 12px;display:flex;gap:4px;flex-wrap:wrap;border-top:1px solid #eee;background:#fafafa;">
+                        <span style="font-size:11px;color:#888;line-height:24px;">🔑</span>
+                        <button class="quick-btn" onclick="quickCmd('认证 4619')">认证</button>
+                        <span style="font-size:11px;color:#ddd;">|</span>
+                        <button class="quick-btn" onclick="quickCmd('白名单 ')" title="加PID">📝 白名单</button>
+                        <button class="quick-btn" onclick="quickCmd('查看授权')">授权</button>
+                        <button class="quick-btn" onclick="quickCmd('查看文件完整性状态')">完整性</button>
+                        <button class="quick-btn" onclick="quickCmd('查看全自动机制')">机制</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">总览</span>
+                        <button class="quick-btn" onclick="quickCmd('状态报告')">状态报告</button>
+                        <button class="quick-btn" onclick="quickCmd('性能怎么样？')">性能</button>
+                        <button class="quick-btn" onclick="quickCmd('空闲检测状态')">空闲</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">安全</span>
+                        <button class="quick-btn" onclick="quickCmd('主权验证状态')">主权验证</button>
+                        <button class="quick-btn" onclick="quickCmd('故障隔离情况')">故障隔离</button>
+                        <button class="quick-btn" onclick="quickCmd('最近有什么告警？')">告警</button>
+                        <button class="quick-btn" onclick="quickCmd('闸门审批通道')">闸门</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">运行</span>
+                        <button class="quick-btn" onclick="quickCmd('基线学习进度')">基线学习</button>
+                        <button class="quick-btn" onclick="quickCmd('子进程状态')">子进程</button>
+                        <button class="quick-btn" onclick="quickCmd('事件总线情况')">事件总线</button>
+                        <button class="quick-btn" onclick="quickCmd('风暴策略')">风暴策略</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">模块</span>
+                        <button class="quick-btn" onclick="quickCmd('模块加载情况')">模块加载</button>
+                        <button class="quick-btn" onclick="quickCmd('协调器连接的AI实例')">协调器</button>
+                        <button class="quick-btn" onclick="quickCmd('日志统计')">日志统计</button>
+                        <button class="quick-btn" onclick="quickCmd('语言模块状态')">语言模块</button>
+                    </div>
+                    <div class="chat-input-row">
+                        <input type="text" id="chatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter') sendChat()">
+                        <button class="action-btn" onclick="sendChat()">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ 授权 (lazy: tabs/auth.html) ═══ -->
+        <div class="tab-content" id="tab-auth"><div class="empty-msg">加载中...</div></div>
+
+        <!-- ═══ 进程 ═══ -->
+        <div class="tab-content" id="tab-process"><div class="empty-msg">加载中...</div></div>
+
+        <!-- ═══ 修复 ═══ -->
+        <div class="tab-content" id="tab-repair"><div class="empty-msg">加载中...</div></div>
+
+        <!-- ═══ 性能 (lazy: tabs/perf.html) ═══ -->
+        <div class="tab-content" id="tab-perf"><div class="empty-msg">加载中...</div></div>
+
+        <!-- ═══ 运行态 (lazy: tabs/mode.html) ═══ -->
+        <div class="tab-content" id="tab-mode"><div class="empty-msg">加载中...</div></div>
+
+        <!-- ═══ 安全管理系统 ═══ -->
+        <div class="tab-content" id="tab-security"><div class="empty-msg">加载中...</div></div>
+        <div class="tab-content" id="tab-hacking"><div class="empty-msg">加载中...</div></div>
+        <div class="tab-content" id="tab-enforcement"><div class="empty-msg">加载中...</div></div>
+        <div class="tab-content" id="tab-quant"><div class="empty-msg">加载中...</div></div>
+<script>
+// ═══ 全局状态 ═══
+let _timer = null;
+var _rtsTimer = null;
+let _pageVisible = true;
+let _authorized = false;
+
+// ═══ Tab切换 ═══
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.getElementById('tab-' + tab).classList.add('active');
+        loadCurrentTab();
+    });
+});
+
+function loadCurrentTab() {
+    // Clear previous tab timers
+    if (typeof _rtsTimer !== 'undefined' && _rtsTimer) { clearInterval(_rtsTimer); _rtsTimer = null; }
+    const active = document.querySelector('.tab-btn.active');
+    if (!active) return;
+    const tab = active.dataset.tab;
+    // Helper: retry if tab JS not yet loaded (lazy loader may still be fetching)
+    function _callOrRetry(fnName, maxRetries) {
+        maxRetries = maxRetries || 5;
+        if (typeof window[fnName] === 'function') {
+            window[fnName]();
+            return true;
+        }
+        if (maxRetries > 0) {
+            setTimeout(function(){ _callOrRetry(fnName, maxRetries - 1); }, 300);
+            return false;
+        }
+        throw new Error('Tab function ' + fnName + ' not loaded');
+    }
+    try {
+    if (tab === 'overview') loadAll();
+    else {
+        // 懒加载: 只首次替换HTML，后续刷新不碰DOM（防闪烁）
+        if (_tabHtmlsLoaded[tab] && !_tabHtmlApplied[tab]) {
+            var tc = document.getElementById('tab-' + tab);
+            if (tc) { tc.innerHTML = _tabHtmlsLoaded[tab]; _tabHtmlApplied[tab] = true; }
+        }
+        // 确保tab文件正在拉取(首次可能尚未触发)
+        if (!_tabScriptsLoaded[tab] && _ALL_TAB_FILES.indexOf(tab) >= 0) {
+            loadTabFile(tab);
+        }
+        if (tab === 'auth') _callOrRetry('loadAuth');
+        else if (tab === 'process') _callOrRetry('loadProcess');
+        else if (tab === 'repair') _callOrRetry('loadRepair');
+        else if (tab === 'perf') _callOrRetry('loadPerf');
+        else if (tab === 'mode') _callOrRetry('loadMode');
+        else if (tab === 'security') _callOrRetry('loadSecurity');
+        else if (tab === 'hacking') _callOrRetry('loadHacking');
+        else if (tab === 'quant') {
+            _callOrRetry('loadRTSStatus');
+            _callOrRetry('loadScanList');
+            _callOrRetry('loadDualSignals');
+            _callOrRetry('loadArbitrationSources');
+            _callOrRetry('refreshSignalLog');
+            if (typeof loadRTSStatus === 'function' && typeof loadScanList === 'function' && typeof loadDualSignals === 'function') {
+                _rtsTimer = setInterval(function(){loadRTSStatus();loadScanList();loadDualSignals();loadArbitrationSources();refreshSignalLog();}, 10000);
+            }
+        }
+        else if (tab === 'enforcement') { _callOrRetry('loadEnforcement'); }
+    }
+    } catch(e) {
+        var tc = document.getElementById('tab-' + tab);
+        if (tc) tc.innerHTML = '<div class=\"empty-msg\">TAB加载失败: ' + e.message + '</div>';
+    }
+}
+
+// ═══ Tab文件懒加载器 (Phase 2) ═══
+// 自动从 /agent-{name}.html 加载HTML+JS, 供 _callOrRetry 重试获取
+var _tabScriptsLoaded = {};
+var _tabHtmlsLoaded = {};
+var _tabHtmlApplied = {}; // 跟踪哪些tab的HTML已经写入DOM
+
+async function loadTabFile(tab) {
+    if (_tabScriptsLoaded[tab]) return;
+    try {
+        var r = await fetch('/agent-' + tab + '.html');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var html = await r.text();
+        // 提取 <script> 块
+        var scriptMatch = html.match(/<script>([\s\S]*?)<\x2fscript>/);
+        if (scriptMatch) {
+            try {
+                // 用 eval 注入实现全局作用域 (appendChild 可能触发 SyntaxError 逃逸 catch)
+                var _scriptContent = scriptMatch[1];
+                // 去掉首尾空格/分号后验证最短内容
+                if (_scriptContent.trim().length > 0) {
+                    window.eval(_scriptContent);
+                }
+            } catch(e) { 
+                console.error('Tab script exec error [' + tab + ']:', (e||{}).message||e); 
+                if (typeof scriptMatch[1]==='string') {
+                    console.error('First 200 chars:', scriptMatch[1].substring(0,200));
+                }
+            }
+            // 移除 script 标签
+            html = html.replace(/<script>[\s\S]*?<\x2fscript>/, '');
+        }
+        // 缓存HTML (不直接设置, 等 tab 激活时由 loadCurrentTab 设置)
+        _tabHtmlsLoaded[tab] = html;
+        _tabScriptsLoaded[tab] = true;
+    } catch(e) {
+        console.error('Tab file load failed [' + tab + ']:', e);
+    }
+}
+
+// 页面加载时预先拉取所有 tab 文件
+var _ALL_TAB_FILES = ['auth','process','repair','perf','mode','enforcement','security','hacking','quant'];
+setTimeout(function() {
+    _ALL_TAB_FILES.forEach(function(t) { loadTabFile(t); });
+}, 100);
+
+// ═══ 概览 ═══
+async function loadAll() {
+    doc('connCard').className = 'conn-card online';
+    doc('connStatus').textContent = '已连接';
+    doc('headerStatusDot').style.background = '#22c55e';
+    doc('headerStatusText').textContent = '在线';
+    
+    try {
+        const healthR = await fetchWithTimeout('/api/health', 5000);
+        if (healthR) {
+            doc('connStatus').textContent = healthR.runtime_label || '已连接';
+        }
+    } catch(e) {}
+    
+    // full-status 通过 ZMQ 聚合多方数据，允许 20s 超时
+    const [fullR, coordR] = await Promise.allSettled([
+        fetchWithTimeout('/api/agent/full-status', 20000),
+        fetchWithTimeout('/api/agent/coordinator', 15000),
+    ]);
+    if (fullR.status === 'fulfilled' && fullR.value) {
+        renderFullStatus(fullR.value);
+        document.getElementById('refreshInfo').textContent = '最后刷新: ' + new Date().toLocaleTimeString();
+    }
+    if (coordR.status === 'fulfilled' && coordR.value) {
+        renderCoordinator(coordR.value);
+    }
+    // 知识明细三列（胶囊/身份/机制）
+    if (fullR.status === 'fulfilled' && fullR.value) {
+        var kd = fullR.value.knowledge || {};
+        var caps = kd.capsules || [];
+        var mechs = kd.mechanisms || [];
+        var idDetail = kd.identity_detail || {};
+        
+        // 胶囊列
+        var capEl = document.getElementById('capsuleDetail');
+        if (capEl && caps.length) {
+            capEl.innerHTML = caps.map(function(c){
+                return '<div style="padding:1px 0;border-bottom:1px solid #e8f5e9;">'+c+'</div>';
+            }).join('');
+        }
+        // 身份列（只显示身份核心字段，不展示安全配置）
+        var idEl = document.getElementById('identityDetail');
+        if (idEl) {
+            if (kd.identity_loaded && idDetail) {
+                var fields = [
+                    {k:'_name', label:'名称'},
+                    {k:'_role', label:'角色'},
+                    {k:'_version', label:'版本'},
+                    {k:'_creator', label:'创建者'},
+                    {k:'_birth_time', label:'诞生时间'},
+                    {k:'_cognitive_engine', label:'认知引擎'},
+                ];
+                var rows = [];
+                for (var i=0; i<fields.length; i++) {
+                    var v = idDetail[fields[i].k];
+                    if (v) rows.push('<div style=\"padding:2px 0;\"><span style=\"color:#888;\">'+fields[i].label+':</span> '+v+'</div>');
+                }
+                idEl.innerHTML = rows.join('');
+            } else {
+                idEl.innerHTML = '<div style=\"color:#e53935;\">未加载</div>';
+            }
+        }
+        // 机制列（全量）
+        var mechEl = document.getElementById('mechanismDetail');
+        if (mechEl && mechs.length) {
+            mechEl.innerHTML = mechs.map(function(m){
+                return '<div style="padding:1px 0;border-bottom:1px solid #f3e5f5;font-size:10px;">'+m.substring(0,50)+'</div>';
+            }).join('');
+        }
+    }
+}
+
+function renderFullStatus(d) {
+    const card = document.getElementById('connCard');
+    const hdrDot = document.getElementById('headerStatusDot');
+    const hdrTxt = document.getElementById('headerStatusText');
+    if (!d.connected || d.error) {
+        card.className = 'conn-card offline';
+        document.getElementById('connStatus').textContent = 'Agent 未连接';
+        hdrDot.style.background = '#e53935'; hdrTxt.textContent = '离线';
+        doc('connUptime').textContent='--'; doc('connMode').textContent='--'; doc('connEvents').textContent='--'; return;
+    }
+    card.className = 'conn-card online';
+    document.getElementById('connStatus').textContent = '运行中';
+    hdrDot.style.background = '#4caf50'; hdrTxt.textContent = '运行中';
+    doc('connUptime').textContent = fmtDuration(d.uptime || 0);
+    const mode = d.mode || d.authority?.authority || 'autonomous';
+    doc('connMode').textContent = mode === 'autonomous' ? '自主' : mode === 'manual' ? '人工' : mode;
+    doc('connEvents').textContent = d.event_bus?.total_received || d.event_bus?.total_processed || 0;
+    renderPerformance(d.performance);
+    renderIdle(d.idle);
+    renderModules(d.phase2_modules, d.sovereignty, d.approval_channels);
+    renderLogs(d.log_stats);
+}
+function doc(id) { return document.getElementById(id); }
+
+function renderPerformance(p) {
+    if (!p) return;
+    const cpu = p.current?.cpu_percent ?? 0;
+    const mem = p.current?.mem_mb ?? 0;
+    const thr = p.current?.threads ?? 0;
+    const samples = p.sample_count ?? 0;
+    setGauge('cpuGauge', 'cpuVal', cpu, cpu.toFixed(1) + '%', '#667eea');
+    doc('cpuAvg').textContent = '均值: ' + (p.average?.cpu_percent ?? 0).toFixed(1) + '%';
+    setGauge('memGauge', 'memVal', mem / 50 * 100, mem.toFixed(1) + 'M', '#764ba2');
+    doc('memAvg').textContent = '均值: ' + (p.average?.mem_mb ?? 0).toFixed(1) + 'MB';
+    setGauge('threadGauge', 'threadVal', thr / 10 * 100, thr, '#11998e');
+    doc('threadPeak').textContent = '峰值: ' + (p.peak?.cpu_percent ?? '--') + '%';
+    setGauge('sampleGauge', 'sampleVal', samples / 60 * 100, samples, '#ff9800');
+    doc('sampleWindow').textContent = '窗口: ' + (p.window_size ?? 60);
+}
+function setGauge(circleId, valId, pct, label, color) {
+    const p = Math.max(0, Math.min(100, pct));
+    doc(circleId).style.background = `conic-gradient(${color} ${p*3.6}deg, #e8e8e8 ${p*3.6}deg)`;
+    doc(valId).textContent = label;
+}
+
+function renderIdle(idle) {
+    if (!idle) return;
+    const b = doc('idleBadge'), d = doc('idleDot'), t = doc('idleText');
+    if (idle.is_idle) { b.className='idle-badge idle'; d.className='idle-dot idle'; t.textContent='空闲 '+fmtDuration(idle.idle_seconds); }
+    else { b.className='idle-badge active'; d.className='idle-dot active'; t.textContent='活跃'; }
+}
+
+function renderModules(p2, sov, approval) {
+    const grid = doc('modGrid');
+    const nameMap = {
+        'perception':'👁️ 感知层','action_layer':'🦾 行动层','module_registry':'📋 模块注册',
+        'file_watcher':'📂 文件监控','self_healing':'🔧 自愈引擎',
+        'fault_isolator':'🛡️ 故障隔离','write_intent':'✍️ 写意图追踪','baseline_learner':'📈 基线学习',
+        'voice':'🎙️ 语音审批','wechat':'💬 企业微信','mg_text':'📝 MG文字审批',
+    };
+    let html = ''; const mods = [];
+    if (p2) { for (const [k,v] of Object.entries(p2)) mods.push({name:k,on:v}); }
+    if (sov) { for (const [k,v] of Object.entries(sov)) mods.push({name:k,on:!!v}); }
+    if (approval) { for (const [k,v] of Object.entries(approval)) mods.push({name:k,on:!!v}); }
+    for (const m of mods) {
+        const display = nameMap[m.name] || m.name;
+        html += `<div class="mod-item"><span class="mod-name">${display}</span><span class="mod-status ${m.on?'ok':'off'}">${m.on?'已加载':'未加载'}</span></div>`;
+    }
+    grid.innerHTML = html || '<div class="empty-msg">无模块数据</div>';
+}
+
+function renderLogs(ls) {
+    if (!ls) { doc('logFiles').textContent='--'; doc('logSize').textContent='--'; doc('logCleaned').textContent='--'; doc('logDisk').textContent='--'; return; }
+    doc('logFiles').textContent = ls.total_files ?? '--';
+    const sz = ls.total_size_mb;
+    doc('logSize').textContent = sz != null ? sz.toFixed(1) + 'MB' : '--';
+    doc('logCleaned').textContent = ls.cleaned_files ?? '0';
+    const cfg = ls.config || {};
+    doc('logDisk').textContent = (cfg.max_total_mb ?? 100) + 'MB';
+}
+
+function renderCoordinator(d) {
+    const body = doc('coordBody');
+    if (!d || d.error || !d.instances || !d.instances.length) { body.innerHTML = '<div class="empty-msg">暂无已连接的AI实例</div>'; return; }
+    let html = `<div style="margin-bottom:12px;font-size:12px;color:#888;">总计:${d.summary?.total||0} 在线:${d.summary?.online||0} 离线:${d.summary?.offline||0}</div>`;
+    html += '<table class="coord-table"><tr><th>实例</th><th>类型</th><th>状态</th><th>任务</th><th>心跳</th></tr>';
+    for (const i of d.instances) {
+        const dot = i.status==='online' ? (i.current_task?'busy':'online') : 'offline';
+        html += `<tr><td><strong>${i.name||i.instance_id}</strong></td><td>${i.ai_type||'--'}</td><td><span class="status-dot ${dot}"></span>${i.status}</td><td>${i.current_task||'空闲'}</td><td>${i.heartbeat_age!=null?i.heartbeat_age.toFixed(0)+'s前':'--'}</td></tr>`;
+    }
+    html += '</table>';
+    body.innerHTML = html;
+}
+
+// ═══ 对话 ═══
+async function sendChat() {
+    const input = doc('chatInput'), msgs = doc('chatMsgs');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    msgs.innerHTML += `<div class="msg user"><div class="bubble">${escapeHtml(text)}</div></div>`;
+    msgs.innerHTML += `<div class="msg agent"><div class="bubble" style="color:#888;">思考中...</div></div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+    try {
+        const res = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:text}) });
+        const data = await res.json();
+        const answer = data.answer || data.error || '请求失败';
+        msgs.querySelector('.msg.agent:last-child .bubble').innerHTML = escapeHtml(answer);
+        if (data.authorized) { _authorized = true; updateAuthBadge(); }
+    } catch(e) {
+        var _bubble = msgs.querySelector('.msg.agent:last-child .bubble');
+        if (_bubble) _bubble.textContent = '连接错误: '+e.message; else console.error('sendChat:', e);
+    }
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ═══ 工具函数 ═══
+function fmtDuration(sec) {
+    if (!sec || sec < 0) return '--';
+    sec = Math.floor(sec);
+    if (sec < 60) return sec + '秒';
+    if (sec < 3600) return Math.floor(sec/60) + '分' + (sec%60) + '秒';
+    const h = Math.floor(sec/3600);
+    if (h < 24) return h + '时' + Math.floor((sec%3600)/60) + '分';
+    return Math.floor(h/24) + '天' + (h%24) + '时';
+}
+
+function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+async function fetchWithTimeout(url, timeoutMs = 15000, options = {}) {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const r = await fetch(url, {...options, signal: controller.signal});
+        clearTimeout(id);
+        return r.ok ? await r.json() : null;
+    } catch(e) {
+        clearTimeout(id);
+        return null;
+    }
+}
+
+async function restartAllSubprocess() {
+    if (!confirm('确认重启全部子进程？')) return;
+    const result = doc('batchRestartResult');
+    result.textContent = '执行中...';
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        const subs = r.subprocesses || {};
+        let ok = 0, fail = 0;
+        for (const name of Object.keys(subs)) {
+            try {
+                const res = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'restart_subprocess', name:name}) });
+                const d = await res.json();
+                if (d.status === 'ok') ok++; else fail++;
+            } catch(e) { fail++; }
+        }
+        result.textContent = `完成: ${ok}成功 ${fail}失败`;
+        loadProcess();
+    } catch(e) { result.textContent = '获取进程列表失败'; }
+}
+
+// ═══ 共享工具（security/hacking tab 调用）═══
+async function saveFullConfig() {
+    try {
+        await fetch('/api/security/config', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(_secConfig)
+        });
+        doc('secConfigResult').textContent = '✅ 已保存';
+    } catch(e) {
+        doc('secConfigResult').textContent = '❌ 保存失败';
+    }
+}
+
+// ═══ 启动 ═══
+document.addEventListener('visibilitychange', () => {
+    _pageVisible = !document.hidden;
+    if (_pageVisible) { loadCurrentTab(); if (!_timer) _timer = setInterval(loadCurrentTab, 5000); }
+    else { if (_timer) { clearInterval(_timer); _timer = null; } }
+});
+// 立即渲染页面框架，数据异步加载
+renderHeaderOffline();
+loadAll();
+// 概览页 API 慢（~10s），不设固定轮询；由 visibilitychange 驱动刷新
+_timer = setInterval(function(){
+    var active = document.querySelector('.tab-btn.active');
+    if (active && active.dataset.tab !== 'overview') loadCurrentTab();
+}, 10000);
+
+function renderHeaderOffline() {
+    doc('connStatus').textContent = '连接中...';
+    doc('headerStatusDot').style.background = '#ff9800';
+    doc('headerStatusText').textContent = '连接中';
+}
+
+
+
+
+
+
+</script>
+<script src="/rts-signal-notify.js"></script>
+
+<script src="/approval-notify.js?v=7"></script>
+</div>
+</body>
+</html>

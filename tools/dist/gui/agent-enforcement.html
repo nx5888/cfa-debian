@@ -1,0 +1,377 @@
+<script>
+
+// === 执法门 tab ===
+
+async function loadEnforcement() {
+
+    const labels = {
+
+        'G-E1': '编码完整性 — 全量md/json/html文件UTF-8扫描，发现损坏自动git checkout恢复',
+
+        'G-E2': 'Git自动提交 — 检测到源文件改动自动add+commit，防止编码灾难时无版本可回滚',
+
+        'G-E3': 'WriteIntent验证 — 检查AI完成任务前是否写入审计记录，未验证则在hacking tab红色标识',
+
+        'G-E4': '闸门锁状态 — 红线签名+启动协议校验，不通过则锁定系统阻止所有操作',
+
+        'G-E5': '备份新鲜度 — 检查10分钟核心快照是否过期，超时则告警',
+
+        'G-E6': 'AI信用评分 — 满分100，每次违规扣分10-20分，低于60告警，低于30阻断写操作。每小时自动恢复+1分',
+
+        'G-E7': '知识归档 — 事件驱动：检测最近10次commit的文件变更熵，≤3=L1提醒/4~10=L2警告/11~30=L3限制/>30=L4熔断',
+
+    };
+
+    try {
+
+        const data = await fetchWithTimeout('/api/enforcement/status', 5000) || {};
+
+        let html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;">';
+
+        for (const [gate, detail] of Object.entries(data.details || {})) {
+
+            const ok = detail.ok;
+
+            const bg = ok ? '#e8f5e9' : '#ffebee';
+
+            const bc = ok ? '#c8e6c9' : '#ffcdd2';
+
+            const cs = ok ? '#4caf50' : '#e53935';
+
+            html += '<div style="background:' + bg + ';border:1px solid ' + bc + ';border-radius:8px;padding:10px;">';
+
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;">';
+
+            html += '<span style="font-weight:600;">' + gate + '</span>';
+
+            html += '<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:' + cs + ';color:white;">' + (ok ? '正常' : '异常') + '</span>';
+
+            html += '</div>';
+
+            html += '<div style="font-size:11px;color:#666;margin-top:4px;line-height:1.4;">' + (labels[gate] || '') + '</div>';
+
+            html += '</div>';
+
+        }
+
+        html += '</div>';
+
+        const summaryBg = data.all_ok ? '#e8f5e9' : '#ffebee';
+
+        const summaryText = data.all_ok ? '全部正常' : ('异常: ' + (data.failing_gates||[]).join(', '));
+
+        html += '<div style="margin-top:8px;padding:8px;background:' + summaryBg + ';border-radius:4px;font-weight:600;">' + summaryText + '</div>';
+
+        doc('enforceStatus').innerHTML = html;
+
+    } catch(e) {
+
+        doc('enforceStatus').innerHTML = '<div style="color:#e53935;">离线</div>';
+
+    }
+
+    try {
+
+        const cr = await fetchWithTimeout('/api/rts/credit', 3000) || {};
+
+        const score = cr.score || 0;
+
+        const level = cr.level || 'unknown';
+
+        const lvlMap = {blocked:'已阻断', warning:'警告', normal:'正常'};
+
+        const levelColor = level === 'blocked' ? '#e53935' : (level === 'warning' ? '#f57c00' : '#4caf50');
+
+        let html = '<div style="display:flex;align-items:center;gap:12px;">';
+
+        html += '<div style="font-size:48px;font-weight:bold;color:' + levelColor + ';">' + score + '</div>';
+
+        html += '<div>';
+
+        html += '<div style="font-size:14px;font-weight:600;color:' + levelColor + ';">' + (lvlMap[level]||level) + '</div>';
+
+        html += '<div style="font-size:11px;color:#888;">近20次违规: ' + (cr.recent_penalties||0) + '次</div>';
+
+        html += '<div style="font-size:11px;color:#888;">写权限: ' + (cr.can_write ? '正常' : '已阻断') + '</div>';
+
+        html += '</div></div>';
+
+        doc('creditDisplay').innerHTML = html;
+
+    } catch(e) {
+
+        doc('creditDisplay').innerHTML = '<div style="color:#e53935;">离线</div>';
+
+    }
+
+    // 门控链一致性自检
+    loadGateChainHealth();
+
+}
+
+
+async function autoRecover() {
+
+    doc('enforceStatus').innerHTML = '<div class="empty-msg">自恢复中...</div>';
+
+    try {
+
+        const data = await fetchWithTimeout('/api/enforcement/recover', 10000) || {};
+
+        const rec = data.recovered || [];
+
+        const fail = (data.final_status||{}).failing_gates || [];
+
+        // 按结果分类
+        let recovered = [], skipped = [], errors = [];
+
+        for (const r of rec) {
+            if (r.action === 'skip' || r.action === 'commit-skip') skipped.push(r);
+            else if (r.error) errors.push(r);
+            else recovered.push(r);
+        }
+
+        let html = '<div style="padding:8px;">';
+
+        if (recovered.length) {
+            html += '<div style="color:#2e7d32;font-weight:600;margin-bottom:6px;">[OK] 已恢复: ' + recovered.map(r => r.gate).join(', ') + '</div>';
+        }
+
+        if (skipped.length) {
+            html += '<div style="color:#f57c00;font-weight:600;margin-bottom:6px;">[WARN] 无需恢复: ' + skipped.map(r => r.gate + '(' + (r.reason||'') + ')').join(', ') + '</div>';
+        }
+
+        if (errors.length) {
+            html += '<div style="color:#e53935;font-weight:600;margin-bottom:6px;">[FAIL] 恢复失败: ' + errors.map(r => r.gate + '(' + (r.error||'') + ')').join(', ') + '</div>';
+        }
+
+        if (fail.length) {
+            html += '<div style="color:#e53935;font-weight:600;margin-bottom:6px;">[BLOCK] 仍未恢复的门控: ' + fail.join(', ') + ' &mdash; 需手动处理</div>';
+        }
+
+        if (data.all_ok) {
+            html += '<div style="color:#2e7d32;font-weight:600;margin-top:6px;">[OK] 全部正常</div>';
+        }
+
+        html += '</div>';
+
+        doc('enforceStatus').innerHTML = html;
+
+        setTimeout(loadEnforcement, 3000);
+
+    } catch(e) {
+
+        doc('enforceStatus').innerHTML = '<div style="color:#e53935;padding:8px;">自恢复出错: ' + e.message + '</div>';
+
+        setTimeout(loadEnforcement, 2000);
+
+    }
+
+}
+
+
+async function resetCredit() {
+
+    if (!confirm('确认将AI信用分重置为100？')) return;
+
+    try {
+
+        const d = await fetchWithTimeout('/api/rts/credit/reset', 8000, {method:'POST'});
+
+        if (d.status === 'ok') {
+
+            loadEnforcement();
+
+        } else {
+
+            alert('重置失败: ' + (d.error||'unknown'));
+
+        }
+
+    } catch(e) {
+
+        alert('请求失败');
+
+    }
+
+}
+
+
+// === 门控链一致性自检 ===
+
+async function loadGateChainHealth() {
+
+    try {
+
+        const data = await fetchWithTimeout('/api/enforcement/status', 5000) || {};
+
+        const allOk = data.all_ok;
+
+        const failing = data.failing_gates || [];
+
+        const passing = data.passing_gates || [];
+
+        // 检测不一致：all_ok=true 但实际有门在failing
+        const inconsistent = allOk && failing.length > 0;
+
+        // 检测重大故障：过半门控异常
+        const totalGates = (failing.length + passing.length) || 1;
+
+        const criticalFault = failing.length >= totalGates * 0.5;
+
+        let html = '';
+
+        // allOk 指示器
+        const dotColor = allOk ? '#4caf50' : '#e53935';
+
+        const dotPulse = allOk ? '' : ' style="animation:pulse 1s infinite;"';
+
+        html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">';
+
+        html += '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + dotColor + ';"' + dotPulse + '></span>';
+
+        html += '<span style="font-weight:600;font-size:14px;">' + (allOk ? '[OK] 门控链正常' : '[FAIL] 门控链异常') + '</span>';
+
+        // 时间戳
+        const ts = data.ts || 0;
+
+        if (ts) {
+            const d = new Date(ts * 1000);
+            html += '<span style="font-size:10px;color:#999;margin-left:8px;">更新: ' + d.toLocaleTimeString() + '</span>';
+        }
+
+        html += '</div>';
+
+        // 一致性检测
+        if (inconsistent) {
+            html += '<div style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:4px;padding:6px;margin-bottom:6px;font-size:11px;">';
+            html += '<span style="font-weight:600;color:#e65100;">[WARN] 一致性警告：all_ok=true 但存在异常门控</span>';
+            html += '<div style="color:#bf360c;margin-top:2px;">历史教训 2026-06-17: G-E1~E7 全线崩溃但全部绿灯 -- 不可单独信任 all_ok</div>';
+            html += '</div>';
+        }
+
+        // 故障列表
+        if (failing.length) {
+            html += '<div style="font-size:11px;margin-bottom:4px;">';
+            html += '<span style="color:#e53935;font-weight:600;">[FAIL] 异常: </span>';
+            for (const g of failing) {
+                const detail = (data.details||{})[g] || {};
+                const reason = detail.detail || detail.level || detail.error || '';
+                html += '<div style="margin-left:12px;color:#666;">' + g + ': ' + reason.slice(0, 80) + '</div>';
+            }
+            html += '</div>';
+        }
+
+        // 门控列表
+        html += '<div style="display:flex;flex-wrap:wrap;gap:3px;font-size:10px;">';
+
+        for (const [gate, detail] of Object.entries(data.details || {})) {
+            const ok = detail.ok;
+            const bg = ok ? '#e8f5e9' : '#ffebee';
+            const color = ok ? '#2e7d32' : '#c62828';
+            html += '<span style="background:' + bg + ';color:' + color + ';padding:1px 5px;border-radius:3px;">' + gate + (ok ? '[OK]' : '[FAIL]') + '</span>';
+        }
+
+        html += '</div>';
+
+        // 操作按钮
+        html += '<div style="margin-top:8px;display:flex;gap:6px;">';
+
+        html += '<button class="action-btn" style="font-size:10px;" onclick="autoRecover()">[Recover] 自动恢复</button>';
+
+        if (!allOk || inconsistent) {
+            html += '<button class="action-btn warn" style="font-size:10px;" onclick="pushGateAlert()">[Alert] 通知盘古</button>';
+        }
+
+        html += '</div>';
+
+        doc('gateChainHealth').innerHTML = html;
+
+        // 重大故障自动推送盘古（限流：每分钟最多一次）
+        if (criticalFault || inconsistent) {
+            const lastFault = sessionStorage.getItem('gateFaultPushed') || '0';
+            const now = Date.now();
+            if (now - parseInt(lastFault) > 60000) {
+                sessionStorage.setItem('gateFaultPushed', String(now));
+                try {
+                    await fetch('/api/enforcement/push-alert', {method:'POST'});
+                } catch(e) {}
+            }
+        }
+
+    } catch(e) {
+        doc('gateChainHealth').innerHTML = '<div style="color:#e53935;font-size:11px;">门控链健康检查离线</div>';
+    }
+
+}
+
+
+async function pushGateAlert() {
+
+    try {
+
+        const r = await fetchWithTimeout('/api/enforcement/push-alert', 5000, {method:'POST'});
+
+        if (r.success) {
+            doc('gateChainHealth').innerHTML += '<div style="color:#2e7d32;font-size:11px;margin-top:4px;">[OK] 告警已推送盘古</div>';
+        } else {
+            doc('gateChainHealth').innerHTML += '<div style="color:#e53935;font-size:11px;margin-top:4px;">[FAIL] 推送失败: ' + (r.error||r.message) + '</div>';
+        }
+
+    } catch(e) {
+
+        doc('gateChainHealth').innerHTML += '<div style="color:#e53935;font-size:11px;margin-top:4px;">[FAIL] 推送请求失败</div>';
+
+    }
+
+}
+
+
+// 脉冲动画
+const style = document.createElement('style');
+style.textContent = '@keyframes pulse { 0%{opacity:1;} 50%{opacity:0.3;} 100%{opacity:1;} }';
+document.head.appendChild(style);
+
+</script>
+
+            <div class="card">
+
+                <div class="card-title"><span>执法状态</span></div>
+
+                <div id="enforceStatus"><div class="empty-msg">加载中...</div></div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title" style="display:flex;align-items:center;gap:8px;">
+
+                    <span>AI信用评分</span>
+
+                    <button class="action-btn" style="font-size:10px;padding:2px 8px;" onclick="resetCredit()">重置为100</button>
+
+                </div>
+
+                <div id="creditDisplay"><div class="empty-msg">加载中...</div></div>
+
+            </div>
+
+            <div class="card" style="display:flex;gap:8px;">
+
+                <button class="action-btn warn" onclick="autoRecover()">自动恢复</button>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title" style="display:flex;align-items:center;gap:8px;">
+
+                    <span>门控链健康</span>
+
+                    <span style="font-size:10px;color:#999;font-weight:normal;">实时一致性自检</span>
+
+                </div>
+
+                <div id="gateChainHealth"><div class="empty-msg">加载中...</div></div>
+
+            </div>

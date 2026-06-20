@@ -1,0 +1,13 @@
+return result[:limit]
+```
+
+**最小侵入** ✅：仅替换函数体，接口完全不变
+**自举安全** ✅：纯 stdlib
+**零副作用** ✅：只读，不持有文件锁
+**重叠防护** ✅：carry_start 偏移追踪 + 自动截断重复区域（Q1-01 resolved）
+
+---
+
+---
+
+### 修复 F1：恢复 `verify_ai_verification()` 真

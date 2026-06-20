@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA开发指南 - 快速开始</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #667eea; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        h2 { color: #667eea; margin: 30px 0 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        h3 { color: #764ba2; margin: 20px 0 10px; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; }
+        pre { background: #f5f5f5; padding: 15px; border-radius: 8px; overflow-x: auto; margin: 15px 0; }
+        pre code { background: none; padding: 0; }
+        .info-box { background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea; }
+        .warning-box { background: #fff3cd; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #ed8936; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+        ul { margin-left: 20px; margin-bottom: 15px; }
+        li { margin-bottom: 8px; line-height: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/help/" class="back-link">← 返回文档站首页</a>
+        <h1>🛠️ CFA开发指南 - 快速开始</h1>
+        <div class="subtitle">更新时间: 2026-06-18 | Python版本: 3.10.11 | 依赖自举: deps_tools/_bootstrap.py</div>
+        
+        <div class="warning-box">
+            <h3>⚠️ 依赖自举机制</h3>
+            <p>CFA所有核心模块统一使用依赖自举机制，确保所有模块加载前依赖已就绪。</p>
+            <p><strong>路径</strong>: <code>deps_tools/_bootstrap.py</code></p>
+            <p><strong>机制</strong>: <code>exec(open(_boot, encoding='utf-8').read())</code></p>
+        </div>
+        
+        <h2>一、环境准备</h2>
+        
+        <h3>1. Python环境</h3>
+        <p><strong>版本</strong>: Python 3.10.11（嵌入式Python在<code>deps_tools/python/</code>）</p>
+        <pre><code># 验证Python版本
+deps_tools\python\python.exe --version
+# 输出: Python 3.10.11</code></pre>
+        
+        <h3>2. 核心依赖</h3>
+        <table>
+            <tr><th>依赖</th><th>用途</th><th>安装方式</th></tr>
+            <tr><td>FastAPI</td><td>GUI服务</td><td>自动安装（deps_tools/）</td></tr>
+            <tr><td>ChromaDB</td><td>向量数据库</td><td>自动安装</td></tr>
+            <tr><td>ZeroMQ</td><td>异步通信</td><td>自动安装</td></tr>
+            <tr><td>psutil</td><td>系统监控</td><td>自动安装</td></tr>
+            <tr><td>watchdog</td><td>文件监控</td><td>自动安装</td></tr>
+        </table>
+        
+        <h2>二、启动CFA系统</h2>
+        
+        <h3>方式1：使用启动脚本（推荐）</h3>
+        <pre><code># Windows批处理脚本
+start_gui.bat</code></pre>
+        
+        <h3>方式2：手动启动</h3>
+        <pre><code># 启动GUI服务（端口8899）
+deps_tools\python\python.exe tools\_gui_server.py
+
+# 启动盘古主进程（可选，7×24h常驻）
+deps_tools\python\python.exe cfa_agent.py</code></pre>
+        
+        <h2>三、验证系统状态</h2>
+        
+        <h3>1. 测试API端点</h3>
+        <pre><code># ✅ 推荐：使用full-status一次性获取所有状态
+curl.exe http://localhost:8899/api/agent/full-status
+
+# ❌ 已废弃：以下三个API已合并到full-status
+# curl.exe http://localhost:8899/api/pangu/status      # 已合并
+# curl.exe http://localhost:8899/api/coordinator        # 已合并
+# curl.exe http://localhost:8899/api/modules            # 已合并
+
+# 其他常用API
+curl.exe http://localhost:8899/api/health
+curl.exe http://localhost:8899/api/status/counts
+curl.exe http://localhost:8899/api/rts/status</code></pre>
+        
+        <h3>2. 验证向量库</h3>
+        <pre><code># 查看向量库统计
+deps_tools\python\python.exe tools\cnx_chroma.py --stats</code></pre>
+        
+        <h2>四、项目目录结构</h2>
+        
+        <table>
+            <tr><th>目录</th><th>说明</th><th>文件数</th></tr>
+            <tr><td><code>tools/</code></td><td>核心业务模块</td><td>307个.py</td></tr>
+            <tr><td><code>rts_core/</code></td><td>RTS后台服务</td><td>11个.py</td></tr>
+            <tr><td><code>knowledge_base/</code></td><td>知识库（277条）</td><td>经验171/设计30/规则18/文档40/报告18</td></tr>
+            <tr><td><code>vector_db/</code></td><td>向量数据库（33,271条）</td><td>ChromaDB集合</td></tr>
+            <tr><td><code>config/</code></td><td>配置文件</td><td>8个</td></tr>
+            <tr><td><code>memory/</code></td><td>记忆存储</td><td>SQLite+文件</td></tr>
+            <tr><td><code>cfa-docs/</code></td><td>文档站</td><td>VitePress</td></tr>
+        </table>
+        
+        <h2>五、开发工作流</h2>
+        
+        <h3>1. 代码修改前</h3>
+        <ul>
+            <li><strong>P1 知识库预审查</strong>: 先查knowledge_base再写代码，避免重复劳动</li>
+            <li><strong>P2 防护预检</strong>: _cfa_write.py的_guard_precheck() 6项检查 + 60s缓存</li>
+        </ul>
+        
+        <h3>2. 代码修改中</h3>
+        <ul>
+            <li><strong>P3 写意图日志</strong>: 链式哈希审计不可变记录</li>
+            <li><strong>P4 状态机完整性</strong>: pending→approved→rejected三态流转</li>
+        </ul>
+        
+        <h3>3. 代码修改后</h3>
+        <ul>
+            <li><strong>P5 代码审查验证</strong>: write_code_review() + query_records()</li>
+            <li><strong>P6 符号级代码验证</strong>: ast模块解析 + import/变量存在性 + 下游断裂检查</li>
+            <li><strong>P7 验证前置</strong>: 所有完成报告必须在实际验证之后</li>
+        </ul>
+        
+        <div class="info-box">
+            <h3>💡 开发提示</h3>
+            <ul>
+                <li>所有代码修改必须通过G-E7执法验证</li>
+                <li>代码审查前提自动校验（_enforcement_monitor._check_code_review_prerequisite()）</li>
+                <li>审查未通过 → AI代码写入前阻塞</li>
+            </ul>
+        </div>
+        
+        <h2>六、文档站访问</h2>
+        
+        <p><strong>本地文档站</strong>: http://localhost:8899/help/</p>
+        <p><strong>文档内容</strong>: 37个子系统完整架构说明、API参考、开发指南</p>
+        
+        <div class="info-box">
+            <p><strong>完整文档</strong>：请查看 <a href="/help/develop/getting-started.md">Markdown源文件</a> 获取完整内容。</p>
+        </div>
+    </div>
+</body>
+</html>

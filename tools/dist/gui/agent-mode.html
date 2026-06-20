@@ -1,0 +1,200 @@
+<script>
+
+// ═══ 运行态 tab ═══
+
+async function loadMode() {
+
+    try {
+
+        const r = await fetchWithTimeout('/api/runtime-mode', 8000);
+
+        const mode = r.mode || 'unknown';
+
+        const emoji = {full:'🟢',degraded:'🟡',local_only:'🔴',locked:'⚫'}[mode] || '⚪';
+
+        const labels = {full:'全功能',degraded:'降级',local_only:'仅本地',locked:'锁定'};
+
+        doc('modeDisplay').innerHTML = `
+
+            <div style="text-align:center;padding:20px;">
+
+                <div style="font-size:64px;margin-bottom:8px;">${emoji}</div>
+
+                <div style="font-size:20px;font-weight:bold;">${(r.label||mode).toUpperCase()}</div>
+
+                <div style="font-size:13px;color:#888;">${labels[mode]||mode}</div>
+
+            </div>`;
+
+    } catch(e) { doc('modeDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+}
+
+
+
+async function emergencyStop() {
+
+    if (!confirm('确认执行紧急停止？将暂停信号生成和策略计算。')) return;
+
+    try {
+
+        const d = await fetchWithTimeout('/api/agent/config', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'request_emergency_stop'}) });
+
+        alert(d.status === 'ok' ? '✅ 已紧急停止' : '❌ 失败: '+(d.error||''));
+
+    } catch(e) { alert('请求失败'); }
+
+}
+
+
+
+async function emergencyResume() {
+
+    try {
+
+        const d = await fetchWithTimeout('/api/agent/config', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'request_resume'}) });
+
+        doc('emergencyResult').textContent = d.status === 'ok' ? '✅ 已恢复' : '❌ 失败';
+
+    } catch(e) { doc('emergencyResult').textContent = '请求失败'; }
+
+}
+
+
+
+async function switchMode() {
+
+    const mode = doc('modeSelect').value;
+
+    try {
+
+        const d = await fetchWithTimeout('/api/agent/config', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'switch_mode', mode:mode}) });
+
+        alert('模式切换: ' + (d.status === 'ok' ? '✅ 成功' : '❌ ' + (d.error||'失败')));
+
+        loadMode();
+
+    } catch(e) { alert('请求失败: '+e.message); }
+
+}
+
+
+
+async function toggleArchMode() {
+
+    const btn = doc('archModeBtn');
+
+    btn.disabled = true;
+
+    try {
+
+        const r = await fetchWithTimeout('/api/config/architect-mode', 8000);
+
+        const active = r.config?.enabled ?? r.success === false ? false : true;
+
+        const action = active ? 'deactivate' : 'activate';
+
+        const d = await fetchWithTimeout('/api/config/architect-mode', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:action}) });
+
+        doc('archModeStatus').textContent = d.success ? (active ? '❌ 已停用' : '✅ 已启用') : '操作失败';
+
+    } catch(e) { doc('archModeStatus').textContent = '请求失败'; }
+
+    btn.disabled = false;
+
+}
+
+
+
+async function applyStormPolicy() {
+
+    const btn = doc('applyStormBtn'), result = doc('config-result');
+
+    const policy = doc('stormPolicy').value;
+
+    btn.disabled = true; btn.textContent = '应用中...'; result.textContent = '';
+
+    try {
+
+        const data = await fetchWithTimeout('/api/agent/config', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({storm_policy:policy}) });
+
+        result.innerHTML = data.error ? '<span style="color:#e53935">失败: '+data.error+'</span>' : '<span style="color:#2e7d32">风暴策略已更新</span>';
+
+    } catch(e) { result.innerHTML = '<span style="color:#e53935">请求失败: '+e.message+'</span>'; }
+
+    btn.disabled = false; btn.textContent = '应用';
+
+}
+
+</script>
+
+            <div class="card">
+
+                <div class="card-title">运行模式 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadMode()">刷新</button></div>
+
+                <div id="modeDisplay"><div class="empty-msg">加载中...</div></div>
+
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
+
+                    <div style="font-size:13px;font-weight:600;margin-bottom:12px;">管理操作</div>
+
+                    <div class="config-row" style="margin-bottom:12px;">
+
+                        <label>切换模式:</label>
+
+                        <select id="modeSelect">
+
+                            <option value="full">🟢 全功能 FULL</option>
+
+                            <option value="degraded">🟡 降级 DEGRADED</option>
+
+                            <option value="local_only">🔴 仅本地 LOCAL_ONLY</option>
+
+                            <option value="locked">⚫ 锁定 LOCKED</option>
+
+                        </select>
+
+                        <button class="action-btn" onclick="switchMode()">应用</button>
+
+                    </div>
+
+                    <div class="config-row" style="margin-bottom:12px;">
+
+                        <label>架构师模式:</label>
+
+                        <button class="action-btn warn" id="archModeBtn" onclick="toggleArchMode()">获取状态</button>
+
+                        <span id="archModeStatus" style="font-size:12px;color:#888;"></span>
+
+                    </div>
+
+                    <div class="config-row">
+
+                        <label>风暴策略: <select id="stormPolicy" style="font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid #ccc;"><option value="auto">自动</option><option value="drop">丢弃</option><option value="queue">排队</option><option value="overflow">溢出缓冲</option></select></label>
+
+                        <button class="apply-btn" id="applyStormBtn" onclick="applyStormPolicy()">应用</button>
+
+                        <span id="config-result" style="font-size:12px;"></span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">紧急控制</div>
+
+                <div style="display:flex;gap:8px;">
+
+                    <button class="action-btn danger" onclick="emergencyStop()">紧急停止</button>
+
+                    <button class="action-btn warn" onclick="emergencyResume()">恢复运行</button>
+
+                    <span id="emergencyResult" style="font-size:12px;color:#888;margin-left:8px;"></span>
+
+                </div>
+
+            </div>
+

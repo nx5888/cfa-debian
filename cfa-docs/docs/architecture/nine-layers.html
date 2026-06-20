@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>九层架构详解 - CFA系统</title>
+    <style>
+        :root {
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --text-secondary: #718096;
+            --border: #e2e8f0;
+            --primary: #4299e1;
+            --layer1: #667eea;
+            --layer2: #9f7aea;
+            --layer3: #ed64a6;
+            --layer4: #f56565;
+            --layer5: #ed8936;
+            --layer6: #ecc94b;
+            --layer7: #48bb78;
+            --layer8: #38b2ac;
+            --layer9: #4299e1;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        h1 { font-size: 2.5rem; margin-bottom: 0.5rem; color: #1a202c; }
+        h2 { font-size: 1.8rem; margin: 2rem 0 1rem; color: #2d3748; border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.4rem; margin: 1.5rem 0 0.8rem; color: #2d3748; }
+        p { margin-bottom: 1rem; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3rem 0; margin-bottom: 2rem; }
+        .header h1 { color: white; }
+        .header p { color: #e2e8f0; font-size: 1.2rem; }
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.85rem; font-weight: 600; margin-right: 0.5rem; }
+        .badge-core { background: #667eea; color: white; }
+        .badge-cognitive { background: #9f7aea; color: white; }
+        .badge-security { background: #f56565; color: white; }
+        code { background: #edf2f7; padding: 0.2rem 0.5rem; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.9em; }
+        pre { background: #2d3748; color: #e2e8f0; padding: 1.5rem; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; line-height: 1.5; margin: 1rem 0; }
+        .layer-card { background: var(--card-bg); border-left: 4px solid var(--primary); padding: 1.5rem; margin: 1rem 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .layer-card h3 { margin-top: 0; }
+        .layer-card ul { margin-left: 1.5rem; margin-bottom: 0.5rem; }
+        .layer-card li { margin-bottom: 0.3rem; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+        .metric-card { background: var(--card-bg); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border); text-align: center; }
+        .metric-card h4 { color: var(--primary); font-size: 2rem; margin-bottom: 0.5rem; }
+        .metric-card p { color: var(--text-secondary); margin: 0; }
+        .subsystem-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin: 1rem 0; }
+        .subsystem-item { background: #f7fafc; padding: 1rem; border-radius: 6px; border: 1px solid var(--border); }
+        .subsystem-item h4 { margin-bottom: 0.5rem; font-size: 1.1rem; }
+        .subsystem-item p { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
+        .info-box { background: #bee3f8; border-left: 4px solid #3182ce; padding: 1rem; margin: 1rem 0; border-radius: 0 8px 8px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td { padding: 0.75rem; border: 1px solid var(--border); text-align: left; }
+        th { background: #edf2f7; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>🏗️ CFA九层架构详解</h1>
+            <p>从核心引擎到辅助工具的完整分层设计 | 37个子系统</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="info-box">
+            <h3>📌 架构说明</h3>
+            <p>CFA系统采用<strong>九层分层架构</strong>，每层职责明确，模块间低耦合高内聚。总计<strong>~62,000行Python代码</strong>，<strong>358个.py文件</strong>，<strong>37个子系统</strong>。</p>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h4>~62K</h4>
+                <p>Python代码行数</p>
+            </div>
+            <div class="metric-card">
+                <h4>358</h4>
+                <p>Python文件数</p>
+            </div>
+            <div class="metric-card">
+                <h4>37</h4>
+                <p>子系统数量</p>
+            </div>
+            <div class="metric-card">
+                <h4>9</h4>
+                <p>架构层数</p>
+            </div>
+        </div>
+
+        <h2>第一层：核心引擎层（3个系统，5,768行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer1);">
+            <h3>🧠 核心引擎层</h3>
+            <p><strong>职责</strong>: 系统核心决策与执行，7×24h常驻运行</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>1. 盘古主进程 <span class="badge badge-core">核心</span></h4>
+                    <p><code>cfa_agent.py</code> 3,201行<br>7×24h常驻后台进程，RTS信号加工，控制权状态机，主循环决策</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>2. FCG认知循环 <span class="badge badge-cognitive">认知</span></h4>
+                    <p>4模块 1,805行<br>Fix→Consolidate→Generalize→Document四阶段，错误修复与知识泛化</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>3. GUI服务 <span class="badge">服务</span></h4>
+                    <p><code>_gui_server.py</code> 762行<br>FastAPI Web服务，WebSocket实时推送，9,614行完整前端</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第二层：认知增强层（7模块，3,902行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer2);">
+            <h3>🧬 认知增强层</h3>
+            <p><strong>职责</strong>: 提升AI决策质量的增强模块</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>4. 认知协调器</h4>
+                    <p>多AI实例协调，超时检查，任务分发</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>5. 重要性评分</h4>
+                    <p>记忆重要性评估，LFU缓存优化</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>6. 决策链</h4>
+                    <p>多级决策推理，条件判断</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>7. 基线学习器</h4>
+                    <p>系统行为基线采样，偏移检测</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>8. 审计向量</h4>
+                    <p>认知审计，完整性校验</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>9. 语言模块</h4>
+                    <p>LLM调用封装，身份注入</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>10. 认知接口</h4>
+                    <p>配置加载，默认配置管理</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第三层：认知持久层（566行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer3);">
+            <h3>💾 认知持久层</h3>
+            <p><strong>职责</strong>: 知识存储与检索</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>11. ChromaDB连接</h4>
+                    <p><code>cnx_chroma.py</code> 向量库初始化，增量更新，并发控制</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>12. 涟漪检索</h4>
+                    <p>两跳检索，关联索引，知识检索v2</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>13. 自动索引</h4>
+                    <p>知识库自动向量化，增量同步</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第四层：安全防护层（8,012行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer4);">
+            <h3>🔒 安全防护层</h3>
+            <p><strong>职责</strong>: 4,362行核心防护 + 3,650行扩展防护</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>14. 防护写入 <span class="badge badge-security">Phase1</span></h4>
+                    <p><code>_cfa_write.py</code> 6项预检，写意图追踪，自动回滚</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>15. 故障隔离 <span class="badge badge-security">Phase1</span></h4>
+                    <p><code>_fault_isolation.py</code> 50ms沙箱，僵尸进程回收</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>16. 反篡改 <span class="badge badge-security">Phase2</span></h4>
+                    <p><code>_anti_tamper.py</code> 文件完整性监控，SHA256校验</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>17. 安全弹窗</h4>
+                    <p>恶意进程扫描，隔离与恢复</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>18. 自动白名单</h4>
+                    <p>观察→统计→转正，三重安全检查</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>19. 许可证执行</h4>
+                    <p>许可证验证，权限控制</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>20. 数据加密</h4>
+                    <p>敏感数据加密存储</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>21. 蜜罐系统</h4>
+                    <p>入侵检测，攻击记录</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第五层：信号处理层（5,254行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer5);">
+            <h3>📡 信号处理层</h3>
+            <p><strong>职责</strong>: RTS实时信号处理</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>22. RTS核心 <span class="badge badge-core">核心</span></h4>
+                    <p><code>rts_core/</code> 2,815行 15文件，数据采集、裁决、质量</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>23. 数据服务器</h4>
+                    <p><code>data_server.py</code> 3,413行，行情数据服务</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>24. 通达信连接池</h4>
+                    <p><code>tdx_pool.py</code> 880行，交易接口管理</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>25. 指标计算</h4>
+                    <p><code>indicators.py</code> 2,352行，技术指标</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第六层：服务支持层（14,421行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer6);">
+            <h3>🛠️ 服务支持层</h3>
+            <p><strong>职责</strong>: 系统运行支撑服务</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>26. 配置管理器</h4>
+                    <p><code>_config_manager.py</code> 统一配置，热重载</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>27. 日志管理</h4>
+                    <p><code>_log_manager.py</code> 轮转日志，磁盘限制</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>28. 事件总线</h4>
+                    <p><code>_event_bus.py</code> ZeroMQ消息分发</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>29. 模块注册表</h4>
+                    <p><code>_module_registry.py</code> 模块注册，心跳监控</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>30. 依赖自举</h4>
+                    <p><code>deps_tools/_bootstrap.py</code> 统一依赖加载</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>31. 向量化任务</h4>
+                    <p><code>_vector_index_task.py</code> 后台索引任务</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>32. 懒同步</h4>
+                    <p><code>_lazy_sync.py</code> 异步同步机制</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第七层：监控配置层（1,679行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer7);">
+            <h3>📊 监控配置层</h3>
+            <p><strong>职责</strong>: 系统监控与配置管理</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>33. 元监控</h4>
+                    <p><code>_meta_monitor.py</code> 监控12个自动修复脚本</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>34. 性能监控</h4>
+                    <p><code>_perf_monitor.py</code> CPU/内存/磁盘限制</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>35. 自我认知</h4>
+                    <p><code>_self_awareness.py</code> 系统状态评估</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>36. 动态扫描</h4>
+                    <p><code>_dynamic_scanner.py</code> 系统动态检测</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第八层：执行行动层（821行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer8);">
+            <h3>⚡ 执行行动层</h3>
+            <p><strong>职责</strong>: 动作执行与修复</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>37. 行动引擎</h4>
+                    <p><code>_action_engine.py</code> 动作执行管道</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>38. 行动层</h4>
+                    <p><code>_action_layer.py</code> 子进程重启，自动修复</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>第九层：辅助工具层（~40,000行）</h2>
+        <div class="layer-card" style="border-left-color: var(--layer9);">
+            <h3>🧰 辅助工具层</h3>
+            <p><strong>职责</strong>: 诊断、测试、维护工具</p>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>诊断工具（40个.py，6,568行）</h4>
+                    <p>NaN检测、权重诊断、状态检查</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>测试脚本（100+文件）</h4>
+                    <p>单元测试、集成测试、性能测试</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>维护工具（200+文件）</h4>
+                    <p>备份、清理、验证、修复工具</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>架构数据流</h2>
+        <pre>用户请求/GUI操作
+  ↓
+[第九层] 辅助工具（诊断/测试）
+  ↓
+[第八层] 执行行动（动作执行）
+  ↓
+[第七层] 监控配置（状态监控）
+  ↓
+[第六层] 服务支持（配置/日志/事件）
+  ↓
+[第五层] 信号处理（RTS信号加工）
+  ↓
+[第四层] 安全防护（6项预检+隔离）
+  ↓
+[第三层] 认知持久（知识检索）
+  ↓
+[第二层] 认知增强（协调/评分/决策）
+  ↓
+[第一层] 核心引擎（盘古决策）
+  ↓
+返回结果/执行操作</pre>
+
+        <div class="info-box">
+            <h3>📝 文档来源</h3>
+            <p>本文档基于实际代码目录结构统计生成，所有数据来自：</p>
+            <ul>
+                <li><code>tools/</code> 目录 - 核心业务模块（275个.py）</li>
+                <li><code>rts_core/</code> 目录 - RTS信号处理（15个.py）</li>
+                <li><code>deps_tools/</code> 目录 - 依赖自举工具</li>
+                <li><code>_audit/</code> 目录 - 审计日志</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

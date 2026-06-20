@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA执行模式详解</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #667eea; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        h2 { color: #667eea; margin: 30px 0 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        h3 { color: #764ba2; margin: 20px 0 10px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; }
+        pre { background: #f5f5f5; padding: 15px; border-radius: 8px; overflow-x: auto; margin: 15px 0; }
+        pre code { background: none; padding: 0; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge-success { background: #48bb78; color: white; }
+        .badge-warning { background: #ed8936; color: white; }
+        .badge-danger { background: #f56565; color: white; }
+        .info-box { background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea; }
+        .mode-card { background: #f8f9fa; border-left: 4px solid #667eea; padding: 15px; margin: 15px 0; border-radius: 8px; }
+        ul { margin-left: 20px; margin-bottom: 15px; }
+        li { margin-bottom: 8px; line-height: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/help/" class="back-link">← 返回文档站首页</a>
+        <h1>🔄 CFA执行模式详解</h1>
+        <div class="subtitle">更新时间: 2026-06-18 | 运行时模式: 4级 | FCG循环: 4阶段</div>
+        
+        <h2>一、运行时4级模式（_runtime_mode.py 149行）</h2>
+        
+        <div class="mode-card" style="border-left-color: #48bb78;">
+            <h3>🟢 FULL模式（完整模式）</h3>
+            <p><strong>状态</strong>: 所有系统正常运行</p>
+            <ul>
+                <li>API主机可达（127.0.0.1:8080）</li>
+                <li>ZeroMQ心跳正常</li>
+                <li>所有认知增强模块启用</li>
+                <li>RTS信号处理正常运行</li>
+            </ul>
+        </div>
+        
+        <div class="mode-card" style="border-left-color: #ed8936;">
+            <h3>🟡 DEGRADED模式（降级模式）</h3>
+            <p><strong>状态</strong>: 部分功能受限</p>
+            <ul>
+                <li>主API主机不可达，切换到备用节点（100.118.135.19:8080）</li>
+                <li>认知增强模块部分启用</li>
+                <li>RTS信号处理继续运行</li>
+                <li>自动记录降级日志</li>
+            </ul>
+        </div>
+        
+        <div class="mode-card" style="border-left-color: #f56565;">
+            <h3>🔴 LOCAL_ONLY模式（本地模式）</h3>
+            <p><strong>状态</strong>: 仅本地功能可用</p>
+            <ul>
+                <li>所有API主机不可达</li>
+                <li>ZeroMQ通信中断</li>
+                <li>仅本地缓存和文件系统可用</li>
+                <li>安全防护系统继续运行</li>
+            </ul>
+        </div>
+        
+        <div class="mode-card" style="border-left-color: #1a202c;">
+            <h3>⚫ LOCKED模式（锁定模式）</h3>
+            <p><strong>状态</strong>: 系统锁定，等待人工干预</p>
+            <ul>
+                <li>紧急熔断触发（netsh advfirewall全局出站阻断）</li>
+                <li>所有外部通信阻断</li>
+                <li>仅允许本地文件读取</li>
+                <li>需人工确认恢复</li>
+            </ul>
+        </div>
+        
+        <h2>二、FCG认知循环（4阶段，1,805行）</h2>
+        
+        <table>
+            <tr><th>阶段</th><th>模块</th><th>行数</th><th>核心功能</th></tr>
+            <tr>
+                <td><strong>1. Fix</strong></td>
+                <td>_fcg_engine.py</td>
+                <td>316</td>
+                <td>扫描并修复代码错误，使用千问API清洗原始文本</td>
+            </tr>
+            <tr>
+                <td><strong>2. Consolidate</strong></td>
+                <td>_fcg_gate.py</td>
+                <td>579</td>
+                <td>四维评分+三级分类（L1核心/L2上下文/L3暗知识/DISCARD）</td>
+            </tr>
+            <tr>
+                <td><strong>3. Generalize</strong></td>
+                <td>_fcg_conflict_handler.py</td>
+                <td>523</td>
+                <td>更新HOT_CACHE.md + 触发关联索引同步 + 三大认知契约</td>
+            </tr>
+            <tr>
+                <td><strong>4. Document</strong></td>
+                <td>_fcg_rule_engine.py</td>
+                <td>387</td>
+                <td>生成DEVELOP.md变更日志 + 五维重要性评分</td>
+            </tr>
+        </table>
+        
+        <h3>FCG双通道准入闸门</h3>
+        <ul>
+            <li><strong>四阶段闸门</strong>: Fix → Consolidate → Generalize → Document</li>
+            <li><strong>三级分类规则</strong>: L1→MEMORY.md/CHEATSHEET.md/PROFILE.md/AGENTS.md</li>
+            <li><strong>边界分数二次评估</strong>: L3低分区可能升到L2（使用potential_score）</li>
+            <li><strong>多主机fallback</strong>: Qwen3.7-Max → deepseek-v4-pro → deepseek-v4-flash → GLM-5.1</li>
+        </ul>
+        
+        <h2>三、控制权状态机（cfa_agent.py）</h2>
+        
+        <table>
+            <tr><th>状态</th><th>说明</th><th>触发条件</th></tr>
+            <tr>
+                <td><span class="badge badge-success">AUTONOMOUS</span></td>
+                <td>Agent自主决策（默认）</td>
+                <td>系统启动时默认状态</td>
+            </tr>
+            <tr>
+                <td><span class="badge badge-warning">HUMAN_OVERRIDE</span></td>
+                <td>GUI显式激活人工接管</td>
+                <td>用户通过GUI手动切换</td>
+            </tr>
+            <tr>
+                <td><span class="badge badge-danger">EMERGENCY_STOP</span></td>
+                <td>最高优先级一键熔断</td>
+                <td>L3级别安全事件触发</td>
+            </tr>
+        </table>
+        
+        <h2>四、审批决策流程</h2>
+        
+        <div class="info-box">
+            <h3>审批触发条件</h3>
+            <ul>
+                <li><strong>语音审批</strong>: Sherpa-ONNX本地识别（paraformer-zh-small模型，~80MB）</li>
+                <li><strong>微信审批</strong>: 远程审批场景支持</li>
+                <li><strong>蜜罐审批</strong>: 捕获IP→审批弹窗→netsh remoteip封禁</li>
+                <li><strong>代码审查</strong>: AI代码写入前强制审查（AGENTS_L0_DEV.md step 4.5.f）</li>
+            </ul>
+        </div>
+        
+        <h3>审批状态机</h3>
+        <pre><code>pending → approved → rejected
+   ↓          ↓          ↓
+等待     应用到系统   阻塞写入</code></pre>
+        
+        <h2>五、系统数据流</h2>
+        
+        <h3>信号处理流水线（6步）</h3>
+        <ol style="margin-left: 20px; line-height: 2;">
+            <li><strong>接收RTS原始信号</strong>（买卖/共振）→ ZeroMQ通信</li>
+            <li><strong>知识库历史模式匹配</strong>（类似信号的历史胜率）</li>
+            <li><strong>FCG认知污染检测</strong>（知识库是否可信）</li>
+            <li><strong>市场环境评估</strong>（osquery监控进程/端口/网络）</li>
+            <li><strong>多维度交叉验证</strong></li>
+            <li><strong>输出决策结果</strong>: 高置信度→推送 / 低置信度→过滤 / 可疑→人工审核</li>
+        </ol>
+        
+        <h3>安全防护执行流程（9步）</h3>
+        <ol style="margin-left: 20px; line-height: 2;">
+            <li>闸门守护进程验证红线文件（每30秒）</li>
+            <li>感知层检测异常进程/端口</li>
+            <li>文件完整性监控SHA256快照</li>
+            <li>运行时防护规则匹配</li>
+            <li>威胁端口检测</li>
+            <li>触发告警分级（L0-L3）</li>
+            <li>审批决策（runtime_blocked自动终止）</li>
+            <li>写意图门控记录不可变审计日志</li>
+            <li>紧急熔断（netsh advfirewall全局出站阻断）</li>
+        </ol>
+        
+        <div class="info-box">
+            <p><strong>完整文档</strong>：请查看 <a href="/help/architecture/modes.md">Markdown源文件</a> 获取169行完整内容。</p>
+        </div>
+    </div>
+</body>
+</html>

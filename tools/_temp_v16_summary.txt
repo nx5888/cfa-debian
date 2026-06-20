@@ -1,0 +1,79 @@
+# CFA 意识流操作系统门控体系断裂修复方案 v8.9 — 千问三问审计报告
+
+> **审计时间**: 2026-06-15 17:25 (Asia/Shanghai)
+> **审计对象**: CFA门控体系断裂分析与修复方案 v8.9（Qwen3.7-Max 十一轮审计修正版）
+> **审计人**: 量化交易系统架构师 & 技术审计专家
+> **审计标准**: 真实交易环境零缺陷 / 设计完全闭环 / 假设必须验证 / 公式有数学依据 / 安全机制有代码保护
+
+---
+
+## Q1 方案审查（找新工程风险）
+
+### Q1-01 [高危] F0 `read_records_readonly` 反向分块读取存在“跨块行重复计入”逻辑缺陷
+
+**严重度**: 🟠 高危
+**位置**: F0 代码段，carry 拼接与 lines 解析交互处
+
+**问题描述**:
+方案中 carry ���接逻辑为 `raw = _carry + raw`，随后对拼接后的 `raw` 做 `split(b'\n')` 并 `reversed(lines)` 遍历。当 `_carry` 包含上一块的尾部不完整行、而当前块头部恰好是该行的剩余部分时，拼接是正确的。但存在以下边界缺陷：
+
+- 若上一块尾部不完整行 A 被存入 `_carry`，当前块读取后拼接得到完整行 A'；
+- 但在下一轮循环中，如果当前块的 **第一行** 恰好也是一个完整行 B，且 B 与 A' 之间没有 `\n` 分隔（即写入端在两次 write 之间未追加换行符的极端情况），则 `split(b'\n')` 会将 A'+B 视为同一行，导致 JSON 解析失败后被静默跳过——**丢失合法记录**。
+
+虽然正常写入端保证每行以 `\n` 结尾，但方案声明"写入端不保证100%跨进程原子性"，且 `atomic_append` 锁竞争降级为无锁追加时可能产生交错。F0 作为防御性读取函数，应对此场景有显式处理而非依赖写入端契约。
+
+**修复建议**:
+在 `lines = raw.split(b'\n')` 之后、进入 `for line_bytes in reversed(lines)` 之前，增加首行完整性校验：若 `_carry_start >= 0`（说明本块有 carry 拼接），则 `lines[0]` 是拼接产物，应标记为"已验证完整"；若 `lines[0]` 为空字节串（即 raw 以 `\n` 开头），正常跳过即可。当前代码的 `if not line: continue` 已覆盖空行，但建议在注释中显式声明此行为是设计意图而非遗漏，避免后续维护者误改。
+
+**风险评级**: 实际触发概率极低（需写入端交错+无换行同时发生），但作为门控审计日志的读取函数，应有防御性注释或断言。**不阻塞实施，但必须在代码注释中标注此边界假设**。
+
+---
+
+### Q1-02 [中危] F1 `verify_ai_verification` 双时钟校验的 boot_id 来源单一
+
+**严重度**: 🟡 中危
+**位置**: F1 代码段，`_current_boot = os.environ.get("CFA_BOOT_ID", "0")`
+
+**问题描述**:
+`CFA_BOOT_ID` 由环境变量注入，但方案未说明该环境变量的设置时机和持久化机制。若 `gate_daemon.py` 重启后未重新设置 `CFA_BOOT_ID`（例如通过 systemd/service 启动但未配置 Environment=），则 `_current_boot` 始终为 `"0"`，与写入端记录的 boot_id 不匹配，导致 **永远走 wall-clock 降级路径**，5分钟精确时效校验形同虚设。
+
+**修复建议**:
+1. 在 `gate_daemon.py` 启动入口处显式生成 boot_id（如 `uuid.uuid4().hex[:12]`）并写入 `_cache/.boot_id` 文件 + 设置 `os.environ["CFA_BOOT_ID"]`；
+2. F1 读取端优先从 `_cache/.boot_id` 文件读取，环境变量作为 fallback；
+3. 在 F7 测试中补充 boot_id 缺失/不匹配的测试用例。
+
+**风险评级**: 不影响安全性（降级为 wall-clock 仍 Fail-Close），但降低时效校验精度。**建议在实施阶段一并修复**。
+
+---
+
+### Q1-03 [中危] F9 `check_daemon_alive` WMIC 命令在 Windows 11/Server 2025 已弃用
+
+**严重度**: 🟡 中危
+**位置**: F9 代码段，`wmic process where ... get CreationDate`
+
+**问题描述**:
+方案目标环境为 Windows 10，但 WMIC 自 Windows 10 21H1 起已被标记为 deprecated，Windows 11 默认不再安装。若未来升级系统或部署到 Server 环境，`subprocess.run(["wmic", ...])` 将返回 `FileNotFoundError`，被外层 `except (OSError, ...)` 捕获后返回 `False, "gate_daemon 离线（检查异常）"`，导致 pre-commit hook **误拒所有提交**。
+
+**修复建议**:
+增加 PowerShell/CIM 备选路径：
+```python
+# WMIC 失败时降级为 PowerShell CIM
+_ps = subprocess.run(
+    ["powershell", "-NoProfile", "-Command",
+     f"(Get-CimInstance Win32_Process -Filter 'ProcessId={_pid}').CreationDate"],
+    capture_output=True, text=True, timeout=5
+)
+```
+或在文档中明确标注"仅支持 Windows 10 20H2 及以下"，并在 F8 E2E 测试中增加 WMIC 可用性预检。
+
+**风险评级**: 当前 Windows 10 环境无影响，但属于可预见的兼容性债务。**不阻塞实施，列入 P2 优化项**。
+
+---
+
+### Q1-04 [低危] F4 `inject_ge7_alert` 使用 `__import__('time')` / `__import__('os')` 非常规导入
+
+**严重度**: 🔵 低危
+**位置**: F4 代码段
+
+**问题描述**:
+函数体内使用 `__import__('time').strftime(...)` 和 `__import__('os').replace(...)` 而非顶层 import。虽然功能正确且满足"stdlib only"约束，但违反 Python 编码规范（PEP 8），降低可读

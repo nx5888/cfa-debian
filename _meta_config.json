@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "enabled": true,
+  "description": "CFA 元认知层功能配置",
+  
+  "weights": {
+    "completeness": 0.25,
+    "consistency": 0.35,
+    "timeliness": 0.25,
+    "verifiability": 0.15
+  },
+  
+  "thresholds": {
+    "high": 0.8,
+    "medium": 0.5
+  },
+  
+  "timeliness_rules": {
+    "config": 30,
+    "status": 7,
+    "bug_fix": 365,
+    "default": 90
+  },
+  
+  "notes": [
+    "v1.0 四维评估算法",
+    "完整性 25% + 一致性 35% + 时效性 25% + 可验证性 15%",
+    "高置信度 >= 0.8",
+    "中置信度 >= 0.5",
+    "低置信度 < 0.5"
+  ]
+}

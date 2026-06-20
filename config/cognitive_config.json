@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "module_timeout_ms": 200,
+  "backpressure_max_queue": 50,
+  "metrics_report_interval_s": 60,
+  "enabled_modules": [
+    "memory_cortex"
+  ],
+  "memory_cortex": {
+    "wm_max_size": 50,
+    "stm_max_size": 1000,
+    "stm_retrieval_timeout_ms": 80,
+    "ltm_retrieval_timeout_ms": 100,
+    "forget_llm_budget_tokens": 1000,
+    "forget_interval_s": 300,
+    "forget_score_threshold": 0.2
+  },
+  "strategy_selector": {
+    "guard_mode": true
+  },
+  "task_planner": {
+    "auto_snapshot_interval_s": 300
+  }
+}

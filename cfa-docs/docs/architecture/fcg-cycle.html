@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FCG认知循环详解 - 基于真实代码</title>
+    <style>
+        :root {
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --text-secondary: #718096;
+            --border: #e2e8f0;
+            --primary: #4299e1;
+            --success: #48bb78;
+            --warning: #ed8936;
+            --danger: #f56565;
+            --info: #4299e1;
+            --purple: #9f7aea;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        h1 { font-size: 2.5rem; margin-bottom: 0.5rem; color: #1a202c; }
+        h2 { font-size: 1.8rem; margin: 2rem 0 1rem; color: #2d3748; border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.4rem; margin: 1.5rem 0 0.8rem; color: #2d3748; }
+        p { margin-bottom: 1rem; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3rem 0; margin-bottom: 2rem; }
+        .header h1 { color: white; }
+        .header p { color: #e2e8f0; font-size: 1.2rem; }
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.85rem; font-weight: 600; margin-right: 0.5rem; }
+        .badge-fix { background: #f56565; color: white; }
+        .badge-consolidate { background: #ed8936; color: white; }
+        .badge-generalize { background: #4299e1; color: white; }
+        .badge-document { background: #48bb78; color: white; }
+        code { background: #edf2f7; padding: 0.2rem 0.5rem; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.9em; }
+        pre { background: #2d3748; color: #e2e8f0; padding: 1.5rem; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; line-height: 1.5; margin: 1rem 0; }
+        .flow-diagram { background: var(--card-bg); border: 2px solid var(--border); border-radius: 8px; padding: 2rem; margin: 1.5rem 0; }
+        .flow-diagram pre { background: transparent; color: var(--text); padding: 0; margin: 0; }
+        .process-card { background: var(--card-bg); border-left: 4px solid var(--primary); padding: 1.5rem; margin: 1rem 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .process-card.fix { border-left-color: var(--danger); }
+        .process-card.consolidate { border-left-color: var(--warning); }
+        .process-card.generalize { border-left-color: var(--info); }
+        .process-card.document { border-left-color: var(--success); }
+        .process-card h4 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+        .process-card p { margin-bottom: 0.5rem; }
+        .process-card ul { margin-left: 1.5rem; margin-bottom: 0.5rem; }
+        .process-card li { margin-bottom: 0.3rem; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+        .metric-card { background: var(--card-bg); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border); text-align: center; }
+        .metric-card h4 { color: var(--primary); font-size: 2rem; margin-bottom: 0.5rem; }
+        .metric-card p { color: var(--text-secondary); margin: 0; }
+        .timeline { position: relative; padding-left: 2rem; margin: 1.5rem 0; }
+        .timeline::before { content: ''; position: absolute; left: 0.5rem; top: 0; bottom: 0; width: 2px; background: var(--border); }
+        .timeline-item { position: relative; margin-bottom: 1.5rem; padding-left: 1.5rem; }
+        .timeline-item::before { content: ''; position: absolute; left: -1.75rem; top: 0.25rem; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 2px solid white; }
+        .timeline-item h4 { margin-bottom: 0.3rem; }
+        .timeline-item p { margin: 0; color: var(--text-secondary); font-size: 0.95rem; }
+        .code-ref { background: #edf2f7; padding: 0.5rem 1rem; border-radius: 4px; font-family: monospace; font-size: 0.85rem; margin: 0.5rem 0; }
+        .warning-box { background: #fefcbf; border-left: 4px solid #d69e2e; padding: 1rem; margin: 1rem 0; border-radius: 0 8px 8px 0; }
+        .info-box { background: #bee3f8; border-left: 4px solid #3182ce; padding: 1rem; margin: 1rem 0; border-radius: 0 8px 8px 0; }
+        .stage-progress { display: flex; align-items: center; margin: 1rem 0; }
+        .stage-step { flex: 1; text-align: center; padding: 1rem; position: relative; }
+        .stage-step::after { content: '→'; position: absolute; right: -10px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; color: var(--border); }
+        .stage-step:last-child::after { display: none; }
+        .stage-step h5 { margin-bottom: 0.5rem; }
+        .stage-step p { font-size: 0.85rem; color: var(--text-secondary); margin: 0; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td { padding: 0.75rem; border: 1px solid var(--border); text-align: left; }
+        th { background: #edf2f7; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>🧠 FCG认知循环详解</h1>
+            <p>Fix→Consolidate→Generalize→Document 四阶段执行引擎 | 基于真实代码</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="info-box">
+            <h3>📌 文档说明</h3>
+            <p>本文档直接从实际运行的FCG引擎代码提取，包含真实的执行流程、状态管理、错误处理机制。</p>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h4>326</h4>
+                <p>FCG引擎代码行数</p>
+            </div>
+            <div class="metric-card">
+                <h4>4</h4>
+                <p>执行阶段</p>
+            </div>
+            <div class="metric-card">
+                <h4>5</h4>
+                <p>状态枚举</p>
+            </div>
+            <div class="metric-card">
+                <h4>100</h4>
+                <p>保留历史记录数</p>
+            </div>
+        </div>
+
+        <h2>一、FCG引擎架构</h2>
+        
+        <div class="code-ref">
+            <strong>代码位置</strong>: tools/_fcg_engine.py (326行)
+        </div>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────────┐
+│                    FCG认知循环执行引擎                           │
+│                  tools/_fcg_engine.py                            │
+└────────────────────────┬────────────────────────────────────────┘
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+    ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+    │状态管理   │ │执行管道   │ │历史追踪   │
+    │FCGStatus  │ │4阶段顺序  │ │最近100条  │
+    │FCGStage   │ │执行       │ │执行记录   │
+    └─────┬─────┘ └─────┬─────┘ └─────┬─────┘
+          │              │              │
+    ┌─────▼──────────────▼──────────────▼─────┐
+    │      性能指标收集                          │
+    │  - 总执行次数                              │
+    │  - 成功/失败计数                           │
+    │  - 平均执行时长                            │
+    │  - 各阶段耗时                              │
+    └──────────────────────────────────────────┘</pre>
+        </div>
+
+        <h3>1.1 状态枚举（真实代码定义）</h3>
+
+        <div class="code-ref">
+            <strong>_fcg_engine.py:30-44</strong>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>枚举类</th>
+                    <th>值</th>
+                    <th>说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>FCGStage.FIX</code></td>
+                    <td><code>"Fix"</code></td>
+                    <td>阶段1：修复代码错误</td>
+                </tr>
+                <tr>
+                    <td><code>FCGStage.CONSOLIDATE</code></td>
+                    <td><code>"Consolidate"</code></td>
+                    <td>阶段2：整合修复模式</td>
+                </tr>
+                <tr>
+                    <td><code>FCGStage.GENERALIZE</code></td>
+                    <td><code>"Generalize"</code></td>
+                    <td>阶段3：泛化为通用规则</td>
+                </tr>
+                <tr>
+                    <td><code>FCGStage.DOCUMENT</code></td>
+                    <td><code>"Document"</code></td>
+                    <td>阶段4：生成文档</td>
+                </tr>
+                <tr>
+                    <td><code>FCGStage.IDLE</code></td>
+                    <td><code>"Idle"</code></td>
+                    <td>空闲状态（未执行）</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>枚举类</th>
+                    <th>值</th>
+                    <th>说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>FCGStatus.PENDING</code></td>
+                    <td><code>"pending"</code></td>
+                    <td>等待执行</td>
+                </tr>
+                <tr>
+                    <td><code>FCGStatus.RUNNING</code></td>
+                    <td><code>"running"</code></td>
+                    <td>正在执行</td>
+                </tr>
+                <tr>
+                    <td><code>FCGStatus.COMPLETED</code></td>
+                    <td><code>"completed"</code></td>
+                    <td>执行完成</td>
+                </tr>
+                <tr>
+                    <td><code>FCGStatus.FAILED</code></td>
+                    <td><code>"failed"</code></td>
+                    <td>执行失败</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>二、FCG四阶段执行流程</h2>
+
+        <div class="code-ref">
+            <strong>执行入口</strong>: _fcg_engine.py:86-128 → <code>trigger()</code>方法
+        </div>
+
+        <div class="stage-progress">
+            <div class="stage-step">
+                <h5><span class="badge badge-fix">1. Fix</span></h5>
+                <p>修复代码错误</p>
+            </div>
+            <div class="stage-step">
+                <h5><span class="badge badge-consolidate">2. Consolidate</span></h5>
+                <p>整合修复模式</p>
+            </div>
+            <div class="stage-step">
+                <h5><span class="badge badge-generalize">3. Generalize</span></h5>
+                <p>泛化为通用规则</p>
+            </div>
+            <div class="stage-step">
+                <h5><span class="badge badge-document">4. Document</span></h5>
+                <p>生成文档</p>
+            </div>
+        </div>
+
+        <div class="process-card fix">
+            <h4><span class="badge badge-fix">阶段1</span> Fix - 修复代码错误</h4>
+            <div class="code-ref">_fcg_engine.py:154-158 → <code>_stage_fix()</code></div>
+            <p><strong>执行逻辑</strong>:</p>
+            <ul>
+                <li>扫描并修复代码错误</li>
+                <li>记录阶段开始时间</li>
+                <li>执行完成后记录耗时到<code>stage_times["Fix"]</code></li>
+            </ul>
+            <p><strong>当前状态</strong>: <code>TODO: 接入真实Fix逻辑</code>（模拟执行0.5秒）</p>
+        </div>
+
+        <div class="process-card consolidate">
+            <h4><span class="badge badge-consolidate">阶段2</span> Consolidate - 整合修复模式</h4>
+            <div class="code-ref">_fcg_engine.py:160-164 → <code>_stage_consolidate()</code></div>
+            <p><strong>执行逻辑</strong>:</p>
+            <ul>
+                <li>整合修复模式</li>
+                <li>将Fix阶段的经验整合为可复用的模式</li>
+                <li>记录阶段耗时到<code>stage_times["Consolidate"]</code></li>
+            </ul>
+            <p><strong>当前状态</strong>: <code>TODO: 接入真实Consolidate逻辑</code>（模拟执行0.5秒）</p>
+        </div>
+
+        <div class="process-card generalize">
+            <h4><span class="badge badge-generalize">阶段3</span> Generalize - 泛化为通用规则</h4>
+            <div class="code-ref">_fcg_engine.py:166-170 → <code>_stage_generalize()</code></div>
+            <p><strong>执行逻辑</strong>:</p>
+            <ul>
+                <li>将Consolidate阶段的模式泛化为通用规则</li>
+                <li>提取可复用的认知模式</li>
+                <li>记录阶段耗时到<code>stage_times["Generalize"]</code></li>
+            </ul>
+            <p><strong>当前状态</strong>: <code>TODO: 接入真实Generalize逻辑</code>（模拟执行0.5秒）</p>
+        </div>
+
+        <div class="process-card document">
+            <h4><span class="badge badge-document">阶段4</span> Document - 生成文档</h4>
+            <div class="code-ref">_fcg_engine.py:172-176 → <code>_stage_document()</code></div>
+            <p><strong>执行逻辑</strong>:</p>
+            <ul>
+                <li>生成Document阶段的文档</li>
+                <li>记录FCG循环的完整执行过程</li>
+                <li>记录阶段耗时到<code>stage_times["Document"]</code></li>
+            </ul>
+            <p><strong>当前状态</strong>: <code>TODO: 接入真实Document逻辑</code>（模拟执行0.5秒）</p>
+        </div>
+
+        <h2>三、FCG执行时序</h2>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────────┐
+│                    FCG循环执行时序                                │
+└────────────────────────┬────────────────────────────────────────┘
+                         │
+    ┌────────────────────┼────────────────────┐
+    │                    │                    │
+1.触发检查         2.四阶段顺序执行      3.完成/失败处理
+  (第88-92行)        (第101-111行)        (第114-128行)
+    │                    │                    │
+    │                    │                    │
+  检查是否           Fix→Consolidate      成功→_complete()
+  正在运行             →Generalize         失败→_failed()
+                     →Document
+    │                    │                    │
+    └────────────────────┼────────────────────┘
+                         │
+              4.状态缓存更新
+              (第213-230行)
+              写入_cache/fcg_state.json</pre>
+        </div>
+
+        <div class="timeline">
+            <div class="timeline-item">
+                <h4>1. 触发检查（第88-92行）</h4>
+                <p>检查<code>self.status == FCGStatus.RUNNING</code></p>
+                <p>如果正在执行，返回失败：「FCG正在执行中,请稍后再试」</p>
+            </div>
+            <div class="timeline-item">
+                <h4>2. 设置运行状态（第94-96行）</h4>
+                <p><code>self.status = FCGStatus.RUNNING</code></p>
+                <p><code>self.start_time = time.time()</code></p>
+                <p><code>self.stage_times = {}</code></p>
+            </div>
+            <div class="timeline-item">
+                <h4>3. 四阶段顺序执行（第101-111行）</h4>
+                <p>每个阶段调用<code>_execute_stage(stage)</code></p>
+                <p>阶段失败会抛出异常，中断整个循环</p>
+            </div>
+            <div class="timeline-item">
+                <h4>4. 完成处理（第114行）</h4>
+                <p>调用<code>_complete()</code>更新指标和历史</p>
+                <p>推送FCG完成事件到Agent（第204-210行）</p>
+            </div>
+            <div class="timeline-item">
+                <h4>5. 失败处理（第124行）</h4>
+                <p>捕获异常，调用<code>_failed(str(e))</code></p>
+                <p>推送FCG污染告警到Agent（优先级7，第274-281行）</p>
+            </div>
+        </div>
+
+        <h2>四、FCG状态管理</h2>
+
+        <div class="process-card info">
+            <h4>4.1 成功完成（_complete方法）</h4>
+            <div class="code-ref">_fcg_engine.py:178-230</div>
+            <p><strong>执行动作</strong>:</p>
+            <ul>
+                <li>更新状态：<code>self.status = FCGStatus.COMPLETED</code></li>
+                <li>重置阶段：<code>self.current_stage = FCGStage.IDLE</code></li>
+                <li>更新指标：
+                    <ul>
+                        <li><code>total_executions += 1</code></li>
+                        <li><code>success_count += 1</code></li>
+                        <li>重新计算<code>avg_duration</code></li>
+                    </ul>
+                </li>
+                <li>记录历史：保存到<code>fcg_history.json</code>（保留最近100条）</li>
+                <li>推送事件：<code>push_to_agent("fcg_status", {...})</code></li>
+                <li>更新缓存：写入<code>_cache/fcg_state.json</code></li>
+            </ul>
+        </div>
+
+        <div class="process-card danger">
+            <h4>4.2 失败处理（_failed方法）</h4>
+            <div class="code-ref">_fcg_engine.py:232-282</div>
+            <p><strong>执行动作</strong>:</p>
+            <ul>
+                <li>更新状态：<code>self.status = FCGStatus.FAILED</code></li>
+                <li>更新指标：
+                    <ul>
+                        <li><code>total_executions += 1</code></li>
+                        <li><code>failed_count += 1</code></li>
+                    </ul>
+                </li>
+                <li>记录历史：保存失败阶段和错误信息</li>
+                <li>更新缓存：写入<code>_cache/fcg_state.json</code>（包含<code>last_error</code>字段）</li>
+                <li>推送告警：<code>push_to_agent("fcg_contamination", {...}, priority=7)</code></li>
+            </ul>
+            <p><strong>告警优先级</strong>: 7（高优先级，自动转发GUI）</p>
+        </div>
+
+        <h2>五、FCG在主循环中的调用</h2>
+
+        <div class="code-ref">
+            <strong>调用位置</strong>: cfa_agent.py:1245-1250
+        </div>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────────┐
+│                    盘古主循环中的FCG调用                          │
+│                  cfa_agent.py:1245-1250                           │
+└────────────────────────┬────────────────────────────────────────┘
+                         │
+              if self._cognitive_enabled and 
+                 self._cognitive_coordinator:
+                         │
+              state = {
+                "timestamp": time.time(),
+                "authority": self.authority.state.name
+              }
+                         │
+              self._bg_executor.submit(
+                self._run_cognitive_cycle, state
+              )
+                         │
+              ┌──────────▼──────────┐
+              │ 后台线程池执行       │
+              │ 不阻塞主循环         │
+              └─────────────────────┘</pre>
+        </div>
+
+        <div class="process-card success">
+            <h4>FCG调用特点</h4>
+            <ul>
+                <li><strong>非阻塞</strong>: 提交到<code>_bg_executor</code>（后台线程池）执行</li>
+                <li><strong>条件触发</strong>: 需要<code>_cognitive_enabled</code>和<code>_cognitive_coordinator</code>都启用</li>
+                <li><strong>传递状态</strong>: 传递当前时间戳和控制权状态</li>
+                <li><strong>每循环执行</strong>: 主循环每次迭代都会提交FCG任务（如果启用）</li>
+            </ul>
+        </div>
+
+        <h2>六、FCG性能指标</h2>
+
+        <div class="code-ref">
+            <strong>指标获取</strong>: _fcg_engine.py:306-315 → <code>get_metrics()</code>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>指标</th>
+                    <th>计算方式</th>
+                    <th>说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>total_executions</code></td>
+                    <td>计数器</td>
+                    <td>总执行次数</td>
+                </tr>
+                <tr>
+                    <td><code>success_count</code></td>
+                    <td>计数器</td>
+                    <td>成功次数</td>
+                </tr>
+                <tr>
+                    <td><code>failed_count</code></td>
+                    <td>计数器</td>
+                    <td>失败次数</td>
+                </tr>
+                <tr>
+                    <td><code>success_rate</code></td>
+                    <td><code>success_count / total_executions * 100</code></td>
+                    <td>成功率（%）</td>
+                </tr>
+                <tr>
+                    <td><code>avg_duration</code></td>
+                    <td>移动平均</td>
+                    <td>平均执行时长</td>
+                </tr>
+                <tr>
+                    <td><code>last_24h</code></td>
+                    <td>过滤今天的历史记录</td>
+                    <td>最近24小时执行次数</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>七、FCG状态缓存</h2>
+
+        <div class="code-ref">
+            <strong>缓存路径</strong>: <code>_cache/fcg_state.json</code>
+        </div>
+
+        <div class="process-card info">
+            <h4>缓存内容</h4>
+            <p><strong>成功完成时</strong>（第223-227行）:</p>
+            <pre>{
+  "last_run_timestamp": 1234567890.123,
+  "current_stage": "Idle",
+  "status": "已完成"
+}</pre>
+            <p><strong>失败时</strong>（第263-268行）:</p>
+            <pre>{
+  "last_run_timestamp": 1234567890.123,
+  "current_stage": "Idle",
+  "status": "failed",
+  "last_error": "错误信息"
+}</pre>
+            <p><strong>特点</strong>: 保留已有字段（enabled, interval_minutes等），仅更新运行时字段</p>
+        </div>
+
+        <h2>八、FCG执行历史</h2>
+
+        <div class="code-ref">
+            <strong>历史存储</strong>: <code>tools/logs/fcg_history.json</code>（保留最近100条）
+        </div>
+
+        <div class="process-card info">
+            <h4>历史记录格式</h4>
+            <p><strong>成功记录</strong>:</p>
+            <pre>{
+  "timestamp": "2026-06-18 12:00:00",
+  "stage": "All",
+  "duration": "2.00s",
+  "status": "success",
+  "error": null
+}</pre>
+            <p><strong>失败记录</strong>:</p>
+            <pre>{
+  "timestamp": "2026-06-18 12:00:00",
+  "stage": "Fix",
+  "duration": "0.50s",
+  "status": "failed",
+  "error": "错误详情"
+}</pre>
+        </div>
+
+        <h2>九、FCG与事件总线的交互</h2>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────────┐
+│                    FCG事件推送                                   │
+└────────────────────────┬────────────────────────────────────────┘
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+    ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+    │FCG完成    │ │FCG失败    │ │FCG污染    │
+    │(priority=5│ │(priority=7│ │(priority=7│
+    │)          │ │)          │ │)          │
+    └─────┬─────┘ └─────┬─────┘ └─────┬─────┘
+          │              │              │
+          ▼              ▼              ▼
+    推送到Agent    推送到Agent    推送到Agent
+    fcg_status     fcg_contam.   fcg_contam.
+    (低优先级)     (高优先级)     (高优先级→GUI)</pre>
+        </div>
+
+        <div class="warning-box">
+            <h3>⚠️ 注意事项</h3>
+            <p>FCG失败会触发<code>fcg_contamination</code>事件（优先级7），这个事件会被盘古主循环的事件处理器捕获（cfa_agent.py:1701-1707），并转发到GUI显示告警。</p>
+        </div>
+
+        <div class="info-box">
+            <h3>📝 文档来源</h3>
+            <p>本文档所有数据直接从以下代码文件提取：</p>
+            <ul>
+                <li><code>tools/_fcg_engine.py</code> (326行) - FCG执行引擎</li>
+                <li><code>tools/cfa_agent.py</code> (第1245-1250行) - 主循环中的FCG调用</li>
+                <li><code>tools/cfa_agent.py</code> (第1701-1707行) - FCG污染告警处理</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

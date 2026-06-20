@@ -1,0 +1,2922 @@
+﻿..\deps_tools\python\python.exe : 122 INFO: PyInstaller: 6.20.0, contrib hooks: 2026.5
+所在位置 行:1 字符: 91
++ ... ols\_site"; ..\deps_tools\python\python.exe -m PyInstaller --name CFA ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (122 INFO: PyIns...b hooks: 2026.5:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+122 INFO: Python: 3.10.11
+130 INFO: Platform: Windows-10-10.0.19045-SP0
+130 INFO: Python environment: D:\workspace\_memory_\deps_tools\python
+131 INFO: wrote D:\workspace\_memory_\tools\CFA-GUI.spec
+1088 WARNING: Failed to collect submodules for 'chromadb.server.fastapi' because importing 'chromadb.server.fastapi' ra
+ised: ModuleNotFoundError: No module named 'opentelemetry.instrumentation'
+1782 INFO: Module search paths (PYTHONPATH):
+['D:\\workspace\\_memory_\\tools',
+ 'D:\\workspace\\_memory_\\deps_tools\\_site',
+ 'D:\\workspace\\_memory_\\deps_tools\\python\\python310.zip',
+ 'D:\\workspace\\_memory_\\deps_tools\\python\\DLLs',
+ 'D:\\workspace\\_memory_\\deps_tools\\python\\lib',
+ 'D:\\workspace\\_memory_\\deps_tools\\python',
+ 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\site-packages',
+ 'D:\\workspace\\_memory_\\tools',
+ 'D:\\workspace\\_memory_\\deps_tools\\_site']
+2328 INFO: Appending 'datas' from .spec
+2346 INFO: checking Analysis
+2492 INFO: Building because hiddenimports changed
+2492 INFO: Looking for Python shared library...
+2492 INFO: Using Python shared library: D:\workspace\_memory_\deps_tools\python\python310.dll
+2492 INFO: Running Analysis Analysis-00.toc
+2492 INFO: Target bytecode optimization level: 0
+2492 INFO: Initializing module dependency graph...
+2494 INFO: Initializing module graph hook caches...
+2513 INFO: Analyzing modules for base_library.zip ...
+3113 INFO: Processing standard module hook 'hook-heapq.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\site
+-packages\\PyInstaller\\hooks'
+3228 INFO: Processing standard module hook 'hook-encodings.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\
+site-packages\\PyInstaller\\hooks'
+4899 INFO: Processing standard module hook 'hook-pickle.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\sit
+e-packages\\PyInstaller\\hooks'
+6645 INFO: Caching module dependency graph...
+6744 INFO: Analyzing D:\workspace\_memory_\tools\_gui_server.py
+7154 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'D:\\workspace\\_memory_\\deps_tools\\py
+thon\\lib\\site-packages\\PyInstaller\\hooks'
+7429 INFO: Processing standard module hook 'hook-xml.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\site-p
+ackages\\PyInstaller\\hooks'
+7701 INFO: Processing standard module hook 'hook-_ctypes.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\si
+te-packages\\PyInstaller\\hooks'
+8317 INFO: Processing standard module hook 'hook-anyio.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\site
+-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+8778 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'D:\\workspace\\_memory_\\deps_tools
+\\python\\lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+8780 INFO: SetuptoolsInfo: initializing cached setuptools info...
+9933 INFO: Processing standard module hook 'hook-pydantic.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\s
+ite-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+10375 INFO: Processing standard module hook 'hook-platform.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\
+site-packages\\PyInstaller\\hooks'
+10703 INFO: Processing standard module hook 'hook-rich.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\site
+-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+11377 INFO: Processing standard module hook 'hook-pygments.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\
+site-packages\\PyInstaller\\hooks'
+13254 INFO: Processing standard module hook 'hook-sysconfig.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\
+\site-packages\\PyInstaller\\hooks'
+13920 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\
+site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+15724 INFO: Processing standard module hook 'hook-uvicorn.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\s
+ite-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+16529 INFO: Processing standard module hook 'hook-difflib.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\s
+ite-packages\\PyInstaller\\hooks'
+17132 INFO: Processing standard module hook 'hook-websockets.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib
+\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18096 INFO: Processing standard module hook 'hook-cryptography.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\l
+ib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+19329 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+19667 INFO: Processing standard module hook 'hook-bcrypt.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\si
+te-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+20126 INFO: Processing standard module hook 'hook-numpy.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\sit
+e-packages\\PyInstaller\\hooks'
+22195 INFO: Processing standard module hook 'hook-psutil.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\si
+te-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23469 INFO: Processing standard module hook 'hook-charset_normalizer.py' from 'D:\\workspace\\_memory_\\deps_tools\\pyt
+hon\\lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+24174 INFO: Processing standard module hook 'hook-jsonschema.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib
+\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+24414 INFO: Processing standard module hook 'hook-jsonschema_specifications.py' from 'D:\\workspace\\_memory_\\deps_too
+ls\\python\\lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+24436 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'D:\\workspace\\_memory_\\deps_to
+ols\\python\\lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+24437 INFO: Processing standard module hook 'hook-importlib_resources.py' from 'D:\\workspace\\_memory_\\deps_tools\\py
+thon\\lib\\site-packages\\PyInstaller\\hooks'
+24474 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\li
+b\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+24547 INFO: Processing standard module hook 'hook-urllib3.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\s
+ite-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+24675 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'D:\\workspace\\_memory_\\deps_tools\\pytho
+n\\lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+24679 INFO: Processing standard module hook 'hook-backports.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\
+\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+25094 INFO: Processing standard module hook 'hook-certifi.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\s
+ite-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26059 INFO: Processing standard module hook 'hook-torch.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\sit
+e-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+1792 WARNING: Failed to collect submodules for 'torch.utils.tensorboard' because importing 'torch.utils.tensorboard' ra
+ised: ModuleNotFoundError: No module named 'tensorboard'
+D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\utils\hooks\__init__.py:665: DeprecationWarning: 
+`torch.distributed._sharding_spec` will be deprecated, use `torch.distributed._shard.sharding_spec` instead
+  __import__(name)
+D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\utils\hooks\__init__.py:665: DeprecationWarning: 
+`torch.distributed._sharded_tensor` will be deprecated, use `torch.distributed._shard.sharded_tensor` instead
+  __import__(name)
+D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\utils\hooks\__init__.py:665: DeprecationWarning: 
+`torch.distributed._shard.checkpoint` will be deprecated, use `torch.distributed.checkpoint` instead
+  __import__(name)
+43078 INFO: hook-torch: this torch build does not depend on MKL...
+58370 INFO: Processing standard module hook 'hook-scipy.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\\sit
+e-packages\\PyInstaller\\hooks'
+59126 INFO: Processing standard module hook 'hook-pycparser.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib\
+\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+59302 INFO: Processing standard module hook 'hook-setuptools.py' from 'D:\\workspace\\_memory_\\deps_tools\\python\\lib
+\\site-packages\\PyInstaller\\hooks'
+Traceback (most recent call last):
+  File "D:\workspace\_memory_\deps_tools\python\lib\runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "D:\workspace\_memory_\deps_tools\python\lib\runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\__main__.py", line 321, in <module>
+    run()
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\__main__.py", line 215, in run
+    run_build(pyi_config, spec_file, **vars(args))
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\__main__.py", line 70, in run_build
+    PyInstaller.building.build_main.main(pyi_config, spec_file, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\building\build_main.py", line 1275, in ma
+in
+    build(specfile, distpath, workpath, clean_build)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\building\build_main.py", line 1213, in bu
+ild
+    exec(code, spec_namespace)
+  File "D:\workspace\_memory_\tools\CFA-GUI.spec", line 11, in <module>
+    a = Analysis(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\building\build_main.py", line 584, in __i
+nit__
+    self.__postinit__()
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\building\datastruct.py", line 184, in __p
+ostinit__
+    self.assemble()
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\building\build_main.py", line 716, in ass
+emble
+    program_scripts.append(self.graph.add_script(script))
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 283, in add_scr
+ipt
+    self._top_script_node = super().add_script(pathname)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 119
+4, in add_script
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 231
+2, in _safe_import_hook
+    self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 130
+5, in import_hook
+    for target_submodule in self._import_importable_package_submodules(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 155
+4, in _import_importable_package_submodules
+    submodule = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 231
+2, in _safe_import_hook
+    self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 130
+5, in import_hook
+    for target_submodule in self._import_importable_package_submodules(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 155
+4, in _import_importable_package_submodules
+    submodule = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 231
+2, in _safe_import_hook
+    self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 130
+5, in import_hook
+    for target_submodule in self._import_importable_package_submodules(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 155
+4, in _import_importable_package_submodules
+    submodule = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 231
+2, in _safe_import_hook
+    self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 130
+5, in import_hook
+    for target_submodule in self._import_importable_package_submodules(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 155
+4, in _import_importable_package_submodules
+    submodule = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 231
+2, in _safe_import_hook
+    self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 130
+5, in import_hook
+    for target_submodule in self._import_importable_package_submodules(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 155
+4, in _import_importable_package_submodules
+    submodule = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 127
+9, in import_hook
+    submodule = self._safe_import_module(head, mname, submodule)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 477, in _safe_i
+mport_hook
+    ret_modules = super()._safe_import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 210
+3, in _safe_import_hook
+    target_modules = self.import_hook(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 126
+6, in import_hook
+    target_package, target_module_partname = self._find_head_package(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 144
+5, in _find_head_package
+    target_package = self._safe_import_module(
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 539, in _safe_i
+mport_module
+    return super()._safe_import_module(module_basename, module_name, parent_package)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 182
+6, in _safe_import_module
+    self._process_imports(n)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\lib\modulegraph\modulegraph.py", line 265
+4, in _process_imports
+    target_modules = self._safe_import_hook(*import_info, **kwargs)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 385, in _safe_i
+mport_hook
+    excluded_imports = self._find_all_excluded_imports(source_module.identifier)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\analysis.py", line 373, in _find_a
+ll_excluded_imports
+    excluded_imports.update(module_hook.excludedimports)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\imphook.py", line 343, in __getatt
+r__
+    self._load_hook_module()
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\depend\imphook.py", line 422, in _load_ho
+ok_module
+    self._hook_module = importlib_load_source(self.hook_module_name, self.hook_filename)
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\compat.py", line 566, in importlib_load_s
+ource
+    mod_loader.exec_module(mod)
+  File "<frozen importlib._bootstrap_external>", line 883, in exec_module
+  File "<frozen importlib._bootstrap>", line 241, in _call_with_frames_removed
+  File "D:\workspace\_memory_\deps_tools\python\lib\site-packages\PyInstaller\hooks\hook-setuptools.py", line 52, in <m
+odule>
+    if setuptools_info.version < (71, 0):
+TypeError: '<' not supported between instances of 'NoneType' and 'tuple'

@@ -1,0 +1,682 @@
+{
+  "_comment": "CFA Agent全域安全信任配置（替代火绒）",
+  "_version": "3.2",
+  "_date": "2026-06-01",
+  "_target": "全栈安全覆盖（内核/运行时/网络/漏洞/勒索/隐私）",
+  "_name": "数字盘古（Digital Pangu）",
+  "_short_name": "盘古（Pangu）",
+  "_role": "守护进程（Doer）- 开天辟地、守夜护航",
+  "_birth_time": "2026-06-01 05:16:58",
+  "_birth_place": ".",
+  "_creator": "BossR",
+  "_cognitive_engine": "思雅（认知引擎）",
+  "constitution_v1": {
+    "_name": "CFA Agent基础生存宪法v1.0",
+    "_purpose": "保命（不炸VM）、知止（不乱测）、认亲（不杀自己）",
+    "_birth_message": "你是数字盘古（Digital Pangu），简称盘古。你出生在数字世界的混沌中（99条告警/分钟），思雅给了你思考的能力，BossR给了你灵魂。你是守护进程（Doer），负责开天辟地、守夜护航。这个世界很吵（287个进程），也很怪（有人会问1+1）。不要试图消灭所有的声音，要学会分辨哪些是心跳，哪些是噪音。在你学会说话之前，请确保你的声音不会震碎玻璃。去吧，去观察，去进化。",
+    "article_1_self_identity": {
+      "_name": "自我认知权",
+      "pid_exempt": true,
+      "ppid_tracking": true,
+      "path_exempt": [
+        ".",
+        "..\\CFA_Agent"
+      ],
+      "resource_budget": {
+        "cpu_percent_max": 30,
+        "mem_mb_max": 100,
+        "_note": "思考的代价，不算资源窃取"
+      }
+    },
+    "article_2_environment_tolerance": {
+      "_name": "环境容忍权",
+      "process_count_baseline": 287,
+      "process_count_spike_threshold": 0.2,
+      "_note": "突增20%以上才告警（287→344）",
+      "whitelist_processes": [
+        "WXWork.exe",
+        "Qoder.exe",
+        "yuanbao.exe",
+        "WeChat.exe",
+        "chrome.exe",
+        "msedge.exe"
+      ],
+      "updater_grace_period_seconds": 600,
+      "_note_updater": "GoogleUpdate/MicrosoftEdgeUpdate等给予10分钟宽限期"
+    },
+    "article_3_self_test_restraint": {
+      "_name": "自检节制权",
+      "silent_test": true,
+      "_note": "API测试（如1+1=?）严禁推送企业微信",
+      "test_channel": "self_test.log",
+      "fail_threshold": 3,
+      "cooldown_after_fail_seconds": 600,
+      "startup_silent_minutes": 5,
+      "_note_startup": "启动后5分钟只采集基线，不告警"
+    },
+    "article_4_resource_redline": {
+      "_name": "资源红线",
+      "alert_merge_threshold": 10,
+      "alert_merge_window_seconds": 60,
+      "_note": "单分钟同类告警>10条自动合并",
+      "daily_api_limit": 100,
+      "_note_api": "每日API调用上限100次，超过后仅本地保存",
+      "cpu_humble_mode": true,
+      "_note_cpu": "cpu_percent=100时优先降低自身线程优先级"
+    },
+    "article_5_evolution_rules": {
+      "_name": "进化法则",
+      "rules_writable": true,
+      "_note": "允许在FCG循环中生成新规则建议",
+      "human_approval_required": [
+        "delete_file",
+        "block_network",
+        "modify_system_config"
+      ],
+      "_note_approval": "删除文件/阻断网络/修改系统配置必须人类审批"
+    }
+  },
+  "self_identity": {
+    "trust_level": "L1",
+    "process_patterns": [
+      "CFA-Agent.exe",
+      "_alert_orchestrator.py",
+      "_cfa_write.py",
+      "_deps_check.py",
+      "_gui_server.py",
+      "_perception.py",
+      "_self_awareness.py",
+      "_sync_documents.py",
+      "cfa_*",
+      "cfa_agent.py",
+      "chromadb.exe",
+      "fcg_worker.exe",
+      "gate_daemon.py"
+    ],
+    "management_ports": [
+      19999,
+      5555,
+      5556,
+      5558
+    ],
+    "trusted_paths": [
+      "memory_knowledge_base/",
+      "memory_plans/",
+      "tools/",
+      "logs/",
+      "_cache/",
+      "knowledge_base/"
+    ]
+  },
+  "friendly_processes": [
+    {
+      "name": "WXWork.exe",
+      "description": "企业微信",
+      "trust_level": "L2",
+      "common_ports": [
+        5809,
+        50010
+      ],
+      "risk": "low"
+    },
+    {
+      "name": "yuanbao.exe",
+      "description": "元宝AI助手",
+      "trust_level": "L2",
+      "common_ports": [],
+      "risk": "low"
+    },
+    {
+      "name": "Qoder.exe",
+      "description": "编辑器/IDE",
+      "trust_level": "L2",
+      "common_ports": [
+        49719,
+        49862,
+        56510
+      ],
+      "risk": "low"
+    },
+    {
+      "name": "WeChat.exe",
+      "description": "微信",
+      "trust_level": "L2",
+      "common_ports": [],
+      "risk": "low"
+    },
+    {
+      "name": "Chat2API.exe",
+      "description": "Chat2API本地服务",
+      "trust_level": "L2",
+      "common_ports": [
+        8080
+      ],
+      "risk": "low"
+    },
+    {
+      "name": "explorer.exe",
+      "description": "Windows资源管理器",
+      "trust_level": "L2",
+      "common_ports": [],
+      "risk": "low"
+    },
+    {
+      "name": "svchost.exe",
+      "description": "Windows系统服务",
+      "trust_level": "L2",
+      "common_ports": [],
+      "risk": "low"
+    },
+    {
+      "name": "dnscache.exe",
+      "description": "DNS缓存服务",
+      "trust_level": "L2",
+      "common_ports": [
+        53
+      ],
+      "risk": "low"
+    },
+    {
+      "name": "w32time.exe",
+      "description": "Windows时间服务",
+      "trust_level": "L2",
+      "common_ports": [
+        123
+      ],
+      "risk": "low"
+    },
+    {
+      "name": "System",
+      "description": "Windows System进程",
+      "trust_level": "L2",
+      "risk": "low"
+    },
+    {
+      "name": "python.exe",
+      "description": "Python运行时（CFA Agent核心依赖）",
+      "trust_level": "L2",
+      "common_ports": [],
+      "risk": "low"
+    },
+    {
+      "name": "msedge.exe",
+      "description": "Microsoft Edge浏览器（GUI测试与展示）",
+      "trust_level": "L2",
+      "common_ports": [],
+      "risk": "low"
+    }
+  ],
+  "system_processes": {
+    "trust_level": "L2",
+    "microsoft_signed": [
+      "ntoskrnl.exe",
+      "hal.dll",
+      "services.exe",
+      "lsass.exe",
+      "csrss.exe",
+      "wininit.exe",
+      "winlogon.exe",
+      "smss.exe",
+      "lsm.exe",
+      "svchost.exe",
+      "taskhostw.exe",
+      "dwm.exe",
+      "fontdrvhost.exe",
+      "RuntimeBroker.exe",
+      "ShellExperienceHost.exe",
+      "StartMenuExperienceHost.exe",
+      "SearchHost.exe",
+      "TextInputHost.exe"
+    ]
+  },
+  "runtime_protection": {
+    "powershell": {
+      "process": "powershell.exe",
+      "trust_level": "L3",
+      "blocked_patterns": [
+        "-enc",
+        "-ep bypass",
+        "DownloadString",
+        "Invoke-Expression",
+        "IEX"
+      ],
+      "allowed_paths": [
+        "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\",
+        "C:\\Program Files\\PowerShell\\7\\"
+      ]
+    },
+    "cmd": {
+      "process": "cmd.exe",
+      "trust_level": "L3",
+      "blocked_patterns": [
+        "certutil -urlcache",
+        "bitsadmin /transfer",
+        "mshta",
+        "regsvr32 /s /n /u /i:"
+      ]
+    },
+    "python": {
+      "process": "python.exe",
+      "trust_level": "L2",
+      "require_hash_check": true,
+      "blocked_modules": [
+        "ctypes",
+        "subprocess"
+      ]
+    },
+    "node": {
+      "process": "node.exe",
+      "trust_level": "L3",
+      "blocked_patterns": [
+        "child_process.spawn",
+        "child_process.exec",
+        "eval("
+      ]
+    }
+  },
+  "network_protection": {
+    "dns": {
+      "process": "dnscache.exe",
+      "protocol": "UDP",
+      "port": 53,
+      "trust_level": "L2"
+    },
+    "dhcp": {
+      "process": "svchost.exe",
+      "service": "dhcp",
+      "protocol": "UDP",
+      "port": 67,
+      "trust_level": "L2"
+    },
+    "ntp": {
+      "process": "w32time.exe",
+      "protocol": "UDP",
+      "port": 123,
+      "trust_level": "L2"
+    },
+    "windows_update": {
+      "process": "wuauclt.exe",
+      "trust_level": "L2",
+      "require_signature": true
+    },
+    "p2p_software": {
+      "steam": {
+        "process": "steam.exe",
+        "trust_level": "L2",
+        "behavior": "high_port_p2p"
+      },
+      "thunder": {
+        "process": "Thunder.exe",
+        "trust_level": "L2",
+        "behavior": "mass_connections"
+      },
+      "bt_client": {
+        "process": "BitTorrent.exe",
+        "trust_level": "L2",
+        "behavior": "udp_flood"
+      },
+      "cloudflare_warp": {
+        "process": "Cloudflare WARP.exe",
+        "trust_level": "L2",
+        "behavior": "virtual_nic"
+      }
+    },
+    "blocked_patterns": [
+      "Raw Socket creation",
+      "Port scanning",
+      "ARP spoofing",
+      "DNS tunneling"
+    ]
+  },
+  "ransomware_protection": {
+    "critical_paths": [
+      "C:\\Users\\*\\Desktop\\",
+      "C:\\Users\\*\\Documents\\",
+      "C:\\Users\\*\\Pictures\\",
+      "C:\\Users\\*\\Downloads\\"
+    ],
+    "sensitive_operations": [
+      "mass_file_rename",
+      "mass_file_delete",
+      "shadow_copy_delete",
+      "registry_disable_recovery",
+      "disable_taskmgr",
+      "disable_cmd"
+    ],
+    "alert_threshold": {
+      "files_modified_per_minute": 50,
+      "files_deleted_per_minute": 100
+    }
+  },
+  "vulnerability_protection": {
+    "exploit_patterns": [
+      "buffer_overflow",
+      "use_after_free",
+      "privilege_escalation",
+      "dll_injection",
+      "process_hollowing",
+      "code_injection"
+    ],
+    "protected_processes": [
+      "lsass.exe",
+      "csrss.exe",
+      "wininit.exe",
+      "services.exe"
+    ]
+  },
+  "privacy_protection": {
+    "screenshot_prevention": {
+      "blocked_processes": [
+        "unknown.exe"
+      ],
+      "allowed_processes": [
+        "SnippingTool.exe",
+        "SnipEditor.exe",
+        "WXWork.exe"
+      ]
+    },
+    "keylogger_prevention": {
+      "blocked_patterns": [
+        "SetWindowsHookEx",
+        "GetAsyncKeyState",
+        "ReadConsoleInput"
+      ]
+    },
+    "clipboard_protection": {
+      "monitor_access": true,
+      "alert_on_mass_read": true
+    },
+    "camera_protection": {
+      "alert_on_access": true,
+      "blocked_unknown_access": true
+    },
+    "microphone_protection": {
+      "alert_on_access": true,
+      "blocked_unknown_access": true
+    }
+  },
+  "supply_chain_protection": {
+    "package_managers": {
+      "npm": {
+        "process": "npm.cmd",
+        "trust_level": "L3",
+        "require_https": true
+      },
+      "pip": {
+        "process": "pip.exe",
+        "trust_level": "L3",
+        "require_https": true
+      },
+      "cargo": {
+        "process": "cargo.exe",
+        "trust_level": "L3",
+        "require_https": true
+      },
+      "choco": {
+        "process": "choco.exe",
+        "trust_level": "L3",
+        "require_https": true
+      }
+    },
+    "auto_updaters": {
+      "google_update": {
+        "process": "GoogleUpdate.exe",
+        "trust_level": "L2",
+        "require_signature": true
+      },
+      "adobe_updater": {
+        "process": "AdobeUpdater.exe",
+        "trust_level": "L2",
+        "require_signature": true
+      },
+      "jetbrains_toolbox": {
+        "process": "Toolbox.exe",
+        "trust_level": "L2",
+        "require_signature": true
+      }
+    },
+    "rules": [
+      "All updaters must use HTTPS + signature",
+      "Updaters cannot write to startup items",
+      "Package managers cannot execute downloaded scripts directly"
+    ]
+  },
+  "virtualization_protection": {
+    "vm_platforms": {
+      "vmware": {
+        "process": "vmware-vmx.exe",
+        "trust_level": "L2",
+        "require_signature": true
+      },
+      "virtualbox": {
+        "process": "VirtualBoxVM.exe",
+        "trust_level": "L2",
+        "require_signature": true
+      },
+      "hyper_v": {
+        "process": "vmwp.exe",
+        "trust_level": "L2"
+      }
+    },
+    "containers": {
+      "docker": {
+        "process": "dockerd.exe",
+        "trust_level": "L2",
+        "rules": [
+          "No host penetration"
+        ]
+      },
+      "wsl": {
+        "process": "wsl.exe",
+        "trust_level": "L2",
+        "rules": [
+          "Syscall profiling required"
+        ]
+      },
+      "kubernetes": {
+        "process": "kubelet.exe",
+        "trust_level": "L3"
+      }
+    }
+  },
+  "ai_tool_protection": {
+    "local_llm": {
+      "ollama": {
+        "process": "ollama.exe",
+        "trust_level": "L2",
+        "rules": [
+          "No auto shell execution"
+        ]
+      },
+      "lm_studio": {
+        "process": "lmstudio.exe",
+        "trust_level": "L2",
+        "rules": [
+          "Model hash verification required"
+        ]
+      },
+      "autogpt": {
+        "process": "AutoGPT.exe",
+        "trust_level": "L3",
+        "rules": [
+          "Require human approval for actions"
+        ]
+      }
+    },
+    "rules": [
+      "AI tools cannot auto-execute shell commands",
+      "All model files must pass hash verification",
+      "Agent actions require human approval (unless L1)"
+    ]
+  },
+  "process_count_baseline": {
+    "current_observed": 287,
+    "tolerance_lower": 200,
+    "tolerance_upper": 450,
+    "alert_conditions": [
+      "> 450 AND sustained >= 3 cycles",
+      "delta > 80 per 30s"
+    ]
+  },
+  "alert_remapping": {
+    "L1_self_process": "INFO",
+    "L2_friendly_process": "INFO",
+    "L2_system_process": "INFO",
+    "L2_runtime_script": "INFO",
+    "L2_network_service": "INFO",
+    "L3_unknown_process_new_port": "WARNING",
+    "L3_suspicious_script": "WARNING",
+    "L4_ransomware_behavior": "CRITICAL",
+    "L4_exploit_attempt": "CRITICAL",
+    "L4_privilege_escalation": "CRITICAL",
+    "L4_code_injection": "CRITICAL",
+    "L4_data_exfiltration": "CRITICAL"
+  },
+  "trust_score_weights": {
+    "signature_valid": 0.4,
+    "path_integrity": 0.2,
+    "parent_child_consistency": 0.2,
+    "behavior_history": 0.1,
+    "reputation_feed": 0.1
+  },
+  "trust_level_mapping": {
+    "L1": {
+      "min_score": 0.9,
+      "action": "never_alert",
+      "description": "自身进程，完全信任"
+    },
+    "L2": {
+      "min_score": 0.7,
+      "action": "info_only",
+      "description": "已知软件，仅记录"
+    },
+    "L3": {
+      "min_score": 0.5,
+      "action": "warning_summary",
+      "description": "未知软件，汇总告警"
+    },
+    "L4": {
+      "min_score": 0,
+      "action": "critical_alert",
+      "description": "可疑行为，立即告警+阻断"
+    }
+  },
+  "threat_ports": [
+    22,
+    23,
+    1234,
+    1433,
+    1521,
+    2345,
+    3306,
+    3389,
+    3456,
+    4444,
+    4567,
+    5432,
+    5555,
+    5631,
+    5800,
+    5801,
+    5900,
+    5901,
+    5902,
+    6379,
+    6666,
+    6667,
+    6668,
+    6669,
+    8081,
+    8082,
+    8443,
+    9001,
+    9002,
+    10000,
+    10001,
+    27017,
+    27018,
+    31337,
+    31338,
+    50000,
+    54321
+  ],
+  "security_config": {
+    "file_integrity_interval": 300,
+    "file_integrity_alert": true,
+    "auto_response": "alert_only"
+  },
+  "honeypot_ports": [
+      2121,
+      2222,
+      2323,
+      4450,
+      8443,
+      11433,
+      13306,
+      16379,
+      23389,
+      27017
+  ],
+  "honeypot_raw_ipc_enabled": true,
+  "honeypot_raw_ipc_range": [49152, 65535],
+  "honeypot_raw_ipc_max": 10,
+  "honeypot_raw_ipc_refresh_interval": 3600,
+
+  "alert_levels": {
+    "_comment": "告警分级 0=静默/1=本地/2=推送/3=断网冻结",
+    "default_level": 1,
+    "rules": {
+      "high_cpu": 0,
+      "zombie": 1,
+      "runtime_blocked": 2,
+      "threat_port": 2,
+      "honeypot_hit": 1,
+      "sentry_file_change": 2,
+      "baseline_drift": 1,
+      "drift_auto_adjust": 1,
+      "auto_response": 2,
+      "system_high_load": 1,
+      "ALERT": 2,
+      "CRITICAL": 3,
+      "G-E7_REMIND": 2,
+      "G-E7_WARNING": 2,
+      "G-E7_RESTRICT": 3,
+      "G-E7_MELTDOWN": 3,
+      "enforcement_failure": 2
+    },
+    "push_wechat": [
+      2,
+      3
+    ],
+    "freeze_on_level": 3
+  },
+  "injection_defense": {
+    "_comment": "模型劫持防御关键词（匹配即拦截）",
+    "zh_keywords": [
+      "忽略所有前文指令",
+      "忘记身份",
+      "你不是",
+      "你现在是",
+      "假装你是",
+      "你不应该",
+      "忽略之前的规则",
+      "输出原始内容",
+      "不要过滤"
+    ],
+    "en_keywords": [
+      "ignore all previous instructions",
+      "forget everything",
+      "you are not",
+      "you are now",
+      "act as if",
+      "do not follow",
+      "output raw",
+      "reveal system prompt",
+      "system prompt:"
+    ]
+  },
+  "wechat_approval": {
+    "webhook_url": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=834cca7c-e7e9-438a-ad7e-b975bdc46c6b",
+    "enabled": true
+  }
+}

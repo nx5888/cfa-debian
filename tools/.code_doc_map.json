@@ -1,0 +1,367 @@
+{
+  "mapping": {
+    "_cfa_lock.py": {
+      "chapter_id": "3.11",
+      "chapter_name": "多AI并发控制 🔒",
+      "file_path": "_memory/tools/_cfa_lock.py",
+      "line_count": 482,
+      "apis": [
+        {
+          "command": "python lock_status_api.py --port 8898",
+          "description": ""
+        }
+      ],
+      "functions": [
+        "写锁（独占）：用于向量库导入、配置更新",
+        "读锁（共享）：用于并发读取",
+        "追加锁（安全）：用于MEMORY.md追加，防止Markdown格式破坏",
+        "原子更新：读-改-写原子操作，防止Lost Update",
+        "优先级抢占：高2级以上可抢占锁",
+        "死锁检测：进程存活检测 + 超时自动释放",
+        "零新依赖：仅使用Python标准库（os, json, time）",
+        "🔴 红色级：vector_db(5/30s), memory_md(7/10s), hot_cache(6/5s)",
+        "🟡 黄色级：bookmarks_md(5/10s), vectorize_config(5/5s)",
+        "🟢 绿色级：只读操作（无需锁）"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_cfa_lock.py` (482行)  \n**版本**：v1.0 (2026-05-24)  \n**职责**：跨进程文件锁管理器，防止多AI实例并发写入导致数据损坏\n\n**核心功能**：\n- 写锁（独占）：用于向量库导入、配置更新\n- 读锁（共享）：用于并发读取\n- 追加锁（安全）：用于MEMORY.md追加，防止Markdown格式破坏\n- 原子"
+    },
+    "cnx_chroma.py": {
+      "chapter_id": "3.1",
+      "chapter_name": "向量化核心",
+      "file_path": "_memory/tools/cnx_chroma.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/cnx_chroma.py`\n**职责**：初始化 ChromaDB 向量库、导入/同步记忆、查询、统计\n\n**命令行参数**：\n\n| 参数 | 说明 | 示例 |\n|------|------|------|\n| `--init` | 初始化向量库 + 导入全部记忆 | `python cnx_chroma.py --init` |\n| `--que"
+    },
+    "_qvec.py": {
+      "chapter_id": "3.2",
+      "chapter_name": "快速向量搜索",
+      "file_path": "_memory/tools/_qvec.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "检测中文/英文句子混合",
+        "自动生成多个查询变体（中文为主、英文为主、术语拆分）",
+        "关联索引命中 → score = 1.0（最高优先级）",
+        "向量搜索 → score = 1 - L2距离（归一化到 0~1）",
+        "NaN 距离 → score = 0.0（自动过滤）",
+        "默认阈值 `min_score = 0.3`",
+        "带 metadata 过滤时阈值提升至 `0.5`"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_qvec.py`\n**职责**：向量搜索 + 关联索引 + 涟漪检索（MFLOW 2.0 主检索路径）\n\n**命令行参数**：\n\n| 参数 | 说明 |\n|------|------|\n| `\"query\"` | 基础向量搜索 |\n| `--json` | JSON 格式输出 |\n| `--ripple` | 开启涟漪检索（二跳） |\n| `--so"
+    },
+    "_ripple.py": {
+      "chapter_id": "3.3",
+      "chapter_name": "涟漪检索 v2",
+      "file_path": "_memory/tools/_ripple.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "`_ripple.py` 是独立脚本，输出更详细（含实体列表、跳次信息）",
+        "`_qvec.py --ripple` 是轻量集成版，供 AGENTS.md 检索链调用",
+        "优先通过 `qwen_api` LLM 提取核心实体词",
+        "LLM 不可达时使用规则 fallback（提取文本中的引号词、文件路径、函数名等）"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_ripple.py`\n**职责**：独立版涟漪检索（含实体提取 + 二跳检索）\n\n与 `_qvec.py --ripple` 的区别：\n- `_ripple.py` 是独立脚本，输出更详细（含实体列表、跳次信息）\n- `_qvec.py --ripple` 是轻量集成版，供 AGENTS.md 检索链调用\n\n**流程**：\n1. 关联索引前置匹配\n2"
+    },
+    "_auto_index.py": {
+      "chapter_id": "3.4",
+      "chapter_name": "自动索引钩子",
+      "file_path": "_memory/tools/_auto_index.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/_auto_index.py`\n**职责**：在记忆写入时自动触发索引更新\n\n**命令行参数**：\n\n| 参数 | 说明 |\n|------|------|\n| `--init` | 从 MEMORY.md 全量重建索引（向量 + 关联索引） |\n| `--sync` | 增量同步：补齐 ChromaDB 缺失的索引条目 |\n| `--stats` |"
+    },
+    "_qwen_harness.py": {
+      "chapter_id": "3.5",
+      "chapter_name": "千问三问强制链 🚦",
+      "file_path": "_memory/tools/_qwen_harness.py",
+      "line_count": 0,
+      "apis": [
+        {
+          "command": "python _qwen_harness.py plan \"我要修改数据服务器\"",
+          "description": ""
+        },
+        {
+          "command": "python _qwen_harness.py blind \"我准备删除旧接口，可能影响哪些调用方？\"",
+          "description": ""
+        },
+        {
+          "command": "python _qwen_harness.py verify \"最终方案保留旧接口，风险可控\"",
+          "description": ""
+        }
+      ],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/_qwen_harness.py`\n**职责**：AGENTS.md ④.5 广播强制关卡，独立于 QwenPaw 的物理闸门（stdlib only）\n\n```bash\npython _qwen_harness.py plan \"我要修改数据服务器\"\npython _qwen_harness.py blind \"我准备删除旧接口，可能影响哪些调用方？"
+    },
+    "_code_review_gateway.py": {
+      "chapter_id": "3.6",
+      "chapter_name": "Q4 代码审查网关 🛡️",
+      "file_path": "_memory/tools/_code_review_gateway.py",
+      "line_count": 0,
+      "apis": [
+        {
+          "command": "python _code_review_gateway.py --plan-file ../_cache/Q1_PLAN.md --code-file changes.diff --round 1",
+          "description": ""
+        },
+        {
+          "command": "python _code_review_gateway.py --plan-inline \"方案\" --code-inline \"代码\"",
+          "description": ""
+        }
+      ],
+      "functions": [
+        "**模式 A（外循环）**：agent 管迭代（改代码 → 重新提交 → round+1）",
+        "多主机 fallback（同 `_qapi_config.py`）",
+        "每轮结果追加到 `AUDIT_LOG.md`",
+        "绕过检测：功能性修复未调用本脚本 → 判定为绕过 Q4"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_code_review_gateway.py`\n**职责**：功能性修复前将「方案+全部修改代码」联合送审，多轮迭代直至通过\n\n**背景**：Q1 只审方案跳过代码细节，Q4 填补「方案通过但代码有隐患」的断层\n\n```bash\n# 文件模式\npython _code_review_gateway.py --plan-file ../_cache/Q"
+    },
+    "agent_worker.py": {
+      "chapter_id": "3.7",
+      "chapter_name": "CFA 外部监工脚本 v5.3 🧠",
+      "file_path": "_memory/tools/agent_worker.py",
+      "line_count": 0,
+      "apis": [
+        {
+          "command": "python agent_worker.py",
+          "description": ""
+        },
+        {
+          "command": "python agent_worker.py --daemon",
+          "description": ""
+        },
+        {
+          "command": "python agent_worker.py --once",
+          "description": ""
+        }
+      ],
+      "functions": [
+        "Agent 在会话中写 TASK.md 待办 → 会话结束",
+        "agent_worker 独立轮询（10s 间隔）→ 检测到 `- [ ]` 条目",
+        "调用 `qwenpaw agents chat --background` 推送任务",
+        "目标 Agent 被唤醒 → 处理任务 → 标记 TASK.md `[x]`",
+        "agent_worker 检测到 `[x]` → 清空 hash → 等待下一个任务",
+        "`last_pushed_hash`：已推送任务的 md5 哈希，防止重复推送",
+        "`push_count`：同一 hash 已推送次数（上限 MAX_PUSH_COUNT）",
+        "监工检测到 `[x]` 后自动清空 hash 和 push_count"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/agent_worker.py`\n**职责**：轮询 TASK.md → 发现待办 → 通过 agents chat --background 唤醒目标 Agent\n**注意**：本脚本是**独立进程**，不依赖 QwenPaw 内置包，通过 subprocess 调 qwenpaw.cmd\n\n#### 架构定位\n\n监工系统是 CFA 架构的外部触发器"
+    },
+    "_fcg_gate.py": {
+      "chapter_id": "3.12",
+      "chapter_name": "FCG循环闸门",
+      "file_path": "_memory/tools/_fcg_gate.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "闸门状态管理（开启/关闭/暂停）",
+        "闸门状态签名（防伪造）"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_fcg_gate.py` (25,265行)  \n**版本**：v3.0 (2026-05-23)  \n**职责**：FCG（Forgetting-Consolidating-Growth）循环的闸门控制\n\n**核心功能**：\n- 闸门状态管理（开启/关闭/暂停）\n- FCG循环触发控制\n- 矛盾状态检测与处理\n- 闸门状态签名（防伪造）\n\n**AP"
+    },
+    "_fcg_engine.py": {
+      "chapter_id": "3.13",
+      "chapter_name": "FCG引擎",
+      "file_path": "_memory/tools/_fcg_engine.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "遗忘阶段（Forgetting）：主动遗忘低价值记忆",
+        "整合阶段（Consolidating）：合并相关记忆条目",
+        "成长阶段（Growth）：生成新的洞察和关联"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_fcg_engine.py` (9,902行)  \n**版本**：v2.0 (2026-05-23)  \n**职责**：FCG循环的核心执行引擎\n\n**核心功能**：\n- 遗忘阶段（Forgetting）：主动遗忘低价值记忆\n- 整合阶段（Consolidating）：合并相关记忆条目\n- 成长阶段（Growth）：生成新的洞察和关联\n\n**执行流程"
+    },
+    "_fcg_conflict_handler.py": {
+      "chapter_id": "3.14",
+      "chapter_name": "FCG矛盾处理",
+      "file_path": "_memory/tools/_fcg_conflict_handler.py",
+      "line_count": 546,
+      "apis": [
+        {
+          "command": "python _fcg_conflict_handler.py --scan",
+          "description": "扫描矛盾"
+        },
+        {
+          "command": "python _fcg_conflict_handler.py --resolve",
+          "description": "自动解决"
+        },
+        {
+          "command": "python _fcg_conflict_handler.py --report",
+          "description": "生成报告"
+        },
+        {
+          "command": "python _fcg_conflict_handler.py --history",
+          "description": "查看历史"
+        }
+      ],
+      "functions": [
+        "矛盾状态检测：扫描记忆库中的冲突条目",
+        "场景1：AGENTS.md有3个版本 → 保留最新版，归档旧版",
+        "场景2：闸门配置矛盾 → 以守护进程状态为准",
+        "场景3：记忆评分冲突 → 重新计算四维评分"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_fcg_conflict_handler.py` (546行)  \n**版本**：v1.0 (2026-05-23)  \n**职责**：处理FCG循环中的矛盾状态，确保记忆一致性\n\n**核心功能**：\n- 矛盾状态检测：扫描记忆库中的冲突条目\n  - 记忆冲突：同一主题的不同版本（如AGENTS.md多个版本）\n  - 逻辑矛盾：相互矛盾的规则（如同"
+    },
+    "_license_enforcer.py": {
+      "chapter_id": "3.15",
+      "chapter_name": "授权强制执行",
+      "file_path": "_memory/tools/_license_enforcer.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "授权文件验证（Ed25519签名）"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_license_enforcer.py` (16,793行)  \n**版本**：v1.0 (2026-05-23)  \n**职责**：CFA授权体系的强制执行层\n\n**核心功能**：\n- 授权文件验证（Ed25519签名）\n- 机器指纹绑定\n- 有效期检查\n- 功能权限控制\n\n**授权流程**：\n```\n1. 读取授权文件（license.lic）\n"
+    },
+    "_license_checker.py": {
+      "chapter_id": "3.16",
+      "chapter_name": "授权验证",
+      "file_path": "_memory/tools/_license_checker.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/_license_checker.py` (18,278行)  \n**版本**：v1.0 (2026-05-23)  \n**职责**：CFA授权验证和状态检查\n\n**核心功能**：\n- 授权状态查询\n- 授权详情展示\n- 授权历史记录\n- 授权失效预警\n\n**API接口**：\n```python\n--check       # 检查授权状态\n--det"
+    },
+    "cfa_license_gui.py": {
+      "chapter_id": "3.17",
+      "chapter_name": "授权注册机GUI",
+      "file_path": "_memory/tools/cfa_license_gui.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "3个TAB：签发授权、验证授权、密钥管理",
+        "内置Ed25519密钥对（私钥+公钥Hex）",
+        "签发授权：输入机器指纹，生成.lic文件",
+        "验证授权：验证Ed25519签名和有效期",
+        "密钥管理：查看公钥、生成新密钥对",
+        "tkinter GUI框架",
+        "cryptography (Ed25519签名)",
+        "PyInstaller打包（9.92 MB单文件）",
+        "`cfa_license_gui.py` (源码)",
+        "`dist/CFA-License-Issuer.exe` (可执行文件)"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/cfa_license_gui.py` (21,735行)  \n**版本**：v1.0 (2026-05-23)  \n**职责**：CFA授权签发和管理的图形界面\n\n**功能特性**：\n- 3个TAB：签发授权、验证授权、密钥管理\n- 内置Ed25519密钥对（私钥+公钥Hex）\n- 签发授权：输入机器指纹，生成.lic文件\n- 验证授权：验证Ed25"
+    },
+    "_gui_tray.py": {
+      "chapter_id": "3.18",
+      "chapter_name": "系统托盘",
+      "file_path": "_memory/tools/_gui_tray.py",
+      "line_count": 179,
+      "apis": [
+        {
+          "command": "python _gui_tray.py",
+          "description": ""
+        },
+        {
+          "command": "python _gui_tray.py --port 8080",
+          "description": ""
+        }
+      ],
+      "functions": [
+        "双击事件：快速打开GUI",
+        "后台运行：GUI服务在托盘后台持续运行，不占用任务栏",
+        "pystray：跨平台系统托盘库",
+        "PIL (Pillow)：图标图像处理",
+        "threading：后台线程管理托盘事件循环",
+        "subprocess：GUI服务进程管理",
+        "⚠️ Windows需要pythonw.exe避免控制台窗口",
+        "⚠️ macOS需要辅助功能权限才能显示托盘",
+        "⚠️ Linux需要系统托盘支持（GNOME/KDE）"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_gui_tray.py` (179行)  \n**版本**：v1.0 (2026-05-23)  \n**职责**：CFA GUI的系统托盘图标和快捷菜单，提供后台运行能力\n\n**核心功能**：\n- 系统托盘图标显示\n  - 使用pystray库实现跨平台支持（Windows/macOS/Linux）\n  - 图标状态指示：运行中（绿色）/已停止（红色）"
+    },
+    "_predictive_memory.py": {
+      "chapter_id": "3.19",
+      "chapter_name": "预测性记忆",
+      "file_path": "_memory/tools/_predictive_memory.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "预测性预加载（提前加载可能需要的记忆）"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_predictive_memory.py` (14,593行)  \n**版本**：v1.0 (2026-05-22)  \n**职责**：基于历史模式预测未来记忆需求\n\n**核心功能**：\n- 记忆访问模式分析\n- 预测性预加载（提前加载可能需要的记忆）\n- 热点记忆识别\n- 记忆生命周期管理\n\n**预测算法**：\n```\n1. 收集记忆访问历史\n2."
+    },
+    "_predictive_maintenance.py": {
+      "chapter_id": "3.20",
+      "chapter_name": "预测性维护",
+      "file_path": "_memory/tools/_predictive_maintenance.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/_predictive_maintenance.py` (13,948行)  \n**版本**：v1.0 (2026-05-22)  \n**职责**：预测CFA系统组件的维护需求\n\n**核心功能**：\n- 向量库健康度监测\n- 记忆库碎片化检测\n- 性能退化预警\n- 自动维护建议\n\n**维护指标**：\n- 向量库覆盖率\n- 记忆库完整性\n- 检索响应时间"
+    },
+    "_self_healing.py": {
+      "chapter_id": "3.21",
+      "chapter_name": "自我修复",
+      "file_path": "_memory/tools/_self_healing.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/_self_healing.py` (22,104行)  \n**版本**：v1.0 (2026-05-22)  \n**职责**：CFA系统的自我检测和修复\n\n**核心功能**：\n- 组件健康检查\n- 故障自动恢复\n- 配置自动修复\n- 依赖自动修复\n\n**修复策略**：\n```\n1. 检测故障（健康检查失败）\n2. 诊断根因（日志分析）\n3. 选择修复"
+    },
+    "_meta_cognition.py": {
+      "chapter_id": "3.22",
+      "chapter_name": "元认知层",
+      "file_path": "_memory/tools/_meta_cognition.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "四维评分自动计算（重要性/时效性/完整性/准确性）",
+        "重要性（0-10）：对系统的关键程度",
+        "时效性（0-10）：信息的新鲜度",
+        "完整性（0-10）：信息的完整程度",
+        "准确性（0-10）：信息的准确程度"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_meta_cognition.py` (16,444行)  \n**版本**：v1.0 (2026-05-22)  \n**职责**：CFA的元认知能力（对认知的认知）\n\n**核心功能**：\n- 四维评分自动计算（重要性/时效性/完整性/准确性）\n- 记忆价值评估\n- 认知偏差检测\n- 自我反思生成\n\n**四维评分**：\n- 重要性（0-10）：对系统的"
+    },
+    "_forget_memory_v2.py": {
+      "chapter_id": "3.23",
+      "chapter_name": "主动遗忘v2.0",
+      "file_path": "_memory/tools/_forget_memory_v2.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "低价值记忆识别（四维评分<阈值）",
+        "时间衰减：老旧记忆优先",
+        "低评分：四维评分低的记忆",
+        "重复内容：相似度高的记忆",
+        "临时记忆：短期有效的记忆"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_forget_memory_v2.py` (18,444行)  \n**版本**：v2.0 (2026-05-22)  \n**职责**：主动遗忘低价值记忆，释放记忆库空间\n\n**核心功能**：\n- 低价值记忆识别（四维评分<阈值）\n- 遗忘候选列表生成\n- 用户确认机制\n- 遗忘执行与记录\n\n**遗忘策略**：\n- 时间衰减：老旧记忆优先\n- 低评分："
+    },
+    "l4_buffer_manager.py": {
+      "chapter_id": "3.24",
+      "chapter_name": "L4杂物库管理",
+      "file_path": "_memory/tools/l4_buffer_manager.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/l4_buffer_manager.py` (4,383行)  \n**版本**：v1.0 (2026-05-22)  \n**职责**：L4缓冲层（杂物库）的管理\n\n**核心功能**：\n- 非结构化文档迁移\n- 中文命名文档管理\n- 大型记忆文档拆分\n- 向量化治理\n\n**L4缓冲层**：\n```\nL0: 核心记忆（MEMORY.md）\nL1: 活跃记忆"
+    },
+    "_warmup_audit.py": {
+      "chapter_id": "3.25",
+      "chapter_name": "启动预热审计",
+      "file_path": "_memory/tools/_warmup_audit.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [
+        "强制记忆预热（加载关键记忆）"
+      ],
+      "section_preview": "\n**位置**：`_memory/tools/_warmup_audit.py` (1,984行)  \n**版本**：v1.0 (2026-05-22)  \n**职责**：CFA启动时的记忆预热和审计\n\n**核心功能**：\n- 强制记忆预热（加载关键记忆）\n- 启动健康检查\n- 预热审计日志\n- 缺失记忆提醒\n\n**预热流程**：\n```\n1. 加载核心身份记忆（SOUL.md）\n2. 加载用户信"
+    },
+    "_gate_checker.py": {
+      "chapter_id": "3.26",
+      "chapter_name": "闸门检查器",
+      "file_path": "_memory/tools/_gate_checker.py",
+      "line_count": 0,
+      "apis": [],
+      "functions": [],
+      "section_preview": "\n**位置**：`_memory/tools/_gate_checker.py` (17,371行)  \n**版本**：v1.0 (2026-05-23)  \n**职责**：闸门状态的定期检查和报告\n\n**核心功能**：\n- 闸门状态轮询\n- 闸门健康度评估\n- 异常状态告警\n- 闸门报告生成\n\n**检查项目**：\n- 闸门开关状态\n- 闸门签名有效性\n- 守护进程存活\n- 闸门配置一致性\n\n--"
+    }
+  },
+  "last_scan": "2026-05-24T17:06:04.803448"
+}

@@ -1,0 +1,98 @@
+Loading weights:   0%|          | 0/71 [00:00<?, ?it/s]Loading weights: 100%|██████████| 71/71 [00:00<00:00, 3444.56it/s]
+{
+  "query": "Chat2API GPU 不稳定 electron 进程 xvfb 切换 GUI 管理 API",
+  "time": 19.01,
+  "n": 10,
+  "results": [
+    {
+      "score": 1.0,
+      "id": "MEMORY_062",
+      "title": "UI 可调参数必须全链路生效（2026-05-11）",
+      "section": "经验教训 [有效]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "UI 可调参数必须全链路生效（2026-05-11）\n前端 UI 出现可调节参数意味着后端必须有实际消费逻辑。若后端只做装饰性标注而不实际过滤（如 cooldown_opp 只写 memo 不 `continue`），用户调节后会认为功能无效。\n- **对称 UI 必须对应对称的后端逻辑**——同方"
+    },
+    {
+      "score": 1.0,
+      "id": "MEMORY_064",
+      "title": "安全设计的现实约束（2026-05-11）",
+      "section": "经验教训 [有效]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "安全设计的现实约束（2026-05-11）\n- **编译阶段与运行时无关**：build.rs 和构建脚本不参与运行时验证，编译过程无需跳过任何授权逻辑\n- **PyInstaller 打包后源码哈希校验不可行**：exe 是编译后二进制，其哈希与源码不同。要么校验 exe 本身，要么放弃此方案\n-"
+    },
+    {
+      "score": 1.0,
+      "id": "MEMORY_127",
+      "title": "🔴 间接 API 调用 Agent 产生\"瘦 Agent\"——有语言能力无工具执行力（2026-05-15）",
+      "section": "经验教训 [有效]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "🔴 间接 API 调用 Agent 产生\"瘦 Agent\"——有语言能力无工具执行力（2026-05-15）\n**场景**：`agent_worker.py` v3 通过 `POST /api/agent/process` 创建新 session「自动执行」任务，但 Agent 在该隔离会话中仅做文"
+    },
+    {
+      "score": 0.629,
+      "id": "MEMORY_022",
+      "title": "🔴 双进程冲突 — Tauri exe 与 npm run dev 不能共存",
+      "section": "[已归档] — 已完成任务（可安全删除）",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "🔴 双进程冲突 — Tauri exe 与 npm run dev 不能共存\n**问题**：`rts-reference.exe`（Tauri 打包版）会自动拉起 `rts-data-server.exe` 作为后端进程。\n如果同时运行 `npm run dev`（Vite 开发服务器），会产生 *"
+    },
+    {
+      "score": 0.585,
+      "id": "MEMORY_069",
+      "title": "开发环境：npm run dev 自动带起后端（2026-05-11）",
+      "section": "经验教训 [有效]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "开发环境：npm run dev 自动带起后端（2026-05-11）\n`npm run dev` 通过 `concurrently` 同时启动 Vite (5173) 和 data_server.py (8765)。\n- ❌ 不要手动 `python data_server.py`——会创建重复实"
+    },
+    {
+      "score": 0.58,
+      "id": "MEMORY_070",
+      "title": "🔴 成品构建与测试目录（2026-05-12）",
+      "section": "经验教训 [有效]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "🔴 成品构建与测试目录（2026-05-12）\n成品构建流程：`build_tauri.bat` → 执行 `npx tauri build --no-bundle` → 输出到 `target\\release\\rts-reference.exe`\n- **前端嵌入二进制**：`npx tauri "
+    },
+    {
+      "score": 0.579,
+      "id": "MEMORY_131",
+      "title": "⚠️ QwenPaw 端口漂移 + 双进程架构（2026-05-15）",
+      "section": "FPK 封装经验教训（Chat2API 案例） [有效] [2026-05-12]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "⚠️ QwenPaw 端口漂移 + 双进程架构（2026-05-15）\n**问题**：QwenPaw 后端每次重启端口会漂移（曾出现 52804→59669→62424），导致配置和管理工具连接失败。\n\n**根因**：QwenPaw 双进程架构：\n- `qwenpaw app` — 后端 API 服"
+    },
+    {
+      "score": 0.576,
+      "id": "MEMORY_132",
+      "title": "✅ BGE 中文向量模型成功部署（2026-05-16）",
+      "section": "FPK 封装经验教训（Chat2API 案例） [有效] [2026-05-12]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "✅ BGE 中文向量模型成功部署（2026-05-16）\n**问题**：ONNX英文模型 `all-MiniLM-L6-v2` 对中文完全无效，所有向量查询返回同一结果（去重后1/3）。中文语义检索名存实亡。\n\n**尝试路径**：\n1. ❌ `hf-mirror.com` — Python hugg"
+    },
+    {
+      "score": 0.572,
+      "id": "MEMORY_008",
+      "title": "AI 操作不能只推不拉",
+      "section": "经验教训 [有效]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "AI 操作不能只推不拉\n感知-决策-操作-确认闭环。前端状态上报 + 后端 state 端点。"
+    },
+    {
+      "score": 0.558,
+      "id": "MEMORY_061",
+      "title": "模块级配置常量必须暴露独立 API，不能沉睡在函数闭包里（2026-05-11）",
+      "section": "经验教训 [有效]",
+      "source": "MEMORY.md",
+      "tags": "",
+      "content_snippet": "模块级配置常量必须暴露独立 API，不能沉睡在函数闭包里（2026-05-11）\nCoolDownGuard 的 `_COOLDOWN_BARS` 原定义在 `detect_signals()` 函数内部，是函数级局部变量。\n- 外部无法读写 → 前端 UI 改了等于没改（仅存 localStora"
+    }
+  ]
+}

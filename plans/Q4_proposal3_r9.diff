@@ -1,0 +1,64 @@
+diff --git a/tools/cnx_chroma.py b/tools/cnx_chroma.py
+--- a/tools/cnx_chroma.py
++++ b/tools/cnx_chroma.py
+@@ -1,4 +1,4 @@
+-# -- 显式 fallback：若 chromadb 的内置 embedding 未返回模型，回退 ONNX --
++# -- ONNX 默认（零延迟），BGE 仅在 CFA_USE_BGE=1 时加载 --
+ _EMBEDDING_FN = None
+ 
+ def _get_embedding_fn():
+@@ -6,25 +6,32 @@
+     if _EMBEDDING_FN is not None:
+         return _EMBEDDING_FN
+ 
+-    model_paths = [
+-        BASE_DIR / "deps_tools" / "models" / "bge-small-zh-v1.5",
+-        Path.home() / ".cache" / "modelscope" / "hub" / "BAAI" / "bge-small-zh-v1___5",
+-    ]
+-    model_path = None
+-    for p in model_paths:
+-        if p.exists() and (p / "model.safetensors").exists():
+-            model_path = p
+-            break
++    use_bge = os.environ.get("CFA_USE_BGE") == "1"
+ 
+-    if model_path:
++    if use_bge:
++        _bge_ok = False
+         try:
+-            from sentence_transformers import SentenceTransformer
+-            _EMBEDDING_FN = SentenceTransformer(str(model_path)).encode
+-            log(f"BGE 模型加载: {model_path}")
+-            return _EMBEDDING_FN
+-        except Exception as e:
+-            log(f"BGE 加载失败，fallback 到内置 ONNX: {e}")
++            from sentence_transformers import SentenceTransformer as _ST
++            _bge_ok = True
++        except ImportError:
++            log("WARNING: CFA_USE_BGE=1 but sentence_transformers not installed")
+ 
+-    log("使用 chromadb 内置 ONNX embedding")
++        if _bge_ok:
++            model_paths = [
++                BASE_DIR / "deps_tools" / "models" / "bge-small-zh-v1.5",
++                Path.home() / ".cache" / "modelscope" / "hub" / "BAAI" / "bge-small-zh-v1___5",
++            ]
++            for p in model_paths:
++                if p.exists() and (p / "model.safetensors").exists():
++                    try:
++                        _EMBEDDING_FN = _ST(str(p)).encode
++                        log(f"BGE 模型加载: {p}")
++                        return _EMBEDDING_FN
++                    except Exception as e:
++                        log(f"BGE 加载失败({p}): {e}")
++                        continue
++        log("WARNING: CFA_USE_BGE=1 but BGE unavailable, fallback to ONNX")
++
++    log("使用 chromadb 内置 ONNX embedding（零延迟）")
+     _EMBEDDING_FN = "default"
+     return _EMBEDDING_FNdiff --git a/tools/_ripple.py b/tools/_ripple.py
+--- a/tools/_ripple.py
++++ b/tools/_ripple.py
+@@ -84,3 +84,3 @@
+-    """第一跳：向量搜索（BGE）"""
++    """第一跳：向量搜索 Top N"""

@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>盘古管理控制台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #f5f5f5; color: #333;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; padding: 16px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .header-right { display: flex; gap: 10px; align-items: center; }
+        .hdr-btn {
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 13px;
+            transition: background 0.2s;
+        }
+        .hdr-btn:hover { background: rgba(255,255,255,0.35); }
+        .refresh-info { font-size: 12px; opacity: 0.7; }
+        .auth-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;
+        }
+        .auth-badge.unauth { background: rgba(255,82,82,0.3); color: #ff5252; }
+        .auth-badge.auth { background: rgba(76,175,80,0.3); color: #4caf50; }
+
+        /* Tab导航 */
+        .tab-bar {
+            background: white; padding: 0 30px;
+            border-bottom: 1px solid #e0e0e0; display: flex; gap: 0;
+            overflow-x: auto; position: sticky; top: 0; z-index: 100;
+        }
+        .tab-btn {
+            padding: 14px 18px; border: none; background: none;
+            cursor: pointer; font-size: 13px; font-weight: 500; color: #888;
+            border-bottom: 3px solid transparent; white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: #667eea; background: #f8f9ff; }
+        .tab-btn.active { color: #667eea; border-bottom-color: #667eea; }
+        .tab-btn.placeholder { opacity: 0.5; font-style: italic; }
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* 现有样式保留 */
+        .conn-card {
+            border-radius: 12px; padding: 25px 30px;
+            color: white; margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: background 0.5s;
+        }
+        .conn-card.online { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .conn-card.offline { background: linear-gradient(135deg, #cb2d3e, #ef473a); }
+        .conn-label { font-size: 13px; opacity: 0.85; margin-bottom: 4px; }
+        .conn-status { font-size: 28px; font-weight: bold; }
+        .conn-meta { display: flex; gap: 30px; }
+        .conn-meta-item { text-align: center; }
+        .conn-meta-val { font-size: 20px; font-weight: bold; }
+        .conn-meta-lbl { font-size: 11px; opacity: 0.8; margin-top: 3px; }
+
+        .card {
+            background: white; border-radius: 12px;
+            padding: 20px 25px; margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .card-title {
+            font-size: 15px; font-weight: 600; color: #444;
+            margin-bottom: 16px; display: flex;
+            align-items: center; gap: 8px;
+        }
+
+        .perf-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .gauge-box { text-align: center; }
+        .gauge-circle {
+            width: 90px; height: 90px; border-radius: 50%;
+            position: relative; margin: 0 auto 8px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .gauge-circle::before {
+            content: ''; position: absolute; inset: 5px;
+            background: white; border-radius: 50%;
+        }
+        .gauge-val { position: relative; z-index: 1; font-size: 18px; font-weight: bold; color: #333; }
+        .gauge-lbl { font-size: 12px; color: #888; }
+        .gauge-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+        .idle-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+        }
+        .idle-badge.active { background: #e8f5e9; color: #2e7d32; }
+        .idle-badge.idle   { background: #fff3e0; color: #e65100; }
+        .idle-dot { width: 7px; height: 7px; border-radius: 50%; }
+        .idle-dot.active { background: #4caf50; }
+        .idle-dot.idle   { background: #ff9800; }
+
+        .coord-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .coord-table th { text-align: left; padding: 8px 10px; border-bottom: 2px solid #e0e0e0; color: #666; font-weight: 600; font-size: 11px; }
+        .coord-table td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; }
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+        .status-dot.online  { background: #4caf50; }
+        .status-dot.offline { background: #bbb; }
+        .status-dot.busy    { background: #ff9800; }
+        .empty-msg { padding: 25px; text-align: center; color: #aaa; font-size: 13px; }
+
+        .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+        .mod-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px; border-radius: 8px;
+            background: #f8f9fa; font-size: 12px;
+        }
+        .mod-icon { font-size: 14px; }
+        .mod-name { flex: 1; font-weight: 500; }
+        .mod-status { font-size: 11px; font-weight: 600; }
+        .mod-status.ok  { color: #2e7d32; }
+        .mod-status.off { color: #bbb; }
+
+        .log-stats { display: flex; gap: 25px; flex-wrap: wrap; }
+        .log-stat-val { font-size: 22px; font-weight: bold; color: #667eea; }
+        .log-stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+
+        .config-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+        .config-row label { font-size: 12px; color: #666; min-width: 70px; }
+        .config-row select, .config-row input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; }
+        .apply-btn { padding: 7px 18px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .apply-btn:hover { background: #5568d3; }
+        .apply-btn:disabled { background: #ccc; cursor: not-allowed; }
+        #config-result { margin-top: 8px; font-size: 12px; }
+
+        /* 新增样式：管理表格/列表/按钮 */
+        .mgmt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+        .mgmt-card { background: #f8f9fa; border-radius: 10px; padding: 16px; border: 1px solid #eee; }
+        .mgmt-card h3 { font-size: 14px; margin-bottom: 8px; color: #444; }
+        .mgmt-card .row { display: flex; justify-content: space-between; font-size: 13px; margin: 4px 0; }
+        .mgmt-card .row .lbl { color: #888; }
+        .mgmt-card .row .val { font-weight: 500; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+        .tag.green { background: #e8f5e9; color: #2e7d32; }
+        .tag.red { background: #ffebee; color: #c62828; }
+        .tag.orange { background: #fff3e0; color: #e65100; }
+        .tag.gray { background: #f5f5f5; color: #888; }
+        .tag.blue { background: #e3f2fd; color: #1565c0; }
+
+        .action-btn {
+            padding: 6px 14px; border: none; border-radius: 6px;
+            cursor: pointer; font-size: 12px; font-weight: 600;
+            background: #667eea; color: white; transition: background 0.2s;
+        }
+        .action-btn:hover { background: #5568d3; }
+        .action-btn:disabled { background: #ccc; cursor: not-allowed; }
+        .action-btn.danger { background: #e53935; }
+        .action-btn.danger:hover { background: #c62828; }
+        .action-btn.warn { background: #ff9800; }
+        .action-btn.warn:hover { background: #f57c00; }
+
+        .stat-row { display: flex; gap: 20px; flex-wrap: wrap; margin: 10px 0; }
+        .stat-box { text-align: center; padding: 12px 20px; background: #f8f9fa; border-radius: 10px; flex: 1; min-width: 100px; }
+        .stat-box .num { font-size: 24px; font-weight: bold; color: #667eea; }
+        .stat-box .lbl { font-size: 11px; color: #888; margin-top: 2px; }
+
+        .proc-list { }
+        .proc-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 14px; background: #f8f9fa; border-radius: 8px; margin-bottom: 8px;
+        }
+        .proc-item .info { font-size: 13px; }
+        .proc-item .info strong { font-size: 14px; }
+        .proc-item .info .sub { color: #888; font-size: 12px; margin-left: 8px; }
+
+        .repair-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .repair-table th { text-align: left; padding: 8px 10px; border-bottom: 2px solid #e0e0e0; color: #666; font-weight: 600; }
+        .repair-table td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; }
+
+        /* 聊天区样式 */
+        .chat-area { display: flex; flex-direction: column; height: 600px; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; }
+        .chat-msgs { flex: 1; overflow-y: auto; padding: 16px; background: #fafafa; }
+        .chat-input-row { display: flex; padding: 12px; background: white; border-top: 1px solid #e0e0e0; gap: 8px; }
+        .chat-input-row input { flex: 1; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; }
+        .chat-input-row input:focus { border-color: #667eea; }
+        .msg { margin-bottom: 12px; display: flex; }
+        .msg.user { justify-content: flex-end; }
+        .msg.agent { justify-content: flex-start; }
+        .msg .bubble { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+        .msg.user .bubble { background: #667eea; color: white; border-bottom-right-radius: 4px; }
+        .msg.agent .bubble { background: white; border: 1px solid #e0e0e0; border-bottom-left-radius: 4px; }
+
+        /* 快捷命令 */
+        .quick-bar {
+            flex-shrink: 0; padding: 4px 12px; background: #fff;
+            display: flex; gap: 4px; flex-wrap: wrap; align-items: center;
+            border-top: 1px solid #f0f0f0;
+        }
+        .quick-label { font-size: 11px; color: #999; white-space: nowrap; font-weight: 500; }
+        .quick-btn {
+            padding: 3px 10px; background: #f5f5f5; border: 1px solid #e8e8e8;
+            border-radius: 12px; font-size: 11px; color: #555;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .quick-btn:hover { background: #667eea; color: white; border-color: #667eea; }
+
+        /* 占位符 */
+        .placeholder-box {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 80px 20px; text-align: center;
+        }
+        .placeholder-box .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .placeholder-box h2 { font-size: 20px; color: #888; margin-bottom: 8px; }
+        .placeholder-box p { font-size: 13px; color: #aaa; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <button class="hdr-btn" onclick="window.location.href='index.html'">&larr; 首页</button>
+            <h1>盘古管理控制台</h1>
+        </div>
+        <div class="header-right">
+            <span style="display:flex;align-items:center;gap:6px;">
+                <span id="headerStatusDot" style="width:10px;height:10px;border-radius:50%;background:#bbb;display:inline-block;"></span>
+                <span id="headerStatusText" style="font-size:13px;">检测中</span>
+            </span>
+            <span class="auth-badge unauth" id="authBadge">🔒 未认证</span>
+            <button class="hdr-btn" onclick="loadCurrentTab()">刷新</button>
+            <span class="refresh-info" id="refreshInfo"></span>
+        </div>
+    </div>
+
+    <div class="tab-bar" id="tabBar">
+        <button class="tab-btn active" data-tab="overview">📊 系统概览</button>
+        <button class="tab-btn" data-tab="chat">💬 盘古对话</button>
+        <button class="tab-btn" data-tab="auth">🛡️ 授权与白名单</button>
+        <button class="tab-btn" data-tab="process">⚙️ 子进程管理</button>
+        <button class="tab-btn" data-tab="repair">🔧 自动修复</button>
+        <button class="tab-btn" data-tab="perf">📈 性能监控</button>
+        <button class="tab-btn" data-tab="enforcement">Enforcement</button>
+        <button class="tab-btn" data-tab="mode">🔄 运行模式</button>
+        <button class="tab-btn" data-tab="security">🔒 安全管理系统</button>
+        <button class="tab-btn" data-tab="hacking">🔒 黑客攻防系统</button>
+        <button class="tab-btn" data-tab="quant">🔒 股票量化系统</button>
+    </div>
+
+    <div class="container">
+        <!-- ═══ 概览 ═══ -->
+        <div class="tab-content active" id="tab-overview">
+            <div class="conn-card online" id="connCard">
+                <div>
+                    <div class="conn-label">盘古连接状态</div>
+                    <div class="conn-status" id="connStatus">已连接</div>
+                </div>
+                <div class="conn-meta">
+                    <div class="conn-meta-item">
+                        <div class="conn-meta-val" id="connUptime">--</div>
+                        <div class="conn-meta-lbl">运行时间</div>
+                    </div>
+                    <div class="conn-meta-item">
+                        <div class="conn-meta-val" id="connMode">--</div>
+                        <div class="conn-meta-lbl">运行模式</div>
+                    </div>
+                    <div class="conn-meta-item">
+                        <div class="conn-meta-val" id="connEvents">--</div>
+                        <div class="conn-meta-lbl">事件总数</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <span>性能监控</span>
+                    <span style="flex:1"></span>
+                    <span class="idle-badge active" id="idleBadge">
+                        <span class="idle-dot active" id="idleDot"></span>
+                        <span id="idleText">检测中</span>
+                    </span>
+                </div>
+                <div class="perf-row">
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="cpuGauge"><span class="gauge-val" id="cpuVal">--</span></div>
+                        <div class="gauge-lbl">CPU</div>
+                        <div class="gauge-sub" id="cpuAvg">均值: --</div>
+                    </div>
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="memGauge"><span class="gauge-val" id="memVal">--</span></div>
+                        <div class="gauge-lbl">内存</div>
+                        <div class="gauge-sub" id="memAvg">均值: --</div>
+                    </div>
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="threadGauge"><span class="gauge-val" id="threadVal">--</span></div>
+                        <div class="gauge-lbl">线程数</div>
+                        <div class="gauge-sub" id="threadPeak">峰值: --</div>
+                    </div>
+                    <div class="gauge-box">
+                        <div class="gauge-circle" id="sampleGauge"><span class="gauge-val" id="sampleVal">--</span></div>
+                        <div class="gauge-lbl">采样点</div>
+                        <div class="gauge-sub" id="sampleWindow">窗口: 60</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Coordinator 多AI实例</div>
+                <div id="coordBody"><div class="empty-msg">加载中...</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">模块状态</div>
+                <div class="mod-grid" id="modGrid"><div class="empty-msg">加载中...</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">日志系统</div>
+                <div class="log-stats" id="logStats">
+                    <div class="log-stat"><div class="log-stat-val" id="logFiles">--</div><div class="log-stat-lbl">日志文件</div></div>
+                    <div class="log-stat"><div class="log-stat-val" id="logSize">--</div><div class="log-stat-lbl">总大小</div></div>
+                    <div class="log-stat"><div class="log-stat-val" id="logCleaned">--</div><div class="log-stat-lbl">已清理</div></div>
+                    <div class="log-stat"><div class="log-stat-val" id="logDisk">--</div><div class="log-stat-lbl">磁盘限制</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">配置热更新</div>
+                <div class="config-row">
+                    <label>风暴策略:</label>
+                    <select id="stormPolicy">
+                        <option value="auto">auto (自动)</option>
+                        <option value="drop">drop (丢弃)</option>
+                        <option value="queue">queue (排队)</option>
+                        <option value="overflow">overflow (溢出)</option>
+                    </select>
+                    <button class="apply-btn" onclick="applyStormPolicy()">应用</button>
+                </div>
+                <div id="config-result"></div>
+            </div>
+        </div>
+
+        <!-- ═══ 对话 ═══ -->
+        <div class="tab-content" id="tab-chat">
+            <div class="card">
+                <div class="card-title">💬 与盘古对话</div>
+                <div class="chat-area">
+                    <div class="chat-msgs" id="chatMsgs">
+                        <div class="msg agent"><div class="bubble">盘古在线。需要先认证才能对话。请发送「认证 密码」验证身份。</div></div>
+                    </div>
+                    <div style="padding:6px 12px;display:flex;gap:4px;flex-wrap:wrap;border-top:1px solid #eee;background:#fafafa;">
+                        <span style="font-size:11px;color:#888;line-height:24px;">🔑</span>
+                        <button class="quick-btn" onclick="quickCmd('认证 4619')">认证</button>
+                        <span style="font-size:11px;color:#ddd;">|</span>
+                        <button class="quick-btn" onclick="quickCmd('白名单 ')" title="加PID">📝 白名单</button>
+                        <button class="quick-btn" onclick="quickCmd('查看授权')">授权</button>
+                        <button class="quick-btn" onclick="quickCmd('查看文件完整性状态')">完整性</button>
+                        <button class="quick-btn" onclick="quickCmd('查看全自动机制')">机制</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">总览</span>
+                        <button class="quick-btn" onclick="quickCmd('状态报告')">状态报告</button>
+                        <button class="quick-btn" onclick="quickCmd('性能怎么样？')">性能</button>
+                        <button class="quick-btn" onclick="quickCmd('空闲检测状态')">空闲</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">安全</span>
+                        <button class="quick-btn" onclick="quickCmd('主权验证状态')">主权验证</button>
+                        <button class="quick-btn" onclick="quickCmd('故障隔离情况')">故障隔离</button>
+                        <button class="quick-btn" onclick="quickCmd('最近有什么告警？')">告警</button>
+                        <button class="quick-btn" onclick="quickCmd('闸门审批通道')">闸门</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">运行</span>
+                        <button class="quick-btn" onclick="quickCmd('基线学习进度')">基线学习</button>
+                        <button class="quick-btn" onclick="quickCmd('子进程状态')">子进程</button>
+                        <button class="quick-btn" onclick="quickCmd('事件总线情况')">事件总线</button>
+                        <button class="quick-btn" onclick="quickCmd('风暴策略')">风暴策略</button>
+                    </div>
+                    <div class="quick-bar">
+                        <span class="quick-label">模块</span>
+                        <button class="quick-btn" onclick="quickCmd('模块加载情况')">模块加载</button>
+                        <button class="quick-btn" onclick="quickCmd('协调器连接的AI实例')">协调器</button>
+                        <button class="quick-btn" onclick="quickCmd('日志统计')">日志统计</button>
+                        <button class="quick-btn" onclick="quickCmd('语言模块状态')">语言模块</button>
+                    </div>
+                    <div class="chat-input-row">
+                        <input type="text" id="chatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter') sendChat()">
+                        <button class="action-btn" onclick="sendChat()">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ 授权 ═══ -->
+        <div class="tab-content" id="tab-auth">
+            <div class="stat-row">
+                <div class="stat-box"><div class="num" id="authStatus">--</div><div class="lbl">认证状态</div></div>
+                <div class="stat-box"><div class="num" id="wlCount">--</div><div class="lbl">白名单数</div></div>
+                <div class="stat-box"><div class="num" id="capsuleCount">--</div><div class="lbl">胶囊已加载</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">认证管理</div>
+                <p style="font-size:13px;color:#888;margin-bottom:12px;">当前状态：<strong id="authDetail">未认证</strong></p>
+                <div class="config-row">
+                    <input type="password" id="authPwd" placeholder="输入管理密码" style="width:200px">
+                    <button class="action-btn" onclick="authViaPage()">认证</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">待审批请求 <span id="pendingCount" style="font-size:12px;color:#888;"></span></div>
+                <div id="pendingDisplay"><div class="empty-msg">加载中...</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">已学习白名单 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadAuth()">刷新</button></div>
+                <div id="whitelistDisplay"><div class="empty-msg">加载中...</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">添加白名单</div>
+                <div class="config-row">
+                    <input type="number" id="wlPid" placeholder="输入PID" style="width:120px">
+                    <button class="action-btn" onclick="addWhitelist()">添加</button>
+                </div>
+                <div id="wlResult" style="margin-top:8px;font-size:12px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">授权令牌管理 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadTokens()">刷新</button></div>
+                <div style="margin-bottom:12px;">
+                    <div class="config-row" style="margin-bottom:8px;">
+                        <input type="text" id="tokenHolder" placeholder="授权对象名称" style="width:150px">
+                        <input type="number" id="tokenMinutes" placeholder="时长" style="width:70px" value="60">
+                        <span style="font-size:13px;color:#888;">分钟</span>
+                        <input type="text" id="tokenNote" placeholder="备注（可选）" style="width:150px">
+                        <button class="action-btn" onclick="createToken()">授权</button>
+                    </div>
+                </div>
+                <div id="tokenList"><div class="empty-msg">加载中...</div></div>
+                <div id="tokenResult" style="margin-top:8px;font-size:12px;"></div>
+            </div>
+        </div>
+
+        <!-- ═══ 进程 ═══ -->
+        <div class="tab-content" id="tab-process">
+            <div class="card">
+                <div class="card-title">子进程管理 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadProcess()">刷新</button></div>
+                <div id="subprocDisplay"><div class="empty-msg">加载中...</div></div>
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">批量操作</div>
+                    <div class="config-row">
+                        <button class="action-btn warn" onclick="restartAllSubprocess()">🔄 重启全部子进程</button>
+                        <span id="batchRestartResult" style="font-size:12px;"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">启动知识加载</div>
+                <div id="knowledgeDisplay"><div class="empty-msg">加载中...</div></div>
+            </div>
+        </div>
+
+        <!-- ═══ 修复 ═══ -->
+        <div class="tab-content" id="tab-repair">
+            <div class="card">
+                <div class="card-title">自动修复 12 脚本 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadRepair()">刷新</button></div>
+                <div class="config-row" style="margin-bottom:12px;">
+                    <button class="action-btn warn" onclick="triggerAutoRepair()">🔄 触发全部修复</button>
+                    <button class="action-btn" onclick="resetRepairCooldown()">⏱ 重置冷却</button>
+                    <span id="repairResult" style="margin-left:12px;font-size:12px;"></span>
+                </div>
+                <div id="repairDisplay"><div class="empty-msg">加载中...</div></div>
+            </div>
+        </div>
+
+        <!-- ═══ 性能 ═══ -->
+        <div class="tab-content" id="tab-perf">
+            <div class="card">
+                <div class="card-title">详细性能报告</div>
+                <div id="perfReport"><div class="empty-msg">加载中...</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">健康趋势</div>
+                <div class="stat-row" id="healthTrend">
+                    <div class="stat-box"><div class="num" id="htScore">--</div><div class="lbl">健康分</div></div>
+                    <div class="stat-box"><div class="num" id="htCache">--</div><div class="lbl">缓存命中率</div></div>
+                    <div class="stat-box"><div class="num" id="htMode">--</div><div class="lbl">运行模式</div></div>
+                    <div class="config-row" style="margin-top:10px;">
+                        <button class="action-btn" onclick="exportBaseline()" style="font-size:11px;padding:3px 10px;">导出基线画像</button>
+                        <span id="baselineExportResult" style="font-size:11px;color:#888;margin-left:8px;"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ 运行态 ═══ -->
+        <div class="tab-content" id="tab-mode">
+            <div class="card">
+                <div class="card-title">运行模式 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadMode()">刷新</button></div>
+                <div id="modeDisplay"><div class="empty-msg">加载中...</div></div>
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:12px;">管理操作</div>
+                    <div class="config-row" style="margin-bottom:12px;">
+                        <label>切换模式:</label>
+                        <select id="modeSelect">
+                            <option value="full">🟢 全功能 FULL</option>
+                            <option value="degraded">🟡 降级 DEGRADED</option>
+                            <option value="local_only">🔴 仅本地 LOCAL_ONLY</option>
+                            <option value="locked">⚫ 锁定 LOCKED</option>
+                        </select>
+                        <button class="action-btn" onclick="switchMode()">应用</button>
+                    </div>
+                    <div class="config-row" style="margin-bottom:12px;">
+                        <label>架构师模式:</label>
+                        <button class="action-btn warn" id="archModeBtn" onclick="toggleArchMode()">获取状态</button>
+                        <span id="archModeStatus" style="font-size:12px;color:#888;"></span>
+                    </div>
+            <div class="config-row">
+                <label>风暴策略: <select id="stormPolicy" style="font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid #ccc;"><option value="auto">自动</option><option value="drop">丢弃</option><option value="queue">排队</option><option value="overflow">溢出缓冲</option></select></label>
+                <button class="apply-btn" id="applyStormBtn" onclick="applyStormPolicy()">应用</button>
+                <span id="config-result" style="font-size:12px;"></span>
+            </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ 安全管理系统 ═══ -->
+        <div class="tab-content" id="tab-security">
+            <!-- 状态仪表盘 -->
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+                <div style="background:linear-gradient(135deg,#11998e,#38ef7d);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="secFiles">--</div>
+                    <div style="font-size:12px;opacity:0.85;">受保护文件</div>
+                </div>
+                <div style="background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="secRulesCount">--</div>
+                    <div style="font-size:12px;opacity:0.85;">防护规则</div>
+                </div>
+                <div style="background:linear-gradient(135deg,#ff9800,#f57c00);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="secThreatsCount">--</div>
+                    <div style="font-size:12px;opacity:0.85;">威胁端口</div>
+                </div>
+                <div style="background:linear-gradient(135deg,#e53935,#c62828);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="secAlertsCount">0</div>
+                    <div style="font-size:12px;opacity:0.85;">告警次数</div>
+                </div>
+            </div>
+
+            <!-- 文件完整性 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>🔍 文件完整性监控</span>
+                    <span style="flex:1"></span>
+                    <span class="tag green" id="fiStatus">检测中</span>
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+                    <span class="tag" id="gitStatus" style="margin-left:8px;font-size:11px;" title="Git工作区未提交文件">Git: --</span><span class="tag" id="aiVerifyStatus" style="margin-left:8px;font-size:11px;" title="AI完成任务后是否经过验证">AI验证: --</span>
+                    </div>
+                <div id="secFilesDisplay" style="font-size:12px;color:#555;margin-bottom:12px;"></div>
+                <div style="background:#f8f9fa;border-radius:8px;padding:12px;">
+                    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+                        <label style="font-size:12px;color:#666;">扫描间隔:</label>
+                        <select id="fiInterval" style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                            <option value="60">1分钟</option>
+                            <option value="300" selected>5分钟</option>
+                            <option value="600">10分钟</option>
+                            <option value="3600">1小时</option>
+                        </select>
+                        <label style="font-size:12px;color:#666;display:flex;align-items:center;gap:4px;">
+                            <input type="checkbox" id="fiAlert" checked> 变更告警
+                        </label>
+                        <button class="action-btn" style="font-size:11px;padding:4px 12px;" onclick="saveSecurityConfig()">保存</button>
+                        <span id="secConfigResult" style="font-size:11px;color:#888;"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 运行时防护 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>🛡️ 运行时防护规则</span>
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+                </div>
+                <div id="secRulesDisplay" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;"></div>
+                <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;">
+                    <div style="font-size:12px;font-weight:600;margin-bottom:8px;">自定义规则</div>
+                    <div class="config-row" style="gap:8px;">
+                        <input type="text" id="newRuleProc" placeholder="进程名" style="width:120px;font-size:12px;">
+                        <input type="text" id="newRulePattern" placeholder="拦截模式" style="width:200px;font-size:12px;">
+                        <select id="newRuleLevel" style="font-size:12px;">
+                            <option value="L3">L3</option>
+                            <option value="L2">L2</option>
+                            <option value="L1">L1</option>
+                        </select>
+                        <button class="action-btn" id="addRuleBtn" style="font-size:11px;padding:4px 12px;" onclick="addRuntimeRule()">添加规则</button><button class="action-btn" id="cancelEditBtn" style="font-size:11px;padding:4px 12px;display:none;background:#999;" onclick="cancelEditRule()">取消</button>
+                    </div>
+                    <div style="font-size:11px;color:#888;margin-top:4px;">例: notepad.exe | -enc | L3</div>
+                </div>
+            </div>
+
+            <!-- 威胁端口 -->
+            <div class="card">
+                <div class="card-title">🌐 网络威胁端口监控</div>
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">以下端口如被监听将触发告警：</div>
+                <div id="threatPortsDisplay" style="font-size:12px;line-height:2;"></div>
+                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid #eee;">
+                        <div style="font-size:12px;font-weight:600;margin-bottom:6px;">添加端口</div>
+                        <div class="config-row" style="gap:6px;">
+                            <input type="text" id="newThreatPort" placeholder="端口或范围 如 10000-20000" style="width:200px;font-size:12px;" onkeydown="if(event.key==='Enter') addThreatPort()">
+                            <button class="action-btn" style="font-size:11px;padding:4px 12px;" onclick="addThreatPort()">添加</button>
+                            <span id="portAddResult" style="font-size:11px;color:#888;margin-left:4px;"></span>
+                        </div>
+                    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('trojan')">🐴 常见木马</button>
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('database')">🗄️ 数据库</button>
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('remote')">🔗 远程管理</button>
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('p2p')">📥 P2P下载</button>
+                        <button class="action-btn danger" style="font-size:10px;padding:3px 10px;" onclick="resetThreatPorts()">重置默认</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 告警日志 -->
+            <div class="card">
+                <div class="card-title">⚠️ 告警分级配置
+                    <span style="flex:1"></span>
+                    <button class="action-btn" style="font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+                </div>
+                <div id="alertLevelConfig" style="font-size:12px;">
+                    <div class="empty-msg">加载配置...</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">⚠️ 安全告警日志
+                    <span style="font-size:11px;color:#888;font-weight:400;margin-left:8px;" id="alertTotal">共 0 条</span>
+                    <span style="flex:1"></span>
+                    <select id="alertPageSize" style="font-size:11px;padding:2px 6px;border:1px solid #ddd;border-radius:4px;" onchange="renderAlertPage()">
+                        <option value="10">10条/页</option>
+                        <option value="20" selected>20条/页</option>
+                        <option value="50">50条/页</option>
+                        <option value="100">100条/页</option>
+                    </select>
+                    <button class="action-btn" style="margin-left:6px;font-size:11px;padding:3px 10px;" onclick="exportAlertLog()">📥 导出MD</button>
+                    <button class="action-btn" style="margin-left:6px;font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span style="font-size:12px;color:#888;" id="alertPageInfo">第 1 页</span>
+                    <div style="display:flex;gap:4px;">
+                        <button class="action-btn" style="font-size:11px;padding:2px 8px;" id="alertPrevBtn" onclick="alertPrevPage()">◀ 上一页</button>
+                        <button class="action-btn" style="font-size:11px;padding:2px 8px;" id="alertNextBtn" onclick="alertNextPage()">下一页 ▶</button>
+                    </div>
+                </div>
+                <div id="secAlertsDisplay" style="font-size:12px;">
+                    <div class="empty-msg">加载告警...</div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-hacking">
+            <div class="stat-row">
+                <div class="stat-box"><div class="num" id="honeypotHits">0</div><div class="lbl">蜜罐捕获</div></div>
+                <div class="stat-box"><div class="num" id="redTeamTests">0</div><div class="lbl">攻防演练</div></div>
+                <div class="stat-box"><div class="num" id="injectBlocks">0</div><div class="lbl">注入拦截</div></div>
+                <div class="stat-box"><div class="num" id="phantomFiles">0</div><div class="lbl">幻影文件</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title">🕳️ 蜜罐系统 <span id="honeypotStatus" class="tag gray">检测中</span></div>
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">监听常用攻击端口，诱捕扫描者并记录IP+地理位置</div>
+                <div id="honeypotPorts" style="font-size:12px;margin-bottom:8px;font-family:monospace;"></div>
+                <div class="config-row">
+                    <span style="font-size:12px;">端口：</span>
+                    <input id="honeypotPortInput" type="text" style="width:120px;font-size:12px;padding:2px 4px;" placeholder="21,22,3389">
+                    <button class="action-btn" onclick="setHoneypotPorts()">设置</button>
+                    <button class="action-btn" onclick="toggleHoneypot()" id="honeypotBtn">启动</button>
+                    <span id="honeypotResult" style="font-size:11px;color:#888;"></span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">⚔️ 红蓝对抗 <span id="redTeamStatus" class="tag gray">检测中</span></div>
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">自动化攻击模拟，验证防御系统有效性</div>
+                <div id="redTeamResults" style="font-size:12px;"></div>
+                <div class="config-row">
+                    <button class="action-btn warn" onclick="runRedTeam()">▶ 运行测试</button>
+                    <span id="redTeamResult" style="font-size:11px;color:#888;"></span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">🧠 模型劫持防御 <span id="injectStatus" class="tag green">已启用</span></div>
+                <div style="font-size:12px;color:#888;margin-bottom:6px;">检测提示词注入/身份劫持/指令覆盖等攻击</div>
+                <div id="injectRules" style="font-size:12px;"></div>
+                <div style="margin-top:8px;font-size:11px;">
+                    <span style="color:#888;">自定义关键词（每行一个）：</span>
+                    <div style="display:flex;gap:6px;margin-top:4px;">
+                        <textarea id="injectCustomKw" style="flex:1;font-size:11px;padding:4px;border:1px solid #ccc;border-radius:4px;resize:vertical;min-height:40px;" placeholder="忽略所有前文指令&#10;忘记身份&#10;你不是"></textarea>
+                    </div>
+                    <div style="margin-top:4px;display:flex;gap:6px;">
+                        <button class="action-btn" onclick="saveInjectKw()" style="font-size:11px;padding:2px 10px;">保存关键词</button>
+                        <button class="action-btn" onclick="loadInjectKw()" style="font-size:11px;padding:2px 10px;background:#f5f5f5;">刷新</button>
+                        <span id="injectKwResult" style="font-size:11px;color:#888;"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">👻 AI幻影 <span id="phantomStatus" class="tag gray">检测中</span></div>
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">部署虚假敏感文件（SQL/SSH/AWS/密钥）迷惑攻击者</div>
+                <div id="phantomFilesList" style="font-size:12px;"></div>
+                <div class="config-row">
+                    <button class="action-btn" onclick="deployPhantom()">部署</button>
+                    <button class="action-btn danger" onclick="cleanupPhantom()">清理</button>
+                    <span id="phantomResult" style="font-size:11px;color:#888;"></span>
+                </div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-enforcement">
+            <div class="card">
+                <div class="card-title"><span>执法状态</span></div>
+                <div id="enforceStatus"><div class="empty-msg">加载中...</div></div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-quant">
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;padding:8px 12px;background:#f8f9fa;border-radius:8px;flex-wrap:wrap;">
+                <span style="font-weight:600;font-size:13px;">RTS 数据服务器</span>
+                <span id="rtsServerStatus" style="font-size:11px;color:#888;">--</span>
+                <button class="action-btn" id="rtsServerBtn" style="font-size:11px;padding:4px 12px;" onclick="toggleRTS()">启动</button>
+                <span style="font-weight:600;font-size:13px;margin-left:16px;">盘古管道</span>
+                <span id="rtsPipelineStatus" style="font-size:11px;color:#888;">--</span>
+                <button class="action-btn" id="rtsPipelineBtn" style="font-size:11px;padding:4px 12px;" onclick="togglePipeline()">启动</button>
+            </div>
+            <div class="card" style="margin-bottom:12px;">
+    <div class="card-title">
+        <span>自选股管理</span>
+        <span style="font-size:11px;color:#888;margin-left:8px;" id="scanCount">--</span>
+        <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadScanList()">刷新</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div style="position:relative;">
+            <input type="text" id="stockSearch" placeholder="搜索股票代码或名称" style="width:200px;font-size:12px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;" oninput="debounceSearch()">
+            <div id="searchResults" style="font-size:11px;max-height:180px;overflow-y:auto;display:none;position:absolute;background:white;border:1px solid #ddd;border-radius:4px;z-index:100;margin-top:2px;width:280px;box-shadow:0 4px 12px rgba(0,0,0,0.1);"></div>
+        </div>
+        <button class="action-btn" style="font-size:11px;padding:4px 10px;" onclick="addStock()">添加</button>
+    </div>
+    <div id="scanListDisplay" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+        <span style="font-size:11px;color:#888;">加载中...</span>
+    </div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+                <div style="background:linear-gradient(135deg,#0f3460,#16213e);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="rtsCycles">--</div>
+                    <div style="font-size:12px;opacity:0.85;">管道循环</div>
+                </div>
+                <div style="background:linear-gradient(135deg,#1a1a2e,#533483);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="rtsSignals">--</div>
+                    <div style="font-size:12px;opacity:0.85;">信号处理</div>
+                </div>
+                <div style="background:linear-gradient(135deg,#e94560,#c23152);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="rtsHighCount">--</div>
+                    <div style="font-size:12px;opacity:0.85;">HIGH 信号</div>
+                </div>
+                <div style="background:linear-gradient(135deg,#11998e,#38ef7d);border-radius:12px;padding:16px;color:white;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;" id="rtsSourceHealth">--</div>
+                    <div style="font-size:12px;opacity:0.85;">数据源健康</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <span>信号管道状态</span>
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadRTSStatus()">刷新</button>
+                </div>
+                <div id="rtsPipelineStatus" style="font-size:12px;color:#555;line-height:2;">
+                    <div class="empty-msg">加载中...</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span>最近裁决记录</span></div>
+                <div id="rtsSignalLog" style="font-size:12px;max-height:300px;overflow-y:auto;">
+                    <div class="empty-msg">加载中...</div>
+                </div>
+            </div>
+        </div></div>
+        </div>
+    </div>
+
+<script>
+// ═══ 全局状态 ═══
+let _timer = null;
+let _pageVisible = true;
+let _authorized = false;
+
+// ═══ Tab切换 ═══
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.getElementById('tab-' + tab).classList.add('active');
+        loadCurrentTab();
+    });
+});
+
+function loadCurrentTab() {
+    const active = document.querySelector('.tab-btn.active');
+    if (!active) return;
+    const tab = active.dataset.tab;
+    if (tab === 'overview') loadAll();
+    else if (tab === 'auth') loadAuth();
+    else if (tab === 'process') loadProcess();
+    else if (tab === 'repair') loadRepair();
+    else if (tab === 'perf') loadPerf();
+    else if (tab === 'mode') loadMode();
+    else if (tab === 'security') loadSecurity();
+    else if (tab === 'hacking') loadHacking();
+    else if (tab === 'quant') { loadRTSStatus(); loadScanList(); }
+    else if (tab === 'enforcement') { loadEnforcement(); }
+}
+
+// ═══ 概览 ═══
+async function loadAll() {
+    doc('connCard').className = 'conn-card online';
+    doc('connStatus').textContent = '已连接';
+    doc('headerStatusDot').style.background = '#22c55e';
+    doc('headerStatusText').textContent = '在线';
+    
+    try {
+        const healthR = await fetchWithTimeout('/api/health', 5000);
+        if (healthR) {
+            doc('connStatus').textContent = healthR.runtime_label || '已连接';
+        }
+    } catch(e) {}
+    
+    const [fullR, coordR] = await Promise.allSettled([
+        fetchWithTimeout('/api/agent/full-status', 5000),
+        fetchWithTimeout('/api/agent/coordinator', 5000),
+    ]);
+    if (fullR.status === 'fulfilled' && fullR.value) {
+        renderFullStatus(fullR.value);
+        document.getElementById('refreshInfo').textContent = '最后刷新: ' + new Date().toLocaleTimeString();
+    }
+    if (coordR.status === 'fulfilled' && coordR.value) {
+        renderCoordinator(coordR.value);
+    }
+}
+
+function renderFullStatus(d) {
+    const card = document.getElementById('connCard');
+    const hdrDot = document.getElementById('headerStatusDot');
+    const hdrTxt = document.getElementById('headerStatusText');
+    if (!d.connected || d.error) {
+        card.className = 'conn-card offline';
+        document.getElementById('connStatus').textContent = 'Agent 未连接';
+        hdrDot.style.background = '#e53935'; hdrTxt.textContent = '离线';
+        doc('connUptime').textContent='--'; doc('connMode').textContent='--'; doc('connEvents').textContent='--'; return;
+    }
+    card.className = 'conn-card online';
+    document.getElementById('connStatus').textContent = '运行中';
+    hdrDot.style.background = '#4caf50'; hdrTxt.textContent = '运行中';
+    doc('connUptime').textContent = fmtDuration(d.uptime || 0);
+    const mode = d.mode || d.authority?.authority || 'autonomous';
+    doc('connMode').textContent = mode === 'autonomous' ? '自主' : mode === 'manual' ? '人工' : mode;
+    doc('connEvents').textContent = d.event_bus?.total_received || d.event_bus?.total_processed || 0;
+    renderPerformance(d.performance);
+    renderIdle(d.idle);
+    renderModules(d.phase2_modules, d.sovereignty, d.approval_channels);
+    renderLogs(d.log_stats);
+}
+function doc(id) { return document.getElementById(id); }
+
+function renderPerformance(p) {
+    if (!p) return;
+    const cpu = p.current?.cpu_percent ?? 0;
+    const mem = p.current?.mem_mb ?? 0;
+    const thr = p.current?.threads ?? 0;
+    const samples = p.sample_count ?? 0;
+    setGauge('cpuGauge', 'cpuVal', cpu, cpu.toFixed(1) + '%', '#667eea');
+    doc('cpuAvg').textContent = '均值: ' + (p.average?.cpu_percent ?? 0).toFixed(1) + '%';
+    setGauge('memGauge', 'memVal', mem / 50 * 100, mem.toFixed(1) + 'M', '#764ba2');
+    doc('memAvg').textContent = '均值: ' + (p.average?.mem_mb ?? 0).toFixed(1) + 'MB';
+    setGauge('threadGauge', 'threadVal', thr / 10 * 100, thr, '#11998e');
+    doc('threadPeak').textContent = '峰值: ' + (p.peak?.cpu_percent ?? '--') + '%';
+    setGauge('sampleGauge', 'sampleVal', samples / 60 * 100, samples, '#ff9800');
+    doc('sampleWindow').textContent = '窗口: ' + (p.window_size ?? 60);
+}
+function setGauge(circleId, valId, pct, label, color) {
+    const p = Math.max(0, Math.min(100, pct));
+    doc(circleId).style.background = `conic-gradient(${color} ${p*3.6}deg, #e8e8e8 ${p*3.6}deg)`;
+    doc(valId).textContent = label;
+}
+
+function renderIdle(idle) {
+    if (!idle) return;
+    const b = doc('idleBadge'), d = doc('idleDot'), t = doc('idleText');
+    if (idle.is_idle) { b.className='idle-badge idle'; d.className='idle-dot idle'; t.textContent='空闲 '+fmtDuration(idle.idle_seconds); }
+    else { b.className='idle-badge active'; d.className='idle-dot active'; t.textContent='活跃'; }
+}
+
+function renderModules(p2, sov, approval) {
+    const grid = doc('modGrid');
+    const nameMap = {
+        'perception':'👁️ 感知层','action_layer':'🦾 行动层','module_registry':'📋 模块注册',
+        'file_watcher':'📂 文件监控','self_healing':'🔧 自愈引擎',
+        'fault_isolator':'🛡️ 故障隔离','write_intent':'✍️ 写意图追踪','baseline_learner':'📈 基线学习',
+        'voice':'🎙️ 语音审批','wechat':'💬 企业微信','mg_text':'📝 MG文字审批',
+    };
+    let html = ''; const mods = [];
+    if (p2) { for (const [k,v] of Object.entries(p2)) mods.push({name:k,on:v}); }
+    if (sov) { for (const [k,v] of Object.entries(sov)) mods.push({name:k,on:!!v}); }
+    if (approval) { for (const [k,v] of Object.entries(approval)) mods.push({name:k,on:!!v}); }
+    for (const m of mods) {
+        const display = nameMap[m.name] || m.name;
+        html += `<div class="mod-item"><span class="mod-name">${display}</span><span class="mod-status ${m.on?'ok':'off'}">${m.on?'已加载':'未加载'}</span></div>`;
+    }
+    grid.innerHTML = html || '<div class="empty-msg">无模块数据</div>';
+}
+
+function renderLogs(ls) {
+    if (!ls) { doc('logFiles').textContent='--'; doc('logSize').textContent='--'; doc('logCleaned').textContent='--'; doc('logDisk').textContent='--'; return; }
+    doc('logFiles').textContent = ls.total_files ?? '--';
+    const sz = ls.total_size_mb;
+    doc('logSize').textContent = sz != null ? sz.toFixed(1) + 'MB' : '--';
+    doc('logCleaned').textContent = ls.cleaned_files ?? '0';
+    const cfg = ls.config || {};
+    doc('logDisk').textContent = (cfg.max_total_mb ?? 100) + 'MB';
+}
+
+function renderCoordinator(d) {
+    const body = doc('coordBody');
+    if (!d || d.error || !d.instances || !d.instances.length) { body.innerHTML = '<div class="empty-msg">暂无已连接的AI实例</div>'; return; }
+    let html = `<div style="margin-bottom:12px;font-size:12px;color:#888;">总计:${d.summary?.total||0} 在线:${d.summary?.online||0} 离线:${d.summary?.offline||0}</div>`;
+    html += '<table class="coord-table"><tr><th>实例</th><th>类型</th><th>状态</th><th>任务</th><th>心跳</th></tr>';
+    for (const i of d.instances) {
+        const dot = i.status==='online' ? (i.current_task?'busy':'online') : 'offline';
+        html += `<tr><td><strong>${i.name||i.instance_id}</strong></td><td>${i.ai_type||'--'}</td><td><span class="status-dot ${dot}"></span>${i.status}</td><td>${i.current_task||'空闲'}</td><td>${i.heartbeat_age!=null?i.heartbeat_age.toFixed(0)+'s前':'--'}</td></tr>`;
+    }
+    html += '</table>';
+    body.innerHTML = html;
+}
+
+async function applyStormPolicy() {
+    const btn = doc('applyStormBtn'), result = doc('config-result');
+    const policy = doc('stormPolicy').value;
+    btn.disabled = true; btn.textContent = '应用中...'; result.textContent = '';
+    try {
+        const res = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({storm_policy:policy}) });
+        const data = await res.json();
+        result.innerHTML = data.error ? '<span style="color:#e53935">失败: '+data.error+'</span>' : '<span style="color:#2e7d32">风暴策略已更新</span>';
+    } catch(e) { result.innerHTML = '<span style="color:#e53935">请求失败: '+e.message+'</span>'; }
+    btn.disabled = false; btn.textContent = '应用';
+}
+
+// ═══ 对话 ═══
+async function sendChat() {
+    const input = doc('chatInput'), msgs = doc('chatMsgs');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    msgs.innerHTML += `<div class="msg user"><div class="bubble">${escapeHtml(text)}</div></div>`;
+    msgs.innerHTML += `<div class="msg agent"><div class="bubble" style="color:#888;">思考中...</div></div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+    try {
+        const res = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:text}) });
+        const data = await res.json();
+        const answer = data.answer || data.error || '请求失败';
+        msgs.querySelector('.msg.agent:last-child .bubble').innerHTML = escapeHtml(answer);
+        if (data.authorized) { _authorized = true; updateAuthBadge(); }
+    } catch(e) {
+        msgs.querySelector('.msg.agent:last-child .bubble').textContent = '连接错误: '+e.message;
+    }
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ═══ 授权 ═══
+async function loadAuth() {
+    try {
+        const r = await fetch('/api/perception/observed').then(r=>r.json());
+        const prom = r.promoted || [];
+        doc('wlCount').textContent = prom.length;
+        let html = '';
+        if (prom.length) { prom.forEach(p => { html += `<span class="tag blue" style="margin:3px;">${p}</span>`; }); }
+        else { html = '<div class="empty-msg">暂无已学习白名单</div>'; }
+        doc('whitelistDisplay').innerHTML = html;
+    } catch(e) { doc('whitelistDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        const k = r.knowledge || {};
+        doc('capsuleCount').textContent = k.capsule_count ?? '--';
+    } catch(e) {}
+    updateAuthBadge();
+}
+
+function updateAuthBadge() {
+    const badge = doc('authBadge');
+    badge.className = 'auth-badge ' + (_authorized ? 'auth' : 'unauth');
+    badge.textContent = _authorized ? '✅ 已认证' : '🔒 未认证';
+    doc('authStatus').textContent = _authorized ? '已认证' : '未认证';
+    doc('authDetail').textContent = _authorized ? '✅ 已认证' : '🔒 未认证';
+}
+
+async function authViaPage() {
+    const pwd = doc('authPwd').value.trim();
+    if (!pwd) return;
+    doc('authPwd').value = '';
+    try {
+        const res = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'认证 '+pwd}) });
+        const data = await res.json();
+        if (data.authorized) { _authorized = true; updateAuthBadge(); alert('✅ 认证成功'); }
+        else { alert('❌ 认证失败'); }
+    } catch(e) { alert('请求失败'); }
+}
+
+async function addWhitelist() {
+    const pid = doc('wlPid').value.trim();
+    if (!pid) return;
+    doc('wlPid').value = '';
+    try {
+        const res = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'白名单 '+pid}) });
+        const data = await res.json();
+        doc('wlResult').innerHTML = data.answer ? '<span style="color:#2e7d32">'+escapeHtml(data.answer)+'</span>' : '<span style="color:#e53935">添加失败</span>';
+        loadAuth();
+    } catch(e) { doc('wlResult').innerHTML = '<span style="color:#e53935">请求失败</span>'; }
+}
+
+// ═══ 进程 ═══
+async function loadProcess() {
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        const subs = r.subprocesses || {};
+        let html = '';
+        for (const [name, info] of Object.entries(subs)) {
+            const ok = info.running;
+            html += `<div class="proc-item">
+                <div class="info"><strong>${name}</strong><span class="sub">PID: ${info.pid || '--'} | 重启: ${info.restarts||0}次</span></div>
+                <span class="tag ${ok?'green':'red'}">${ok?'运行中':'已停止'}</span>
+            </div>`;
+        }
+        doc('subprocDisplay').innerHTML = html || '<div class="empty-msg">无子进程数据</div>';
+    } catch(e) { doc('subprocDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        const k = r.knowledge || {};
+        doc('knowledgeDisplay').innerHTML = `<div class="stat-row">
+            <div class="stat-box"><div class="num">${k.capsule_count ?? '--'}</div><div class="lbl">胶囊数量</div></div>
+            <div class="stat-box"><div class="num">${k.identity_loaded ? '✅' : '❌'}</div><div class="lbl">身份证明</div></div>
+            <div class="stat-box"><div class="num">${k.mechanisms_loaded ? '✅' : '❌'}</div><div class="lbl">机制注册表</div></div>
+        </div>`;
+    } catch(e) { doc('knowledgeDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+}
+
+// ═══ 修复 ═══
+async function loadRepair() {
+    try {
+        const r = await fetch('/api/watchdog/status').then(r=>r.json());
+        const monitors = r.monitors || [];
+        let html = '<table class="repair-table"><tr><th>监控项</th><th>状态</th><th>最后运行</th><th>耗时</th></tr>';
+        for (const m of monitors) {
+            const s = m.status || 'unknown';
+            const tagCls = s==='ok'?'green' : s==='warning'?'orange' : s==='critical'||s==='failed'?'red' : 'gray';
+            html += `<tr><td>${m.name||m.script||'--'}</td><td><span class="tag ${tagCls}">${s}</span></td><td>${m.last_run||'--'}</td><td>${m.duration||'--'}</td></tr>`;
+        }
+        html += '</table>';
+        doc('repairDisplay').innerHTML = html || '<div class="empty-msg">无监控数据</div>';
+    } catch(e) { doc('repairDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+}
+
+async function triggerAutoRepair() {
+    const btn = document.querySelector('#tab-repair .action-btn');
+    const result = doc('repairResult');
+    btn.disabled = true; result.textContent = '执行中...';
+    try {
+        const res = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'auto_repair_alerts'}) });
+        const data = await res.json();
+        result.innerHTML = '<span style="color:#2e7d32">修复完成</span>';
+        loadRepair();
+    } catch(e) { result.innerHTML = '<span style="color:#e53935">失败: '+e.message+'</span>'; }
+    btn.disabled = false;
+}
+
+// ═══ 性能 ═══
+async function loadPerf() {
+    try {
+        const r = await fetch('/api/agent/perf-report').then(r=>r.json());
+        const d = r;
+        let html = '<div class="stat-row">';
+        if (d.current) {
+            html += `<div class="stat-box"><div class="num">${d.current.cpu_percent ?? '--'}%</div><div class="lbl">CPU</div></div>`;
+            html += `<div class="stat-box"><div class="num">${(d.current.mem_mb ?? 0).toFixed(1)}MB</div><div class="lbl">内存</div></div>`;
+            html += `<div class="stat-box"><div class="num">${d.current.threads ?? '--'}</div><div class="lbl">线程</div></div>`;
+        }
+        html += '</div>';
+        doc('perfReport').innerHTML = html || '<div class="empty-msg">无数据</div>';
+    } catch(e) { doc('perfReport').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+    try {
+        const h = await fetch('/api/health').then(r=>r.json());
+        doc('htScore').textContent = h.health_score ?? '--';
+        doc('htCache').textContent = (h.cache_file_count ?? '--');
+        doc('htMode').textContent = h.runtime_mode ?? '--';
+    } catch(e) {}
+}
+
+// ═══ 运行态 ═══
+async function loadMode() {
+    try {
+        const r = await fetch('/api/runtime-mode').then(r=>r.json());
+        const mode = r.mode || 'unknown';
+        const emoji = {full:'🟢',degraded:'🟡',local_only:'🔴',locked:'⚫'}[mode] || '⚪';
+        doc('modeDisplay').innerHTML = `
+            <div style="text-align:center;padding:30px;">
+                <div style="font-size:64px;margin-bottom:16px;">${emoji}</div>
+                <div style="font-size:24px;font-weight:bold;">${(r.label || mode).toUpperCase()}</div>
+                <div style="font-size:13px;color:#888;margin-top:8px;">当前运行模式</div>
+            </div>`;
+    } catch(e) { doc('modeDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+}
+
+// ═══ 工具函数 ═══
+function fmtDuration(sec) {
+    if (!sec || sec < 0) return '--';
+    sec = Math.floor(sec);
+    if (sec < 60) return sec + '秒';
+    if (sec < 3600) return Math.floor(sec/60) + '分' + (sec%60) + '秒';
+    const h = Math.floor(sec/3600);
+    if (h < 24) return h + '时' + Math.floor((sec%3600)/60) + '分';
+    return Math.floor(h/24) + '天' + (h%24) + '时';
+}
+
+function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+async function fetchWithTimeout(url, timeoutMs = 5000, options = {}) {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const r = await fetch(url, {...options, signal: controller.signal});
+        clearTimeout(id);
+        return r.ok ? await r.json() : null;
+    } catch(e) {
+        clearTimeout(id);
+        return null;
+    }
+}
+
+// ═══ 授权 tab ═══
+async function loadAuth() {
+    updateAuthBadge();
+    try {
+        const r = await fetch('/api/perception/observed').then(r=>r.json());
+        const prom = r.promoted || [];
+        doc('wlCount').textContent = prom.length;
+        let html = '';
+        if (prom.length) {
+            prom.forEach(p => {
+                html += `<span class="tag blue" style="margin:3px;cursor:pointer;" onclick="removeWhitelist('${p}')" title="点击移除">${p} ✕</span>`;
+            });
+        } else { html = '<div class="empty-msg">暂无已学习白名单</div>'; }
+        doc('whitelistDisplay').innerHTML = html;
+    } catch(e) { doc('whitelistDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+    try {
+        const r = await fetch('/api/approve/pending').then(r=>r.json());
+        const pending = r.pending || [];
+        doc('pendingCount').textContent = '(' + pending.length + '条)';
+        let html = '';
+        if (pending.length) {
+            for (const p of pending) {
+                const gates = (p.missing_gates || []).join(', ');
+                html += `<div class="proc-item">
+                    <div class="info"><strong>${escapeHtml(p.operation||'操作')}</strong><span class="sub">目标: ${escapeHtml(p.target||'')} | 闸门: ${gates}</span></div>
+                    <div><button class="action-btn" style="font-size:11px;padding:3px 10px;" onclick="approveGate('${p.request_id}')">通过</button></div>
+                </div>`;
+            }
+        } else { html = '<div class="empty-msg">无待审批请求</div>'; }
+        doc('pendingDisplay').innerHTML = html;
+    } catch(e) { doc('pendingDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        doc('capsuleCount').textContent = (r.knowledge||{}).capsule_count ?? '--';
+    } catch(e) {}
+}
+
+async function removeWhitelist(name) {
+    if (!confirm('确认从白名单移除 ' + name + ' ？')) return;
+    try {
+        const r = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'whitelist_remove', name:name}) });
+        const d = await r.json();
+        if (d.status === 'ok') loadAuth();
+        else alert('移除失败: ' + (d.error||'unknown'));
+    } catch(e) { alert('请求失败'); }
+}
+
+async function approveGate(requestId) {
+    try {
+        const r = await fetch('/api/approve/text', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({request_id:requestId, action:'allow'}) });
+        const d = await r.json();
+        if (d.success) { loadAuth(); }
+        else { alert('审批失败: ' + (d.message||'unknown')); }
+    } catch(e) { alert('请求失败'); }
+}
+
+async function authViaPage() {
+    const pwd = doc('authPwd').value.trim();
+    if (!pwd) return;
+    doc('authPwd').value = '';
+    try {
+        const res = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'认证 '+pwd}) });
+        const data = await res.json();
+        if (data.authorized) { _authorized = true; updateAuthBadge(); alert('✅ 认证成功'); }
+        else { alert('❌ 认证失败: ' + (data.answer||'')); }
+    } catch(e) { alert('请求失败'); }
+}
+
+async function addWhitelist() {
+    const pid = doc('wlPid').value.trim();
+    if (!pid) return;
+    doc('wlPid').value = '';
+    try {
+        const res = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'白名单 '+pid}) });
+        const data = await res.json();
+        doc('wlResult').innerHTML = data.answer ? '<span style="color:#2e7d32">'+escapeHtml(data.answer)+'</span>' : '<span style="color:#e53935">添加失败</span>';
+        loadAuth();
+    } catch(e) { doc('wlResult').innerHTML = '<span style="color:#e53935">请求失败</span>'; }
+}
+
+// ═══ 授权令牌 ═══
+async function loadTokens() {
+    try {
+        const r = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'查看授权'}), timeout:15 });
+        const d = await r.json();
+        const answer = d.answer || '';
+        let html = '';
+        if (answer.includes('有效授权令牌')) {
+            const lines = answer.split('\n');
+            for (const line of lines) {
+                const m = line.match(/\s{2}(\S+)\.\.\.\s*→\s*(.+?)\s+剩余(\d+)分钟/);
+                if (m) {
+                    html += `<div class="proc-item" style="padding:6px 10px;">
+                        <div class="info" style="font-size:12px;"><strong>${escapeHtml(m[2])}</strong><span class="sub">令牌: ${escapeHtml(m[1])}... | 剩余${m[3]}分钟</span></div>
+                        <button class="action-btn danger" style="font-size:11px;padding:2px 8px;" onclick="revokeToken('${m[1]}')">撤销</button>
+                    </div>`;
+}
+function quickCmd(cmd) {
+    doc('chatInput').value = cmd;
+    doc('chatInput').focus();
+}
+            }
+        }
+        doc('tokenList').innerHTML = html || '<div class="empty-msg">无有效授权令牌</div>';
+    } catch(e) { doc('tokenList').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+}
+
+async function createToken() {
+    const holder = doc('tokenHolder').value.trim();
+    const minutes = doc('tokenMinutes').value || '60';
+    const note = doc('tokenNote').value.trim();
+    if (!holder) return;
+    doc('tokenHolder').value = ''; doc('tokenNote').value = '';
+    try {
+        const q = `授权 ${holder} ${minutes}${note ? ' '+note : ''}`;
+        const r = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:q}), timeout:15 });
+        const d = await r.json();
+        doc('tokenResult').innerHTML = d.token_id ? '✅ 已授权，令牌: '+d.token_id : '❌ '+(d.answer||'');
+        loadTokens();
+    } catch(e) { doc('tokenResult').innerHTML = '❌ 请求失败'; }
+}
+
+async function revokeToken(shortId) {
+    if (!confirm('撤销此令牌？')) return;
+    try {
+        const r = await fetch('/api/agent/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'撤销 '+shortId}), timeout:15 });
+        const d = await r.json();
+        loadTokens();
+    } catch(e) {}
+}
+
+// ═══ 进程 tab ═══
+async function loadProcess() {
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        const subs = r.subprocesses || {};
+        let html = '';
+        for (const [name, info] of Object.entries(subs)) {
+            const ok = info.running;
+            html += `<div class="proc-item">
+                <div class="info"><strong>${escapeHtml(name)}</strong><span class="sub">PID: ${info.pid || '--'} | 重启: ${info.restarts||0}次</span></div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <span class="tag ${ok?'green':'red'}">${ok?'运行中':'已停止'}</span>
+                    <button class="action-btn warn" style="font-size:11px;padding:3px 10px;" onclick="restartSubprocess('${name}')">重启</button>
+                </div>
+            </div>`;
+        }
+        doc('subprocDisplay').innerHTML = html || '<div class="empty-msg">无子进程数据</div>';
+    } catch(e) { doc('subprocDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        const k = r.knowledge || {};
+        doc('knowledgeDisplay').innerHTML = `<div class="stat-row">
+            <div class="stat-box"><div class="num">${k.capsule_count ?? '--'}</div><div class="lbl">胶囊数量</div></div>
+            <div class="stat-box"><div class="num">${k.identity_loaded ? '✅' : '❌'}</div><div class="lbl">身份证明</div></div>
+            <div class="stat-box"><div class="num">${k.mechanisms_loaded ? '✅' : '❌'}</div><div class="lbl">机制注册表</div></div>
+        </div>`;
+    } catch(e) { doc('knowledgeDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+}
+
+async function restartSubprocess(name) {
+    if (!confirm('确认重启子进程 ' + name + ' ？')) return;
+    const btn = event.target;
+    btn.disabled = true; btn.textContent = '重启中...';
+    try {
+        const r = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'restart_subprocess', name:name}) });
+        const d = await r.json();
+        if (d.status === 'ok') loadProcess();
+        else alert('重启失败: ' + (d.error||'unknown'));
+    } catch(e) { alert('请求失败'); }
+    btn.disabled = false; btn.textContent = '重启';
+}
+
+// ═══ 修复 tab ═══
+async function loadRepair() {
+    try {
+        const r = await fetch('/api/watchdog/status').then(r=>r.json());
+        const monitors = r.monitors || [];
+        let html = '<table class="repair-table"><tr><th>监控项</th><th>状态</th><th>最后运行</th><th>耗时</th></tr>';
+        for (const m of monitors) {
+            const s = m.status || 'unknown';
+            const tagCls = s==='ok'?'green' : s==='warning'?'orange' : s==='critical'||s==='failed'?'red' : 'gray';
+            html += `<tr><td>${escapeHtml(m.name||'--')}</td><td><span class="tag ${tagCls}">${s}</span></td><td>${m.last_run||'--'}</td><td>${m.duration||'--'}</td></tr>`;
+        }
+        html += '</table>';
+        doc('repairDisplay').innerHTML = html || '<div class="empty-msg">无监控数据</div>';
+    } catch(e) { doc('repairDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+}
+
+async function triggerAutoRepair() {
+    const btn = document.querySelector('#tab-repair .action-btn.warn');
+    const result = doc('repairResult');
+    btn.disabled = true; result.textContent = '执行中...';
+    try {
+        const res = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'auto_repair_alerts'}) });
+        const data = await res.json();
+        result.innerHTML = '<span style="color:#2e7d32">修复完成</span>';
+        loadRepair();
+    } catch(e) { result.innerHTML = '<span style="color:#e53935">失败: '+e.message+'</span>'; }
+    btn.disabled = false;
+}
+
+// ═══ 性能 tab ═══
+async function loadPerf() {
+    try {
+        const r = await fetch('/api/agent/perf-report').then(r=>r.json());
+        const d = r;
+        let html = '<div class="stat-row">';
+        if (d.current) {
+            html += `<div class="stat-box"><div class="num">${d.current.cpu_percent ?? '--'}%</div><div class="lbl">CPU</div></div>`;
+            html += `<div class="stat-box"><div class="num">${(d.current.mem_mb ?? 0).toFixed(1)}MB</div><div class="lbl">内存</div></div>`;
+            html += `<div class="stat-box"><div class="num">${d.current.threads ?? '--'}</div><div class="lbl">线程</div></div>`;
+            html += `<div class="stat-box"><div class="num">${d.sample_count ?? 0}</div><div class="lbl">采样</div></div>`;
+        }
+        html += '</div>';
+        if (d.average) {
+            html += `<div style="font-size:12px;color:#888;margin-top:8px;">均值: CPU ${(d.average.cpu_percent||0).toFixed(1)}% / 内存 ${(d.average.mem_mb||0).toFixed(1)}MB / 线程 ${(d.average.threads||0).toFixed(1)}</div>`;
+        }
+        doc('perfReport').innerHTML = html || '<div class="empty-msg">无数据</div>';
+    } catch(e) { doc('perfReport').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+    try {
+        const h = await fetch('/api/health').then(r=>r.json());
+        doc('htScore').textContent = h.health_score ?? '--';
+        doc('htCache').textContent = (h.cache_file_count ?? '--');
+        doc('htMode').textContent = h.runtime_mode ?? '--';
+    } catch(e) {}
+}
+
+// ═══ 运行态 tab ═══
+async function loadMode() {
+    try {
+        const r = await fetch('/api/runtime-mode').then(r=>r.json());
+        const mode = r.mode || 'unknown';
+        const emoji = {full:'🟢',degraded:'🟡',local_only:'🔴',locked:'⚫'}[mode] || '⚪';
+        const labels = {full:'全功能',degraded:'降级',local_only:'仅本地',locked:'锁定'};
+        doc('modeDisplay').innerHTML = `
+            <div style="text-align:center;padding:20px;">
+                <div style="font-size:64px;margin-bottom:8px;">${emoji}</div>
+                <div style="font-size:20px;font-weight:bold;">${(r.label||mode).toUpperCase()}</div>
+                <div style="font-size:13px;color:#888;">${labels[mode]||mode}</div>
+            </div>`;
+    } catch(e) { doc('modeDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+}
+
+async function emergencyStop() {
+    if (!confirm('确认执行紧急停止？将暂停信号生成和策略计算。')) return;
+    try {
+        const r = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'request_emergency_stop'}) });
+        const d = await r.json();
+        alert(d.status === 'ok' ? '✅ 已紧急停止' : '❌ 失败: '+(d.error||''));
+    } catch(e) { alert('请求失败'); }
+}
+
+async function emergencyResume() {
+    try {
+        const r = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'request_resume'}) });
+        const d = await r.json();
+        doc('emergencyResult').textContent = d.status === 'ok' ? '✅ 已恢复' : '❌ 失败';
+    } catch(e) { doc('emergencyResult').textContent = '请求失败'; }
+}
+
+async function switchMode() {
+    const mode = doc('modeSelect').value;
+    try {
+        const r = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'switch_mode', mode:mode}) });
+        const d = await r.json();
+        alert('模式切换: ' + (d.status === 'ok' ? '✅ 成功' : '❌ ' + (d.error||'失败')));
+        loadMode();
+    } catch(e) { alert('请求失败: '+e.message); }
+}
+
+async function toggleArchMode() {
+    const btn = doc('archModeBtn');
+    btn.disabled = true;
+    try {
+        const r = await fetch('/api/config/architect-mode').then(r=>r.json());
+        const active = r.config?.enabled ?? r.success === false ? false : true;
+        const action = active ? 'deactivate' : 'activate';
+        const r2 = await fetch('/api/config/architect-mode', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:action}) });
+        const d = await r2.json();
+        doc('archModeStatus').textContent = d.success ? (active ? '❌ 已停用' : '✅ 已启用') : '操作失败';
+    } catch(e) { doc('archModeStatus').textContent = '请求失败'; }
+    btn.disabled = false;
+}
+
+async function restartAllSubprocess() {
+    if (!confirm('确认重启全部子进程？')) return;
+    const result = doc('batchRestartResult');
+    result.textContent = '执行中...';
+    try {
+        const r = await fetch('/api/agent/full-status').then(r=>r.json());
+        const subs = r.subprocesses || {};
+        let ok = 0, fail = 0;
+        for (const name of Object.keys(subs)) {
+            try {
+                const res = await fetch('/api/agent/config', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'restart_subprocess', name:name}) });
+                const d = await res.json();
+                if (d.status === 'ok') ok++; else fail++;
+            } catch(e) { fail++; }
+        }
+        result.textContent = `完成: ${ok}成功 ${fail}失败`;
+        loadProcess();
+    } catch(e) { result.textContent = '获取进程列表失败'; }
+}
+
+async function resetRepairCooldown() {
+    doc('repairResult').textContent = '已重置冷却（触发全部修复）';
+    triggerAutoRepair();
+}
+
+// ═══ 安全管理系统 ═══
+let _secConfig = {};
+let _allAlerts = [];
+let _alertPage = 0;
+
+async function loadSecurity() {
+    _secConfig = await fetchWithTimeout('/api/security/config', 3000) || {};
+    
+    const fiData = await fetchWithTimeout('/api/agent/file-integrity', 5000);
+    if (fiData && fiData.status === 'ok') {
+        doc('secFiles').textContent = fiData.files || '--';
+        doc('fiStatus').textContent = '✅ 正常'; doc('fiStatus').className = 'tag green';
+        doc('secFilesDisplay').innerHTML = (fiData.output||'').replace(/\n/g,'<br>');
+    } else {
+        doc('secFiles').textContent = '--'; doc('fiStatus').textContent = '⚠️ 离线';
+        doc('fiStatus').className = 'tag red';
+        doc('secFilesDisplay').innerHTML = '<div class="empty-msg">Agent 离线</div>';
+    }
+
+    const gitData = await fetchWithTimeout('/api/git/status', 3000);
+    const gs = doc('gitStatus');
+    if (gitData && gitData.clean === true) {
+        gs.textContent = 'Git: clean'; gs.className = 'tag green';
+    } else if (gitData && gitData.clean === false) {
+        gs.textContent = 'Git: ' + gitData.modified_count + ' files'; gs.className = 'tag orange';
+    } else {
+        gs.textContent = 'Git: --'; gs.className = 'tag';
+    }
+
+    const vData = await fetchWithTimeout('/api/write-intent/verify-status', 3000);
+    const vs = doc('aiVerifyStatus');
+    if (vData && vData.verified === true) {
+        vs.textContent = 'AI验证: 已驗證'; vs.className = 'tag green';
+    } else if (vData && vData.verified === false) {
+        vs.textContent = 'AI验证: 未驗證'; vs.className = 'tag red';
+    } else {
+        vs.textContent = 'AI验证: --'; vs.className = 'tag';
+    }
+
+    const rules = (_secConfig.runtime_protection) || {};
+    doc('secRulesCount').textContent = Object.keys(rules).length;
+    let rHtml = '';
+    for (const [key, rule] of Object.entries(rules)) {
+        const proc = rule.process || key;
+        const patterns = (rule.blocked_patterns || []).join(', ');
+        const lvl = rule.trust_level || 'L3';
+        rHtml += `<div style="background:#f8f9fa;border-radius:8px;padding:12px;border:1px solid #eee;position:relative;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-weight:600;font-size:13px;">🔒 ${escapeHtml(proc)}</span>
+                <span class="tag ${lvl==='L2'?'blue':'orange'}" style="font-size:10px;">${lvl}</span>
+            </div>
+            <div style="font-size:11px;color:#888;line-height:1.5;">拦截: ${escapeHtml(patterns)}</div>
+            <div style="position:absolute;top:4px;right:4px;display:flex;gap:4px;"><span style="cursor:pointer;font-size:12px;color:#1976d2;opacity:0.6;" onclick="startEditRule('${key}')" title="编辑">✎</span><span style="cursor:pointer;font-size:12px;color:#e53935;opacity:0.6;" onclick="removeRuntimeRule('${key}')" title="删除">✕</span>
+        </div>`;
+    }
+    doc('secRulesDisplay').innerHTML = rHtml || '<div class="empty-msg">无防护规则</div>';
+
+    const ports = _secConfig.threat_ports || [4444,5555,6666,6667,6668,6669,1234,2345,3456,4567,8081,8082,8443,9001,9002,10000,10001,31337,31338,54321];
+    doc('secThreatsCount').textContent = ports.length;
+    doc('threatPortsDisplay').innerHTML = ports.map(p => 
+        `<span style="display:inline-block;background:#ffebee;color:#c62828;padding:2px 10px;border-radius:10px;font-size:11px;margin:2px;cursor:pointer;" onclick="removeThreatPort(${p})" title="点击移除">${p} ✕</span>`
+    ).join('');
+
+    const sc = _secConfig.security_config || {};
+    doc('fiInterval').value = sc.file_integrity_interval || 300;
+    doc('fiAlert').checked = sc.file_integrity_alert !== false;
+
+    const ah = await fetchWithTimeout('/api/agent/alert-history', 5000);
+    _allAlerts = (ah && ah.alerts) || [];
+    doc('alertTotal').textContent = `共 ${_allAlerts.length} 条`;
+    _alertPage = 0;
+    renderAlertPage();
+
+    // 告警分级配置（可编辑）
+    const levels = (_secConfig.alert_levels) || {};
+    const alertRules = levels.rules || {};
+    const pushSet = new Set(levels.push_wechat || [2, 3]);
+    const levelNames = {0:'🔇 静默',1:'📝 本地',2:'📢 推送',3:'🚨 断网'};
+    let lHtml = `<div style="font-size:11px;color:#888;margin-bottom:8px;">修改后自动保存，60秒内热生效（或点<a href="#" onclick="reloadSecConfig();return false;" style="color:#1d9bf0;">立即重载</a>）</div>`;
+    lHtml += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;">';
+    for (const [alertType, level] of Object.entries(alertRules)) {
+        const pushing = pushSet.has(level);
+        lHtml += `<div style="background:#f8f9fa;border-radius:6px;padding:8px;font-size:11px;">
+            <div style="font-weight:600;margin-bottom:4px;">${escapeHtml(alertType)}</div>
+            <select onchange="setAlertLevel('${alertType}',this.value)" style="font-size:11px;padding:2px 4px;border-radius:4px;border:1px solid #ccc;margin-bottom:2px;">
+                ${[0,1,2,3].map(v => `<option value="${v}" ${v==level?'selected':''}>${levelNames[v]}</option>`).join('')}
+            </select>
+            <label style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;cursor:pointer;">
+                <input type="checkbox" ${pushing?'checked':''} onchange="setAlertPush('${alertType}',this.checked)"> 📱推送
+            </label>
+        </div>`;
+    }
+    lHtml += '</div>';
+    doc('alertLevelConfig').innerHTML = lHtml;
+}
+
+function setAlertLevel(type, level) {
+    if (!_secConfig.alert_levels) _secConfig.alert_levels = {rules:{}, push_wechat:[2,3]};
+    if (!_secConfig.alert_levels.rules) _secConfig.alert_levels.rules = {};
+    _secConfig.alert_levels.rules[type] = parseInt(level);
+    saveFullConfig();
+}
+
+function setAlertPush(type, enabled) {
+    if (!_secConfig.alert_levels) _secConfig.alert_levels = {rules:{}, push_wechat:[2,3]};
+    let pushSet = new Set(_secConfig.alert_levels.push_wechat || []);
+    const level = _secConfig.alert_levels.rules[type];
+    if (enabled) pushSet.add(level); else pushSet.delete(level);
+    _secConfig.alert_levels.push_wechat = [...pushSet].sort((a,b)=>a-b);
+    saveFullConfig();
+}
+
+async function reloadSecConfig() {
+    try {
+        await fetch('/api/security/config/reload', {method:'POST'});
+        doc('secConfigResult').textContent = '✅ 已重载';
+        setTimeout(() => doc('secConfigResult').textContent = '', 2000);
+    } catch(e) {
+        doc('secConfigResult').textContent = '❌ 重载失败';
+    }
+}
+
+function renderAlertPage() {
+    const size = parseInt(doc('alertPageSize').value);
+    const total = _allAlerts.length;
+    const pages = Math.max(1, Math.ceil(total / size));
+    if (_alertPage >= pages) _alertPage = pages - 1;
+    const start = _alertPage * size;
+    const pageData = _allAlerts.slice(start, start + size);
+    
+    doc('alertTotal').textContent = `共 ${total} 条`;
+    doc('alertPageInfo').textContent = `第 ${_alertPage + 1} / ${pages} 页`;
+    doc('alertPrevBtn').disabled = _alertPage <= 0;
+    doc('alertNextBtn').disabled = _alertPage >= pages - 1;
+    
+    if (pageData.length) {
+        doc('secAlertsDisplay').innerHTML = pageData.map(a =>
+            `<div style="padding:6px 10px;background:${a.level==='CRITICAL'?'#ffebee':a.level==='WARNING'?'#fff3e0':'#f5f5f5'};border-radius:6px;margin-bottom:3px;font-size:12px;display:flex;justify-content:space-between;">
+                <span><strong>${escapeHtml(a.type||'')}</strong> ${escapeHtml((a.msg||'').slice(0,100))}</span>
+                <span style="color:#888;white-space:nowrap;margin-left:8px;">${a._ts ? new Date(a._ts*1000).toLocaleTimeString() : ''}</span>
+            </div>`
+        ).join('');
+    } else {
+        doc('secAlertsDisplay').innerHTML = '<div class="empty-msg">✅ 无告警记录</div>';
+    }
+}
+
+function alertPrevPage() { if (_alertPage > 0) { _alertPage--; renderAlertPage(); } }
+function alertNextPage() { _alertPage++; renderAlertPage(); }
+
+function exportAlertLog() {
+    if (!_allAlerts.length) { alert('无告警记录可导出'); return; }
+    let md = '# 盘古安全告警日志\n\n';
+    md += `| 时间 | 类型 | 级别 | 内容 |\n|---|---|---|---|\n`;
+    for (const a of _allAlerts) {
+        const ts = a._ts ? new Date(a._ts*1000).toLocaleString() : '--';
+        const msg = (a.msg||'').replace(/\n/g, ' ').slice(0, 120);
+        md += `| ${ts} | ${a.type||''} | ${a.level||''} | ${msg} |\n`;
+    }
+    const blob = new Blob([md], {type:'text/markdown;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `盘古安全告警_${new Date().toISOString().slice(0,10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+async function saveSecurityConfig() {
+    if (!_secConfig || !_secConfig._name) {
+        doc('secConfigResult').textContent = '⚠️ 配置未加载';
+        return;
+    }
+    _secConfig.security_config = _secConfig.security_config || {};
+    _secConfig.security_config.file_integrity_interval = parseInt(doc('fiInterval').value);
+    _secConfig.security_config.file_integrity_alert = doc('fiAlert').checked;
+    try {
+        const r = await fetch('/api/security/config', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(_secConfig)
+        });
+        const d = await r.json();
+        doc('secConfigResult').textContent = d.status === 'ok' ? '✅ 已保存' : '❌ '+d.message;
+    } catch(e) {
+        doc('secConfigResult').textContent = '❌ 保存失败';
+    }
+}
+
+async function addThreatPort() {
+    const val = doc('newThreatPort').value.trim();
+    if (!val) return;
+    doc('newThreatPort').value = '';
+    doc('portAddResult').textContent = '处理中...';
+    
+    if (!_secConfig.threat_ports) _secConfig.threat_ports = [];
+    
+    const rangeMatch = val.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rangeMatch) {
+        const start = parseInt(rangeMatch[1]);
+        const end = parseInt(rangeMatch[2]);
+        if (start > 0 && end <= 65535 && start < end) {
+            let added = 0;
+            for (let p = start; p <= end; p++) {
+                if (!_secConfig.threat_ports.includes(p)) { _secConfig.threat_ports.push(p); added++; }
+            }
+            await saveFullConfig();
+            loadSecurity();
+            doc('portAddResult').textContent = `✅ +${added} (${start}-${end})`;
+            setTimeout(() => doc('portAddResult').textContent = '', 3000);
+            return;
+        }
+    }
+    
+    const port = parseInt(val);
+    if (isNaN(port) || port < 1 || port > 65535) { doc('portAddResult').textContent = '❌ 无效端口'; return; }
+    if (_secConfig.threat_ports.includes(port)) { doc('portAddResult').textContent = '⚠️ 已存在'; return; }
+    _secConfig.threat_ports.push(port);
+    _secConfig.threat_ports.sort((a,b) => a-b);
+    await saveFullConfig();
+    loadSecurity();
+    doc('portAddResult').textContent = `✅ ${port}`;
+    setTimeout(() => doc('portAddResult').textContent = '', 3000);
+}
+
+let _editingRule = null;
+
+function startEditRule(key) {
+    const rule = _secConfig.runtime_protection[key];
+    if (!rule) return;
+    _editingRule = key;
+    doc('newRuleProc').value = rule.process || '';
+    doc('newRulePattern').value = (rule.blocked_patterns || []).join(', ');
+    doc('newRuleLevel').value = rule.trust_level || 'L3';
+    doc('addRuleBtn').textContent = '更新规则';
+    doc('addRuleBtn').style.background = '#1976d2';
+    doc('cancelEditBtn').style.display = 'inline-block';
+    doc('newRuleProc').focus();
+}
+
+function cancelEditRule() {
+    _editingRule = null;
+    doc('newRuleProc').value = '';
+    doc('newRulePattern').value = '';
+    doc('newRuleLevel').value = 'L3';
+    doc('addRuleBtn').textContent = '添加规则';
+    doc('addRuleBtn').style.background = '';
+    doc('cancelEditBtn').style.display = 'none';
+}
+
+async function addRuntimeRule() {
+    const proc = doc('newRuleProc').value.trim();
+    const pattern = doc('newRulePattern').value.trim();
+    const level = doc('newRuleLevel').value;
+    if (!proc || !pattern) { doc('secConfigResult').textContent = '⚠️ 进程名和拦截模式必填'; return; }
+    if (!_secConfig.runtime_protection) _secConfig.runtime_protection = {};
+    if (_editingRule && _secConfig.runtime_protection[_editingRule]) {
+        delete _secConfig.runtime_protection[_editingRule];
+    }
+    const key = proc.replace('.exe','').toLowerCase();
+    _secConfig.runtime_protection[key] = {
+        process: proc.endsWith('.exe') ? proc : proc + '.exe',
+        trust_level: level,
+        blocked_patterns: pattern.split(',').map(s => s.trim())
+    };
+    const wasEdit = !!_editingRule;
+    cancelEditRule();
+    await saveFullConfig();
+    loadSecurity();
+    doc('secConfigResult').textContent = wasEdit ? '✅ 已更新规则' : '✅ 已添加规则';
+    setTimeout(() => doc('secConfigResult').textContent = '', 3000);
+}
+
+async function removeRuntimeRule(key) {
+    if (!_secConfig.runtime_protection || !_secConfig.runtime_protection[key]) return;
+    delete _secConfig.runtime_protection[key];
+    await saveFullConfig();
+    loadSecurity();
+    doc('secConfigResult').textContent = '✅ 已删除规则';
+    setTimeout(() => doc('secConfigResult').textContent = '', 3000);
+}
+
+const PORT_GROUPS = {
+    trojan: [4444,5555,6666,6667,6668,6669,1234,2345,3456,4567,8081,8082,8443,9001,9002,10000,10001,31337,31338,54321],
+    database: [1433,1521,3306,5432,6379,27017,27018,50000],
+    remote: [22,23,3389,5631,5900,5901,5902,5800,5801],
+    p2p: [4662,4672,6881,6882,6883,6884,6885,6886,6887,6888,6889,6890,6969,51413],
+};
+
+function addPortGroup(group) {
+    const ports = PORT_GROUPS[group];
+    if (!ports || !_secConfig.threat_ports) return;
+    let added = 0;
+    for (const p of ports) {
+        if (!_secConfig.threat_ports.includes(p)) {
+            _secConfig.threat_ports.push(p);
+            added++;
+        }
+    }
+    if (added > 0) {
+        _secConfig.threat_ports.sort((a,b) => a-b);
+        saveFullConfig();
+        loadSecurity();
+        doc('secConfigResult').textContent = `✅ 已添加 ${added} 个端口 (${group})`;
+    }
+}
+
+async function removeThreatPort(port) {
+    if (!_secConfig.threat_ports) return;
+    _secConfig.threat_ports = _secConfig.threat_ports.filter(p => p !== port);
+    await saveFullConfig();
+    loadSecurity();
+}
+
+async function resetThreatPorts() {
+    _secConfig.threat_ports = [4444,5555,6666,6667,6668,6669,1234,2345,3456,4567,8081,8082,8443,9001,9002,10000,10001,31337,31338,54321];
+    await saveFullConfig();
+    loadSecurity();
+}
+
+// ═══ 黑客攻防系统 ═══
+async function loadHacking() {
+    const status = await fetchWithTimeout('/api/hacking/status', 5000);
+    if (!status) {
+        doc('honeypotStatus').textContent = '离线'; doc('honeypotStatus').className = 'tag red';
+        doc('redTeamStatus').textContent = '离线'; doc('redTeamStatus').className = 'tag red';
+        doc('injectStatus').textContent = '离线'; doc('injectStatus').className = 'tag red';
+        doc('phantomStatus').textContent = '离线'; doc('phantomStatus').className = 'tag red';
+        doc('honeypotHits').textContent = '--';
+        return;
+    }
+    // 蜜罐
+    const hp = status.honeypot || {};
+    doc('honeypotHits').textContent = hp.hit_count || 0;
+    doc('honeypotStatus').textContent = hp.running ? '运行中' : '已停止';
+    doc('honeypotStatus').className = hp.running ? 'tag green' : 'tag red';
+    doc('honeypotBtn').textContent = hp.running ? '停止' : '启动';
+    doc('honeypotPorts').textContent = '监听端口: ' + (hp.ports && hp.ports.length ? hp.ports.join(', ') : '无');
+    // 注入
+    const inj = status.injection || {};
+    doc('injectBlocks').textContent = inj.blocked || 0;
+    doc('injectStatus').textContent = inj.enabled ? '已启用' : '未启用';
+    doc('injectStatus').className = inj.enabled ? 'tag green' : 'tag gray';
+    // 注入关键词标签
+    loadInjectKw();
+    // 幻影
+    const ph = status.phantom || {};
+    doc('phantomFiles').textContent = ph.count || 0;
+    doc('phantomStatus').textContent = ph.deployed ? `已部署 (${ph.count}个文件)` : '未部署';
+    doc('phantomStatus').className = ph.deployed ? 'tag green' : 'tag gray';
+    doc('phantomFilesList').innerHTML = ph.files && ph.files.length
+        ? ph.files.map(f => `<div style="font-family:monospace;font-size:11px;color:#666;">📄 ${f}</div>`).join('')
+        : '<div class="empty-msg">尚未部署幻影文件</div>';
+    // 红蓝对抗 - 读取缓存结果
+    const rtData = await fetchWithTimeout('/api/agent/hacking-redteam-cache', 3000);
+    const redTeamResults = document.getElementById('redTeamResults');
+    if (rtData && rtData.results && rtData.results.length) {
+        doc('redTeamTests').textContent = rtData.results.length;
+        const passed = rtData.results.filter(r => r.passed).length;
+        doc('redTeamTests').textContent = rtData.results.length;
+        doc('redTeamStatus').textContent = `上次: ${passed}/${rtData.results.length} 通过`;
+        doc('redTeamStatus').className = passed === rtData.results.length ? 'tag green' : 'tag orange';
+        redTeamResults.innerHTML = rtData.results.map(r =>
+            `<div style="font-size:11px;margin:2px 0;">${r.passed ? '✅' : '❌'} ${r.name}: ${r.message}</div>`
+        ).join('');
+    } else {
+        doc('redTeamTests').textContent = '--';
+        doc('redTeamStatus').textContent = '未运行';
+        doc('redTeamStatus').className = 'tag gray';
+        redTeamResults.innerHTML = '<div class="empty-msg">尚未运行测试</div>';
+    }
+}
+
+async function toggleHoneypot() {
+    doc('honeypotResult').textContent = '操作中...';
+    const r = await fetch('/api/hacking/toggle-honeypot', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+    const data = await r.json();
+    doc('honeypotResult').textContent = data.status === 'ok' ? '✅ 已切换' : '❌ 失败';
+    setTimeout(() => doc('honeypotResult').textContent = '', 2000);
+    setTimeout(loadHacking, 1000);
+}
+
+async function setHoneypotPorts() {
+    const input = doc('honeypotPortInput').value.trim();
+    if (!input) return;
+    const ports = input.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n) && n > 0 && n < 65536);
+    if (!ports.length) return;
+    doc('honeypotResult').textContent = '设置中...';
+    const r = await fetch('/api/hacking/honeypot-ports', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ports}) });
+    const data = await r.json();
+    doc('honeypotResult').textContent = data.status === 'ok' ? `✅ 端口已设置: ${ports.join(',')}` : '❌ 失败';
+    setTimeout(() => doc('honeypotResult').textContent = '', 3000);
+    setTimeout(loadHacking, 1000);
+}
+
+async function runRedTeam() {
+    doc('redTeamResult').textContent = '测试中...';
+    const r = await fetch('/api/hacking/run-red-team', { method:'POST' });
+    const data = await r.json();
+    if (data.status === 'ok' && data.results) {
+        const passed = data.results.filter(r => r.passed).length;
+        doc('redTeamResult').textContent = `✅ ${passed}/${data.results.length} 通过`;
+        doc('redTeamTests').textContent = data.results.length;
+    } else {
+        doc('redTeamResult').textContent = '❌ ' + (data.error || '失败');
+    }
+    setTimeout(() => { doc('redTeamResult').textContent = ''; loadHacking(); }, 3000);
+}
+
+async function deployPhantom() {
+    doc('phantomResult').textContent = '部署中...';
+    const r = await fetch('/api/hacking/phantom', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'deploy'}) });
+    const data = await r.json();
+    doc('phantomResult').textContent = data.status === 'ok' ? '✅ 已部署' : '❌ 失败';
+    setTimeout(() => { doc('phantomResult').textContent = ''; loadHacking(); }, 2000);
+}
+
+async function cleanupPhantom() {
+    doc('phantomResult').textContent = '清理中...';
+    const r = await fetch('/api/hacking/phantom', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'cleanup'}) });
+    const data = await r.json();
+    doc('phantomResult').textContent = data.status === 'ok' ? '✅ 已清理' : '❌ 失败';
+    setTimeout(() => { doc('phantomResult').textContent = ''; loadHacking(); }, 2000);
+}
+
+async function loadInjectKw() {
+    try {
+        const r = await fetchWithTimeout('/api/security/config', 3000);
+        if (r && r.injection_defense) {
+            const zh = (r.injection_defense.zh_keywords || []).join('\n');
+            const en = (r.injection_defense.en_keywords || []).join('\n');
+            doc('injectCustomKw').value = [zh, en].filter(Boolean).join('\n');
+            // 渲染标签
+            const allKw = [...(r.injection_defense.zh_keywords || []), ...(r.injection_defense.en_keywords || [])];
+            doc('injectRules').innerHTML = allKw.map(kw =>
+                `<span style="display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:4px;padding:2px 6px;margin:2px;font-size:11px;">${escapeHtml(kw)}</span>`
+            ).join('');
+        }
+    } catch(e) {}
+}
+
+async function saveInjectKw() {
+    const text = doc('injectCustomKw').value;
+    const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
+    const zh = [], en = [];
+    for (const line of lines) {
+        if (/^[a-zA-Z]/.test(line)) { en.push(line); } else { zh.push(line); }
+    }
+    if (!_secConfig.injection_defense) _secConfig.injection_defense = {};
+    _secConfig.injection_defense.zh_keywords = zh;
+    _secConfig.injection_defense.en_keywords = en;
+    await saveFullConfig();
+    doc('injectKwResult').textContent = `✅ 已保存 (${zh.length}中 ${en.length}英)`;
+    setTimeout(() => doc('injectKwResult').textContent = '', 3000);
+    loadInjectKw();
+}
+
+async function saveFullConfig() {
+    try {
+        await fetch('/api/security/config', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(_secConfig)
+        });
+        doc('secConfigResult').textContent = '✅ 已保存';
+    } catch(e) {
+        doc('secConfigResult').textContent = '❌ 保存失败';
+    }
+}
+
+// ═══ 启动 ═══
+document.addEventListener('visibilitychange', () => {
+    _pageVisible = !document.hidden;
+    if (_pageVisible) { loadCurrentTab(); if (!_timer) _timer = setInterval(loadCurrentTab, 5000); }
+    else { if (_timer) { clearInterval(_timer); _timer = null; } }
+});
+// 立即渲染页面框架，数据异步加载
+renderHeaderOffline();
+loadAll();
+_timer = setInterval(loadAll, 5000);
+
+function renderHeaderOffline() {
+    doc('connStatus').textContent = '连接中...';
+    doc('headerStatusDot').style.background = '#ff9800';
+    doc('headerStatusText').textContent = '连接中';
+}
+
+
+async function exportBaseline() {
+    const btn = document.querySelector('#tab-perf .action-btn');
+    const result = doc('baselineExportResult');
+    btn.disabled = true; result.textContent = '导出中...';
+    try {
+        const r = await fetch('/api/baseline/export');
+        const d = await r.json();
+        if (d.status === 'ok') {
+            result.innerHTML = '<span style="color:#2e7d32">已导出: ' + d.metrics + '个指标</span>';
+        } else {
+            result.innerHTML = '<span style="color:#e53935">' + (d.error || '失败') + '</span>';
+        }
+    } catch(e) {
+        result.innerHTML = '<span style="color:#e53935">请求失败</span>';
+    }
+    btn.disabled = false;
+}
+
+
+
+// === Stock List Management ===
+var _scanList = [];
+var _searchCache = {};
+
+async function loadScanList() {
+    try {
+        var data = await fetchWithTimeout("/api/rts/scan-list", 3000) || {};
+        _scanList = data.list || [];
+        doc("scanCount").textContent = _scanList.length + " stocks";
+        var html = "";
+        for (var i = 0; i < _scanList.length; i++) {
+            var s = _scanList[i];
+            html += '<span style="display:inline-flex;align-items:center;background:#e8f5e9;border:1px solid #c8e6c9;border-radius:6px;padding:2px 8px;font-size:11px;gap:4px;">';
+            html += '<span style="font-weight:600;">' + (s.symbol||"") + '</span>';
+            html += '<span style="color:#888;">' + (s.name||"") + '</span>';
+            if (s.price) {
+                var pc = s.change_pct ? (s.change_pct >= 0 ? "#e94560" : "#22c55e") : "#888";
+                var pct = s.change_pct ? (s.change_pct >= 0 ? "+" : "") + s.change_pct.toFixed(2) + "%" : "";
+                html += '<span style="color:' + pc + ';font-size:10px;margin-left:4px;">' + s.price.toFixed(2) + ' ' + pct + '</span>';
+            }
+            html += '<span style="cursor:pointer;color:#e53935;margin-left:2px;" onclick="removeStock(' + i + ')">x</span>';
+            html += '</span>';
+        }
+        doc("scanListDisplay").innerHTML = html || '<span style="font-size:11px;color:#888;">暂无自选股</span>';
+    } catch(e) {}
+}
+
+var _searchTimer = null;
+var _searchData = {};
+
+function debounceSearch() {
+    if (_searchTimer) clearTimeout(_searchTimer);
+    var val = doc("stockSearch").value.trim();
+    if (val.length < 2) {
+        doc("searchResults").style.display = "none";
+        return;
+    }
+    _searchTimer = setTimeout(function() { doSearch(val); }, 400);
+}
+
+async function doSearch(q) {
+    var res = doc("searchResults");
+    try {
+        var resp = await fetch("/api/rts/search?q=" + encodeURIComponent(q));
+        var data = await resp.json();
+        if (!data.results || data.results.length === 0) {
+            res.style.display = "none"; return;
+        }
+        var html = "";
+        for (var i = 0; i < Math.min(data.results.length, 10); i++) {
+            var r = data.results[i];
+            html += '<div style="padding:4px 8px;cursor:pointer;border-bottom:1px solid #eee;" onclick="addStockDirect(\'' + r.code + '\')" onmouseover="this.style.background=\'#e8f5e9\'" onmouseout="this.style.background=\'white\'">';
+            html += '<span style="font-weight:600;">' + r.code + '</span> ';
+            html += '<span style="color:#888;">' + r.name + '</span>';
+            html += "</div>";
+        }
+        res.innerHTML = html;
+        res.style.display = "block";
+    } catch(e) {
+        res.style.display = "none";
+    }
+}
+
+function addStockDirect(code) {
+    doc("stockSearch").value = code;
+    doc("searchResults").style.display = "none";
+    addStock();
+}
+
+function addStock() {
+    var val = doc("stockSearch").value.trim();
+    if (!val) return;
+    fetch("/api/rts/scan-list", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action:"add", symbol: val}) })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.ok) { doc("stockSearch").value = ""; doc("searchResults").style.display = "none"; loadScanList(); }
+        })
+        .catch(function(e) {});
+}
+
+async function removeStock(idx) {
+    var s = _scanList[idx];
+    if (!s) return;
+    try {
+        var resp = await fetch("/api/rts/scan-list", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action:"remove", symbol: s.symbol}) });
+        var data = await resp.json();
+        if (data.ok) loadScanList();
+    } catch(e) {}
+}
+
+// === RTS Toggle Controls ===
+async function toggleRTS() {
+    var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+    var running = td.rts_running;
+    try {
+        var action = running ? "stop" : "start";
+        await fetch("/api/rts/toggle-server", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action: action}) });
+        setTimeout(loadRTSStatus, 1000);
+    } catch(e) {}
+}
+async function togglePipeline() {
+    var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+    var enabled = td.rts_enabled;
+    try {
+        await fetch("/api/rts/toggle", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({enabled: !enabled}) });
+        setTimeout(loadRTSStatus, 500);
+    } catch(e) {}
+}
+
+// === RTS Quant Tab ===
+var _rtsTimer = null;
+
+// ═══ 执法闸门 ═══ (repaired)
+async function loadEnforcement() {
+    const labels = {
+        'G-E1': '编码完整性 — 全量md/json/html文件UTF-8扫描，发现损坏自动git checkout恢复',
+        'G-E2': 'Git自动提交 — 检测到源文件改动自动add+commit，防止编码灾难时无版本可回滚',
+        'G-E3': 'WriteIntent验证 — 检查AI完成任务前是否写入审计记录，未验证则在hacking tab红色标识',
+        'G-E4': '闸门锁状态 — 红线签名+启动协议校验，不通过则锁定系统阻止所有操作',
+        'G-E5': '备份新鲜度 — 检查10分钟核心快照是否过期，超时则告警',
+        'G-E6': 'AI信用评分 — 满分100，每次违规扣10-20分，低于60告警，低于30阻断写操作',
+    };
+    try {
+        const data = await fetchWithTimeout('/api/enforcement/status', 5000) || {};
+        let html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;">';
+        for (const [gate, detail] of Object.entries(data.details || {})) {
+            const ok = detail.ok;
+            const bg = ok ? '#e8f5e9' : '#ffebee';
+            const bc = ok ? '#c8e6c9' : '#ffcdd2';
+            const cs = ok ? '#4caf50' : '#e53935';
+            html += '<div style="background:' + bg + ';border:1px solid ' + bc + ';border-radius:8px;padding:10px;">';
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;">';
+            html += '<span style="font-weight:600;">' + gate + '</span>';
+            html += '<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:' + cs + ';color:white;">' + (ok ? '正常' : '异常') + '</span>';
+            html += '</div>';
+            html += '<div style="font-size:11px;color:#666;margin-top:4px;line-height:1.4;">' + (labels[gate] || '') + '</div>';
+            html += '</div>';
+        }
+        html += '</div>';
+        const summaryBg = data.all_ok ? '#e8f5e9' : '#ffebee';
+        const summaryText = data.all_ok ? '全部正常' : ('异常: ' + (data.failing_gates||[]).join(', '));
+        html += '<div style="margin-top:8px;padding:8px;background:' + summaryBg + ';border-radius:4px;font-weight:600;">' + summaryText + '</div>';
+        doc('enforceStatus').innerHTML = html;
+    } catch(e) {
+        doc('enforceStatus').innerHTML = '<div style="color:#e53935;">离线</div>';
+    }
+    try {
+        const cr = await fetchWithTimeout('/api/rts/credit', 3000) || {};
+        const score = cr.score || 0;
+        const level = cr.level || 'unknown';
+        const lvlMap = {blocked:'已阻断', warning:'警告', normal:'正常'};
+        const levelColor = level === 'blocked' ? '#e53935' : (level === 'warning' ? '#f57c00' : '#4caf50');
+        let html = '<div style="display:flex;align-items:center;gap:12px;">';
+        html += '<div style="font-size:48px;font-weight:bold;color:' + levelColor + ';">' + score + '</div>';
+        html += '<div>';
+        html += '<div style="font-size:14px;font-weight:600;color:' + levelColor + ';">' + (lvlMap[level]||level) + '</div>';
+        html += '<div style="font-size:11px;color:#888;">近20次违规: ' + (cr.recent_penalties||0) + '次</div>';
+        html += '<div style="font-size:11px;color:#888;">写权限: ' + (cr.can_write ? '正常' : '已阻断') + '</div>';
+        html += '</div></div>';
+        doc('creditDisplay').innerHTML = html;
+    } catch(e) {
+        doc('creditDisplay').innerHTML = '<div style="color:#e53935;">离线</div>';
+    }
+}
+    doc('enforceStatus').innerHTML = '<div class="empty-msg">自恢复中...</div>';
+loadEnforcement();
+setInterval(loadEnforcement, 30000);
+
+
+async function loadRTSStatus() {
+    // Update toggle buttons
+    try {
+        var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+        doc("rtsServerStatus").textContent = td.rts_running ? ("PID " + (td.rts_pid||"?")) : "stopped";
+        doc("rtsServerStatus").style.color = td.rts_running ? "#22c55e" : "#888";
+        doc("rtsServerBtn").textContent = td.rts_running ? "stop" : "start";
+        doc("rtsPipelineStatus").textContent = td.rts_enabled ? "running" : "stopped";
+        doc("rtsPipelineStatus").style.color = td.rts_enabled ? "#22c55e" : "#888";
+        doc("rtsPipelineBtn").textContent = td.rts_enabled ? "stop" : "start";
+    } catch(e) {}
+    try {
+        var data = await fetchWithTimeout("/api/rts/status", 5000) || {};
+        doc("rtsCycles").textContent = data.cycle || "--";
+        var bridge = data.bridge || {};
+        doc("rtsSignals").textContent = bridge.received || "--";
+        var arb = data.arbitration || {};
+        doc("rtsHighCount").textContent = arb.high || "--";
+        var quality = data.quality || {};
+        var src = quality.source_health || {};
+        var healthy = 0, total = 0;
+        for (var k in src) { if (src.hasOwnProperty(k)) { total++; if (src[k].status === "healthy") healthy++; } }
+        doc("rtsSourceHealth").textContent = total > 0 ? healthy + "/" + total : "--";
+        var pipeHtml = "<div style='display:flex;gap:24px;flex-wrap:wrap;'>";
+        var pipe = quality.pipeline_latency || {};
+        for (var stage in pipe) {
+            if (!pipe.hasOwnProperty(stage)) continue;
+            var vals = pipe[stage];
+            pipeHtml += "<div style='min-width:120px;'>";
+            pipeHtml += "<span style='font-weight:600;'>" + stage + "</span><br>";
+            pipeHtml += "<span style='color:#888;'>avg: " + (vals.avg_ms||"--") + "ms</span><br>";
+            pipeHtml += "<span style='color:#888;'>p95: " + (vals.p95_ms||"--") + "ms</span>";
+            pipeHtml += "</div>";
+        }
+        pipeHtml += "</div>";
+        doc("rtsPipelineStatus").innerHTML = pipeHtml || "<div class='empty-msg'>无数据</div>";
+    } catch(e) {
+        doc("rtsPipelineStatus").innerHTML = "<div class='empty-msg'>Offline: " + e.message + "</div>";
+    }
+    try {
+        var log = await fetchWithTimeout("/api/rts/signal-log?limit=10", 5000) || [];
+        var logHtml = "";
+        if (Array.isArray(log) && log.length > 0) {
+            for (var i = 0; i < log.length; i++) {
+                var r = log[i];
+                var d = r.data || {};
+                logHtml += "<div style='padding:4px 0;border-bottom:1px solid #eee;font-size:11px;'>";
+                logHtml += "<span style='color:#888;'>#" + (r.seq||"") + "</span> ";
+                logHtml += "<span>" + (r.op||"") + "</span> ";
+                if (d.symbol) logHtml += "<span style='font-weight:600;margin:0 4px;'>" + d.symbol + "</span>";
+                if (d.direction) {
+                    var dirColor = d.direction === "BUY" ? "#e94560" : "#22c55e";
+                    var dirIcon = d.direction === "BUY" ? "BUY" : "SELL";
+                    logHtml += "<span style='color:" + dirColor + ";font-weight:bold;font-size:10px;padding:1px 4px;border:1px solid " + dirColor + ";border-radius:3px;'>" + dirIcon + "</span> ";
+                }
+                if (d.score || d.final_score) logHtml += "<span style='color:#e94560;font-size:12px;'>" + (d.score||d.final_score||"").toString().substring(0,6) + "</span>";
+                logHtml += "</div>";
+            }
+        } else {
+            logHtml = "<div class='empty-msg'>暂无信号</div>";
+        }
+        doc("rtsSignalLog").innerHTML = logHtml;
+    } catch(e) {
+        doc("rtsSignalLog").innerHTML = "<div class='empty-msg'>Offline</div>";
+    }
+}
+function _onQuantTabVisible() {
+    loadRTSStatus();
+    loadScanList();
+    _rtsTimer = setInterval(loadRTSStatus, 10000);
+}
+function _onQuantTabHidden() {
+    if (_rtsTimer) { clearInterval(_rtsTimer); _rtsTimer = null; }
+}
+
+</script>
+<script src="/approval-notify.js?v=4"></script>
+
+<script>
+// Quant/RTS functions (restored)
+
+async function exportBaseline() {
+    const btn = document.querySelector('#tab-perf .action-btn');
+    const result = doc('baselineExportResult');
+    btn.disabled = true; result.textContent = '导出中...';
+    try {
+        const r = await fetch('/api/baseline/export');
+        const d = await r.json();
+        if (d.status === 'ok') {
+            result.innerHTML = '<span style="color:#2e7d32">已导出: ' + d.metrics + '个指标</span>';
+        } else {
+            result.innerHTML = '<span style="color:#e53935">' + (d.error || '失败') + '</span>';
+        }
+    } catch(e) {
+        result.innerHTML = '<span style="color:#e53935">请求失败</span>';
+    }
+    btn.disabled = false;
+}
+
+
+
+// === Stock List Management ===
+var _scanList = [];
+var _searchCache = {};
+
+async function loadScanList() {
+    try {
+        var data = await fetchWithTimeout("/api/rts/scan-list", 3000) || {};
+        _scanList = data.list || [];
+        doc("scanCount").textContent = _scanList.length + " stocks";
+        var html = "";
+        for (var i = 0; i < _scanList.length; i++) {
+            var s = _scanList[i];
+            html += '<span style="display:inline-flex;align-items:center;background:#e8f5e9;border:1px solid #c8e6c9;border-radius:6px;padding:2px 8px;font-size:11px;gap:4px;">';
+            html += '<span style="font-weight:600;">' + (s.symbol||"") + '</span>';
+            html += '<span style="color:#888;">' + (s.name||"") + '</span>';
+            if (s.price) {
+                var pc = s.change_pct ? (s.change_pct >= 0 ? "#e94560" : "#22c55e") : "#888";
+                var pct = s.change_pct ? (s.change_pct >= 0 ? "+" : "") + s.change_pct.toFixed(2) + "%" : "";
+                html += '<span style="color:' + pc + ';font-size:10px;margin-left:4px;">' + s.price.toFixed(2) + ' ' + pct + '</span>';
+            }
+            html += '<span style="cursor:pointer;color:#e53935;margin-left:2px;" onclick="removeStock(' + i + ')">x</span>';
+            html += '</span>';
+        }
+        doc("scanListDisplay").innerHTML = html || '<span style="font-size:11px;color:#888;">暂无自选股</span>';
+    } catch(e) {}
+}
+
+var _searchTimer = null;
+var _searchData = {};
+
+function debounceSearch() {
+    if (_searchTimer) clearTimeout(_searchTimer);
+    var val = doc("stockSearch").value.trim();
+    if (val.length < 2) {
+        doc("searchResults").style.display = "none";
+        return;
+    }
+    _searchTimer = setTimeout(function() { doSearch(val); }, 400);
+}
+
+async function doSearch(q) {
+    var res = doc("searchResults");
+    try {
+        var resp = await fetch("/api/rts/search?q=" + encodeURIComponent(q));
+        var data = await resp.json();
+        if (!data.results || data.results.length === 0) {
+            res.style.display = "none"; return;
+        }
+        var html = "";
+        for (var i = 0; i < Math.min(data.results.length, 10); i++) {
+            var r = data.results[i];
+            html += '<div style="padding:4px 8px;cursor:pointer;border-bottom:1px solid #eee;" onclick="addStockDirect(\'' + r.code + '\')" onmouseover="this.style.background=\'#e8f5e9\'" onmouseout="this.style.background=\'white\'">';
+            html += '<span style="font-weight:600;">' + r.code + '</span> ';
+            html += '<span style="color:#888;">' + r.name + '</span>';
+            html += "</div>";
+        }
+        res.innerHTML = html;
+        res.style.display = "block";
+    } catch(e) {
+        res.style.display = "none";
+    }
+}
+
+function addStockDirect(code) {
+    doc("stockSearch").value = code;
+    doc("searchResults").style.display = "none";
+    addStock();
+}
+
+function addStock() {
+    var val = doc("stockSearch").value.trim();
+    if (!val) return;
+    fetch("/api/rts/scan-list", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action:"add", symbol: val}) })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.ok) { doc("stockSearch").value = ""; doc("searchResults").style.display = "none"; loadScanList(); }
+        })
+        .catch(function(e) {});
+}
+
+async function removeStock(idx) {
+    var s = _scanList[idx];
+    if (!s) return;
+    try {
+        var resp = await fetch("/api/rts/scan-list", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action:"remove", symbol: s.symbol}) });
+        var data = await resp.json();
+        if (data.ok) loadScanList();
+    } catch(e) {}
+}
+
+// === RTS Toggle Controls ===
+async function toggleRTS() {
+    var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+    var running = td.rts_running;
+    try {
+        var action = running ? "stop" : "start";
+        await fetch("/api/rts/toggle-server", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action: action}) });
+        setTimeout(loadRTSStatus, 1000);
+    } catch(e) {}
+}
+async function togglePipeline() {
+    var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+    var enabled = td.rts_enabled;
+    try {
+        await fetch("/api/rts/toggle", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({enabled: !enabled}) });
+        setTimeout(loadRTSStatus, 500);
+    } catch(e) {}
+}
+
+// === RTS Quant Tab ===
+var _rtsTimer = null;
+    html += '</div>';
+    html += '<div style="margin-top:8px;padding:8px;background:' + (data.all_ok ? '#e8f5e9' : '#ffebee') + ';border-radius:4px;font-weight:600;">' + (data.all_ok ? 'ALL GATES PASSING' : (data.failing_gates||[]).join(', ')) + '</div>';
+    doc('enforceContent').innerHTML = html;
+    
+    // Auto-recover button
+    try {
+        const cr = await fetchWithTimeout('/api/rts/credit', 3000) || {};
+        html2 = '<div style="margin-top:12px;"><div style="display:flex;align-items:center;gap:12px;padding:10px;background:#f8f9fa;border-radius:8px;">';
+        html2 += '<div style="font-size:36px;font-weight:bold;color:' + (cr.level === 'blocked' ? '#e53935' : '#4caf50') + ';">' + (cr.score||'--') + '</div>';
+        html2 += '<div><div style="font-weight:600;">AI Credit Score</div><div style="font-size:11px;color:#888;">' + (cr.level||'') + ' | Penalties: ' + (cr.recent_penalties||0) + '</div></div>';
+        html2 += '<button class="action-btn" style="margin-left:auto;background:#e53935;font-size:11px;padding:4px 10px;" onclick="autoRecover()">Auto-Recover</button>';
+        html2 += '</div></div>';
+        doc('enforceContent').innerHTML += html2;
+    } catch(e) {}
+}
+}
+
+async function loadRTSStatus() {
+    // Update toggle buttons
+    try {
+        var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+        doc("rtsServerStatus").textContent = td.rts_running ? ("PID " + (td.rts_pid||"?")) : "stopped";
+        doc("rtsServerStatus").style.color = td.rts_running ? "#22c55e" : "#888";
+        doc("rtsServerBtn").textContent = td.rts_running ? "stop" : "start";
+        doc("rtsPipelineStatus").textContent = td.rts_enabled ? "running" : "stopped";
+        doc("rtsPipelineStatus").style.color = td.rts_enabled ? "#22c55e" : "#888";
+        doc("rtsPipelineBtn").textContent = td.rts_enabled ? "stop" : "start";
+    } catch(e) {}
+    try {
+        var data = await fetchWithTimeout("/api/rts/status", 5000) || {};
+        doc("rtsCycles").textContent = data.cycle || "--";
+        var bridge = data.bridge || {};
+        doc("rtsSignals").textContent = bridge.received || "--";
+        var arb = data.arbitration || {};
+        doc("rtsHighCount").textContent = arb.high || "--";
+        var quality = data.quality || {};
+        var src = quality.source_health || {};
+        var healthy = 0, total = 0;
+        for (var k in src) { if (src.hasOwnProperty(k)) { total++; if (src[k].status === "healthy") healthy++; } }
+        doc("rtsSourceHealth").textContent = total > 0 ? healthy + "/" + total : "--";
+        var pipeHtml = "<div style='display:flex;gap:24px;flex-wrap:wrap;'>";
+        var pipe = quality.pipeline_latency || {};
+        for (var stage in pipe) {
+            if (!pipe.hasOwnProperty(stage)) continue;
+            var vals = pipe[stage];
+            pipeHtml += "<div style='min-width:120px;'>";
+            pipeHtml += "<span style='font-weight:600;'>" + stage + "</span><br>";
+            pipeHtml += "<span style='color:#888;'>avg: " + (vals.avg_ms||"--") + "ms</span><br>";
+            pipeHtml += "<span style='color:#888;'>p95: " + (vals.p95_ms||"--") + "ms</span>";
+            pipeHtml += "</div>";
+        }
+        pipeHtml += "</div>";
+        doc("rtsPipelineStatus").innerHTML = pipeHtml || "<div class='empty-msg'>无数据</div>";
+    } catch(e) {
+        doc("rtsPipelineStatus").innerHTML = "<div class='empty-msg'>Offline: " + e.message + "</div>";
+    }
+    try {
+        var log = await fetchWithTimeout("/api/rts/signal-log?limit=10", 5000) || [];
+        var logHtml = "";
+        if (Array.isArray(log) && log.length > 0) {
+            for (var i = 0; i < log.length; i++) {
+                var r = log[i];
+                var d = r.data || {};
+                logHtml += "<div style='padding:4px 0;border-bottom:1px solid #eee;font-size:11px;'>";
+                logHtml += "<span style='color:#888;'>#" + (r.seq||"") + "</span> ";
+                logHtml += "<span>" + (r.op||"") + "</span> ";
+                if (d.symbol) logHtml += "<span style='font-weight:600;margin:0 4px;'>" + d.symbol + "</span>";
+                if (d.direction) {
+                    var dirColor = d.direction === "BUY" ? "#e94560" : "#22c55e";
+                    var dirIcon = d.direction === "BUY" ? "BUY" : "SELL";
+                    logHtml += "<span style='color:" + dirColor + ";font-weight:bold;font-size:10px;padding:1px 4px;border:1px solid " + dirColor + ";border-radius:3px;'>" + dirIcon + "</span> ";
+                }
+                if (d.score || d.final_score) logHtml += "<span style='color:#e94560;font-size:12px;'>" + (d.score||d.final_score||"").toString().substring(0,6) + "</span>";
+                logHtml += "</div>";
+            }
+        } else {
+            logHtml = "<div class='empty-msg'>暂无信号</div>";
+        }
+        doc("rtsSignalLog").innerHTML = logHtml;
+    } catch(e) {
+        doc("rtsSignalLog").innerHTML = "<div class='empty-msg'>Offline</div>";
+    }
+}
+function _onQuantTabVisible() {
+    loadRTSStatus();
+    loadScanList();
+    _rtsTimer = setInterval(loadRTSStatus, 10000);
+}
+function _onQuantTabHidden() {
+    if (_rtsTimer) { clearInterval(_rtsTimer); _rtsTimer = null; }
+}
+
+</script>
+
+</body>
+</html>

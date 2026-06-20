@@ -1,0 +1,38 @@
+{
+  "enable_auto_archive": true,
+  "enable_broadcast_trigger": true,
+  "enable_metadata_check": true,
+  "categories": {
+    "designs": true,
+    "plans": true,
+    "reports": true,
+    "summaries": true,
+    "experiences": true,
+    "guides": true,
+    "analyses": true,
+    "instances": true,
+    "decisions": true,
+    "rules": true,
+    "documents": true,
+    "archives": true
+  },
+  "keywords": {
+    "designs": "设计,架构,方案",
+    "plans": "规划,计划",
+    "reports": "报告,测试",
+    "summaries": "总结,回顾",
+    "experiences": "经验,教训",
+    "guides": "指引,教程",
+    "analyses": "分析,对比",
+    "instances": "实例,测试",
+    "decisions": "决策,选择",
+    "rules": "铁律,原则",
+    "documents": "说明,文档",
+    "archives": "归档"
+  },
+  "archive_path": "_memory_/knowledge_base",
+  "filename_format": "{title}_{YYYYMMDD}_{HHMM}.md",
+  "min_doc_length": 100,
+  "keep_original": true,
+  "auto_index": true
+}

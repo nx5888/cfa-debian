@@ -1,0 +1,160 @@
+{
+  "version": "1.0",
+  "description": "FCG规则引擎配置 - 重要性评分与矛盾处理策略",
+  
+  "importance_scoring": {
+    "description": "记忆重要性评分规则",
+    "max_score": 100,
+    "factors": {
+      "frequency": {
+        "weight": 25,
+        "description": "访问频率权重",
+        "thresholds": [
+          {"min_access": 50, "score": 25},
+          {"min_access": 20, "score": 20},
+          {"min_access": 10, "score": 15},
+          {"min_access": 5, "score": 10},
+          {"min_access": 1, "score": 5}
+        ]
+      },
+      "recency": {
+        "weight": 25,
+        "description": "最近访问权重",
+        "thresholds": [
+          {"days_ago": 1, "score": 25},
+          {"days_ago": 7, "score": 20},
+          {"days_ago": 30, "score": 15},
+          {"days_ago": 90, "score": 10},
+          {"days_ago": 365, "score": 5}
+        ]
+      },
+      "connections": {
+        "weight": 20,
+        "description": "关联数量权重",
+        "thresholds": [
+          {"min_links": 20, "score": 20},
+          {"min_links": 10, "score": 15},
+          {"min_links": 5, "score": 10},
+          {"min_links": 2, "score": 5}
+        ]
+      },
+      "user_rating": {
+        "weight": 20,
+        "description": "用户评级权重",
+        "thresholds": [
+          {"rating": 5, "score": 20},
+          {"rating": 4, "score": 15},
+          {"rating": 3, "score": 10},
+          {"rating": 2, "score": 5}
+        ]
+      },
+      "criticality": {
+        "weight": 10,
+        "description": "关键性权重（架构/安全/核心）",
+        "keywords": ["架构", "安全", "核心", "铁律", "必须", "禁止"],
+        "score_if_match": 10
+      }
+    },
+    "forgetting_threshold": 30,
+    "consolidating_threshold": 60,
+    "growth_threshold": 80
+  },
+  
+  "conflict_handling": {
+    "description": "矛盾处理策略",
+    "strategies": {
+      "temporal": {
+        "name": "时间优先",
+        "description": "保留最新版本",
+        "enabled": true,
+        "priority": 1
+      },
+      "authority": {
+        "name": "权威优先",
+        "description": "保留高可信度版本",
+        "enabled": true,
+        "priority": 2,
+        "trust_levels": {
+          "user_confirmed": 100,
+          "auto_verified": 80,
+          "ai_generated": 60,
+          "unverified": 40
+        }
+      },
+      "specificity": {
+        "name": "具体优先",
+        "description": "保留更具体的版本",
+        "enabled": true,
+        "priority": 3,
+        "word_count_threshold": 50
+      },
+      "merge": {
+        "name": "合并策略",
+        "description": "合并互补信息",
+        "enabled": true,
+        "priority": 4,
+        "merge_rules": {
+          "complementary": true,
+          "contradictory": false,
+          "partial_overlap": true
+        }
+      }
+    },
+    "auto_resolve_threshold": 80,
+    "manual_review_threshold": 60
+  },
+  
+  "lifecycle_rules": {
+    "description": "记忆生命周期管理",
+    "stages": {
+      "active": {
+        "min_score": 60,
+        "max_age_days": 365,
+        "vectorize": true,
+        "index": true
+      },
+      "consolidating": {
+        "min_score": 30,
+        "max_age_days": 730,
+        "vectorize": true,
+        "index": false
+      },
+      "archived": {
+        "min_score": 0,
+        "max_age_days": null,
+        "vectorize": false,
+        "index": false,
+        "compress": true
+      }
+    },
+    "review_interval_days": 30,
+    "cleanup_interval_days": 90
+  },
+  
+  "growth_detection": {
+    "description": "成长性检测规则",
+    "patterns": [
+      {
+        "name": "频率增长",
+        "type": "frequency_increase",
+        "threshold": 2.0,
+        "period_days": 30,
+        "action": "promote_score"
+      },
+      {
+        "name": "关联增长",
+        "type": "connection_increase",
+        "threshold": 5,
+        "period_days": 30,
+        "action": "promote_score"
+      },
+      {
+        "name": "关键词密度",
+        "type": "keyword_density",
+        "high_weight_keywords": ["架构", "重构", "决策", "根因", "修复"],
+        "min_density": 0.05,
+        "action": "promote_to_high_weight"
+      }
+    ]
+  }
+}

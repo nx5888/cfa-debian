@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA GUI - 意识流操作系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        /* 登录页面 */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .login-overlay.hidden { display: none; }
+        
+        .login-box {
+            background: white;
+            border-radius: 20px;
+            padding: 50px 40px;
+            width: 90%;
+            max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .login-box h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 35px;
+            font-size: 28px;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .login-btn:hover { transform: translateY(-2px); }
+        
+        /* 主应用 */
+        .app-container { display: none; }
+        .app-container.show { 
+            display: block;
+            padding: 40px 20px;
+        }
+        
+        /* Dashboard容器 - 宽敞大气 */
+        .dashboard-wrapper {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        /* 顶部标题栏 */
+        .dashboard-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #667eea;
+            font-size: 18px;
+        }
+        .dashboard-header h1 {
+            font-size: 30px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .version-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-left: 12px;
+            font-weight: 500;
+        }
+        .header-actions { display: flex; gap: 12px; }
+        .header-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .header-btn:hover { background: rgba(255,255,255,0.3); }
+        
+        /* 内容区 - 宽敞内边距 */
+        .dashboard-content { 
+            padding: 40px;
+        }
+        
+        /* 健康度区域 */
+        .health-section { 
+            margin-bottom: 35px;
+        }
+        .health-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .health-indicator { font-size: 28px; }
+        .health-text {
+            font-size: 20px;
+            font-weight: 500;
+            color: #333;
+        }
+        .health-score {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 22px;
+        }
+        .hot-cache-btn {
+            margin-left: 12px;
+            padding: 4px 12px;
+            font-size: 12px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #2a2a2a;
+            color: #ccc;
+            cursor: pointer;
+            vertical-align: middle;
+        }
+        .hot-cache-btn:hover { background: #3a3a3a; }
+        .hot-cache-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .health-bar {
+            width: 100%;
+            height: 20px;
+            background: #e8e8e8;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .health-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        /* 健康失分明细 - 横向一排小标签 */
+        .health-breakdown {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 10px 0;
+        }
+        .hb-item {
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 500;
+        }
+        .hb-ok { background: #e8f5e9; color: #2e7d32; }
+        .hb-warn { background: #fff3e0; color: #e65100; }
+        .hb-fail { background: #fbe9e7; color: #c62828; }
+        
+        /* 内存合并一排 */
+        .memory-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        /* 内存水位指示器 */
+        .memory-section {
+            margin-bottom: 25px;
+        }
+        .memory-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .memory-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+        }
+        .memory-value {
+            font-size: 16px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+        .memory-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: #e8e8e8;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+        .memory-bar-fill {
+            height: 100%;
+            border-radius: 7px;
+            transition: width 0.5s ease, background 0.5s ease;
+        }
+        
+        /* 统计卡片网格 - 3列宽敞布局 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0;
+            margin-bottom: 35px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .stat-card {
+            padding: 30px 25px;
+            text-align: center;
+            border-right: 2px solid #e0e0e0;
+            background: #fafbfc;
+        }
+        .stat-card:last-child { border-right: none; }
+        .stat-title {
+            font-size: 15px;
+            color: #666;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .stat-status {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        /* 功能快捷方式 */
+        .quick-access {
+            margin-bottom: 35px;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            padding: 25px;
+            background: #fafbfc;
+        }
+        .quick-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .quick-access-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            padding-left: 5px;
+        }
+        .edit-btn {
+            padding: 6px 14px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .edit-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        .quick-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 25px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .quick-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        .quick-card .delete-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ff4444;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            display: none;
+        }
+        .quick-card .delete-btn:hover {
+            background: #cc0000;
+        }
+        .edit-mode .quick-card .delete-btn {
+            display: block;
+        }
+        .quick-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+        .quick-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            letter-spacing: 1px;
+        }
+        
+        /* 编辑面板 */
+        .edit-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+        }
+        .edit-panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .edit-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .edit-form input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .edit-form input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn-add {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-add:hover {
+            background: #5568d3;
+        }
+        
+        /* 底部状态区 - 横向一排 */
+        .status-section {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 15px 20px;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            background: #fafbfc;
+        }
+        .status-item {
+            flex: 1;
+            text-align: center;
+        }
+        .status-divider {
+            width: 1px;
+            height: 20px;
+            background: #e0e0e0;
+        }
+        .status-text {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录覆盖层 -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-box">
+            <h1>CFA GUI</h1>
+            <div id="loginError" style="display:none; background:#fee; color:#c33; padding:12px; border-radius:8px; margin-bottom:20px; text-align:center;">用户名或密码错误</div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="username" required placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="password" required placeholder="请输入密码">
+                </div>
+                <button type="submit" class="login-btn">登录</button>
+            </form>
+            <p style="margin-top: 20px; font-size: 12px; color: #888; text-align: center;">
+                默认账号: admin / cfa2026
+            </p>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div class="app-container" id="appContainer">
+        <div class="dashboard-wrapper">
+            <!-- 顶部标题栏 -->
+            <div class="dashboard-header">
+                <div class="header-left">
+                    <div class="logo">CFA</div>
+                    <h1>CFA意识流操作系统 <span class="version-badge">v2.1</span></h1>
+                </div>
+                <div class="header-actions">
+                    <button class="header-btn" onclick="window.location.href='memory.html'">记忆</button>
+                    <button class="header-btn" onclick="window.location.href='knowledge-base-viewer.html'">知识库</button>
+                    <button class="header-btn" onclick="window.location.href='agent.html'">Agent</button>
+                    <button class="header-btn" onclick="window.location.href='config.html'">配置</button>
+                    <button class="header-btn" onclick="window.location.href='/help/'">?</button>
+                </div>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="dashboard-content">
+                <!-- 健康度 -->
+                <div class="health-section">
+                    <div class="health-status">
+                        <span class="health-indicator" id="healthIndicator">&#x1F7E2;</span>
+                        <span class="health-text">系统健康: <span class="health-score" id="healthScore">0%</span></span>
+                        <button class="hot-cache-btn" onclick="refreshHotCache()" title="刷新热缓存">&#x1F504; HOT_CACHE</button>
+                    </div>
+                    <div class="health-bar">
+                        <div class="health-bar-fill" id="healthBarFill" style="width: 0%"></div>
+                    </div>
+                    <div class="health-breakdown" id="healthBreakdown"></div>
+                </div>
+
+                <!-- 内存合并一排 -->
+                <div class="memory-row">
+                    <div class="memory-section">
+                        <div class="memory-header">
+                            <span class="memory-label">Agent 进程内存</span>
+                            <span class="memory-value" id="memoryWatermark">-- MB</span>
+                        </div>
+                        <div class="memory-bar-bg">
+                            <div class="memory-bar-fill" id="memoryBarFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="memory-section">
+                        <div class="memory-header">
+                            <span class="memory-label">GUI 虚拟内存</span>
+                            <span class="memory-value" id="guiMemoryWatermark">-- MB</span>
+                        </div>
+                        <div class="memory-bar-bg">
+                            <div class="memory-bar-fill" id="guiMemoryBarFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 统计卡片 -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-title">记忆文件</div>
+                        <div class="stat-value" id="memoryCount">-</div>
+                        <div class="stat-status" id="memoryStatus">加载中...</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">向量库</div>
+                        <div class="stat-value" id="vectorCount">-</div>
+                        <div class="stat-status" id="vectorStatus">加载中...</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">缓存命中率</div>
+                        <div class="stat-value" id="cacheRate">-</div>
+                        <div class="stat-status" id="cacheStatus">加载中...</div>
+                    </div>
+                </div>
+                
+                <!-- 功能快捷方式 -->
+                <div class="quick-access">
+                    <div class="quick-header">
+                        <div class="quick-access-title">快捷功能</div>
+                        <button class="edit-btn" onclick="toggleEditMode()" id="editBtn">✏️ 管理</button>
+                    </div>
+                    <div class="quick-grid" id="quickGrid">
+                        <!-- 动态生成 -->
+                    </div>
+                    
+                    <!-- 编辑模式面板 -->
+                    <div class="edit-panel" id="editPanel" style="display: none;">
+                        <div class="edit-panel-title">添加新快捷方式</div>
+                        <div class="edit-form">
+                            <select id="selectFunction" style="flex: 1; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px;">
+                                <option value="">-- 选择功能 --</option>
+                                <!-- 动态生成 -->
+                            </select>
+                            <button class="btn-add" onclick="addQuickCard()">➕ 添加</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部状态 -->
+                <div class="status-section">
+                    <div class="status-item">
+                        <span class="status-text" id="licenseStatus">授权状态: 加载中...</span>
+                    </div>
+                    <div class="status-divider"></div>
+                    <div class="status-item">
+                        <span class="status-text" id="fcgStatus">最近FCG: 加载中...</span>
+                    </div>
+                    <div class="status-divider"></div>
+                    <div class="status-item">
+                        <span class="status-text" id="memoryUsage">内存使用: 加载中...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const AUTH = { username: 'admin', password: 'cfa2026' };
+        let isLoggedIn = false;
+
+        function checkAuth() {
+            if (localStorage.getItem('cfa_token') === 'ok') {
+                isLoggedIn = true;
+                document.getElementById('loginOverlay').classList.add('hidden');
+                document.getElementById('appContainer').classList.add('show');
+                loadDashboard();
+                _dashboardTimer = setInterval(loadDashboard, 10000);
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            
+            if (u === AUTH.username && p === AUTH.password) {
+                localStorage.setItem('cfa_token', 'ok');
+                checkAuth();
+            } else {
+                const err = document.getElementById('loginError');
+                err.style.display = 'block';
+                setTimeout(() => err.style.display = 'none', 3000);
+            }
+        });
+
+        // 页面可见性控制：不可见时暂停轮询，节省服务器资源
+        let _dashboardTimer = null;
+        let _pageVisible = true;
+
+        document.addEventListener('visibilitychange', () => {
+            _pageVisible = !document.hidden;
+            if (_pageVisible) {
+                // 页面重新可见，立即刷新并恢复轮询
+                loadDashboard();
+                if (!_dashboardTimer) {
+                    _dashboardTimer = setInterval(loadDashboard, 10000);
+                }
+            } else {
+                // 页面不可见，清除轮询节省资源
+                if (_dashboardTimer) {
+                    clearInterval(_dashboardTimer);
+                    _dashboardTimer = null;
+                }
+            }
+        });
+
+        async function loadDashboard() {
+            if (!_pageVisible) return;  // 页面不可见时跳过
+            
+            // 7个API并行请求（Promise.all），避免串行阻塞
+            const [healthR, memR, vecR, cacheR, licR, fcgR, sysR] = await Promise.allSettled([
+                fetch('/api/health').then(r => r.json()),
+                fetch('/api/status/memory', { signal: AbortSignal.timeout(3000) }).then(r => r.json()),
+                fetch('/api/status/vector').then(r => r.json()),
+                fetch('/api/status/cache').then(r => r.json()),
+                fetch('/api/status/license').then(r => r.json()),
+                fetch('/api/status/fcg').then(r => r.json()),
+                fetch('/api/status/system', { signal: AbortSignal.timeout(3000) }).then(r => r.json())
+            ]);
+            
+            // 健康度
+            if (healthR.status === 'fulfilled') {
+                const score = healthR.value.health_score || 0;
+                document.getElementById('healthScore').textContent = score + '%';
+                document.getElementById('healthBarFill').style.width = score + '%';
+                document.getElementById('healthIndicator').innerHTML = score >= 50 ? '&#x1F7E2;' : '&#x1F534;';
+                // 健康失分明细
+                const bd = healthR.value.breakdown;
+                if (bd) {
+                    const labels = {
+                        memory: '记忆系统',
+                        agent_memory: 'Agent内存',
+                        vector_db: '向量命中',
+                        cache: '缓存命中',
+                        agent_online: 'Agent在线',
+                        runtime: '运行态',
+                        fcg: 'FCG活跃'
+                    };
+                    let hbHtml = '';
+                    for (const [key, item] of Object.entries(bd)) {
+                        const cls = item.score >= item.total ? 'hb-ok' : (item.score > 0 ? 'hb-warn' : 'hb-fail');
+                        const icon = item.score >= item.total ? '✅' : (item.score > 0 ? '⚠️' : '❌');
+                        hbHtml += `<span class="hb-item ${cls}">${icon} ${labels[key]||key} ${item.score}/${item.total}</span>`;
+                    }
+                    document.getElementById('healthBreakdown').innerHTML = hbHtml;
+                }
+                // 向量库缓存命中率
+                const vhr = healthR.value.vector_hit_rate;
+                if (vhr !== undefined) {
+                    document.getElementById('vectorCount').textContent = vhr + '%';
+                    document.getElementById('vectorStatus').innerHTML = vhr > 50 ? '&#x1F7E2; 优秀' : vhr > 10 ? '&#x1F7E1; 一般' : '&#x1F534; 低';
+                    document.getElementById('vectorStatus').style.color = '#28a745';
+                }
+                // 内存水位指示器
+                const ag = healthR.value.agent_metrics;
+                if (ag && ag.working_set_mb != null) {
+                    const mb = ag.working_set_mb;
+                    const el = document.getElementById('memoryWatermark');
+                    const bar = document.getElementById('memoryBarFill');
+                    el.textContent = mb + ' MB';
+                    // 阈值: 绿色<2048, 黄色 2048-3072, 红色>3072
+                    const pct = Math.min(mb / 4096 * 100, 100);
+                    bar.style.width = pct + '%';
+                    if (mb < 2048) {
+                        bar.style.background = '#28a745';
+                    } else if (mb < 3072) {
+                        bar.style.background = '#ffc107';
+                    } else {
+                        bar.style.background = '#dc3545';
+                    }
+                }
+                // GUI 虚拟内存
+                const gui = healthR.value.gui_metrics;
+                if (gui && gui.virtual_mb != null) {
+                    const mb = gui.virtual_mb;
+                    const el = document.getElementById('guiMemoryWatermark');
+                    const bar = document.getElementById('guiMemoryBarFill');
+                    el.textContent = mb + ' MB';
+                    const pct = Math.min(mb / 16384 * 100, 100);
+                    bar.style.width = pct + '%';
+                    if (mb < 4096) {
+                        bar.style.background = '#28a745';
+                    } else if (mb < 8192) {
+                        bar.style.background = '#ffc107';
+                    } else {
+                        bar.style.background = '#dc3545';
+                    }
+                }
+            }
+            
+            // 记忆系统
+            if (memR.status === 'fulfilled') {
+                const mem = memR.value;
+                const count = mem.total_files || 0;
+                document.getElementById('memoryCount').textContent = count + '个';
+                document.getElementById('memoryStatus').innerHTML = count > 0 ? '&#x1F7E2; 正常' : '&#x274C; 未找到';
+                document.getElementById('memoryStatus').style.color = count > 0 ? '#28a745' : '#dc3545';
+            }
+            
+            // 向量库
+            if (vecR.status === 'fulfilled') {
+                const vec = vecR.value;
+                const entries = vec.entries !== '待统计' ? vec.entries : '0';
+                document.getElementById('vectorCount').textContent = vec.exists ? entries + '条' : '0条';
+                document.getElementById('vectorStatus').innerHTML = vec.exists ? '&#x1F7E2; 正常' : '&#x274C; 未初始化';
+                document.getElementById('vectorStatus').style.color = vec.exists ? '#28a745' : '#dc3545';
+            }
+            
+            // 缓存
+            if (cacheR.status === 'fulfilled') {
+                const cache = cacheR.value;
+                const exists = cache.cache_dir && cache.cache_dir.exists;
+                const hitRate = (cache.hit_rate != null ? cache.hit_rate : cache.cache_file_count) || 0;
+                document.getElementById('cacheRate').textContent = exists ? hitRate + '%' : '-';
+                document.getElementById('cacheStatus').innerHTML = exists ? (hitRate > 50 ? '&#x1F7E2; 优秀' : hitRate > 10 ? '&#x1F7E1; 一般' : '&#x1F534; 低') : '&#x274C; 未启用';
+                document.getElementById('cacheStatus').style.color = exists ? '#28a745' : '#dc3545';
+            }
+            
+            // 授权
+            if (licR.status === 'fulfilled') {
+                const lic = licR.value;
+                document.getElementById('licenseStatus').textContent = '授权状态: ' + lic.status + ' (有效至' + lic.valid_until + ')';
+            }
+            
+            // FCG
+            if (fcgR.status === 'fulfilled' && fcgR.value) {
+                const fcg = fcgR.value;
+                document.getElementById('fcgStatus').textContent = '最近FCG: ' + (fcg.last_run || '未运行');
+            } else {
+                document.getElementById('fcgStatus').textContent = '最近FCG: 未运行';
+            }
+            
+            // 系统资源
+            if (sysR.status === 'fulfilled') {
+                const sys = sysR.value;
+                if (sys.process && sys.system) {
+                    const memMb = sys.process.memory_mb;
+                    const totalMb = sys.system.total_mb;
+                    const memPercent = sys.process.memory_percent || (memMb / totalMb * 100).toFixed(1);
+                    document.getElementById('memoryUsage').textContent = `内存使用: ${memMb}MB / ${totalMb}MB (${memPercent}%)`;
+                } else if (sys.warning) {
+                    document.getElementById('memoryUsage').textContent = `内存使用: ~150MB (估算)`;
+                }
+            }
+        }
+
+        checkAuth();
+        
+        // 快捷方式管理
+        let quickCards = [];
+        let isEditMode = false;
+        
+        // 默认快捷方式（精简核心功能）
+        const defaultQuickCards = [
+            { id: 1, icon: '🧠', label: '记忆系统', action: "window.location.href='memory.html'" },
+            { id: 2, icon: '⚙️', label: '基础配置', action: "window.location.href='config.html#tab-basic'" },
+            { id: 3, icon: '🏗️', label: '认知架构', action: "window.location.href='config.html#tab-architecture'" },
+            { id: 4, icon: '⚡', label: '并发控制', action: "window.location.href='config.html#tab-concurrency'" },
+            { id: 5, icon: '🤖', label: 'CFA Agent', action: "window.location.href='agent.html'" }
+        ];
+        
+        // 所有可选功能列表（从 API 动态获取）
+        let allFunctions = [];
+        
+        // 加载快捷方式配置
+        function loadQuickCards() {
+            const saved = localStorage.getItem('quickCards');
+            console.log('📦 localStorage数据:', saved);
+            
+            if (saved) {
+                try {
+                    quickCards = JSON.parse(saved);
+                    console.log('✅ 加载已保存的配置:', quickCards.length, '个快捷方式');
+                } catch (e) {
+                    console.error('❌ 解析失败，使用默认配置');
+                    quickCards = [...defaultQuickCards];
+                }
+            } else {
+                console.log('🆕 使用默认配置');
+                quickCards = [...defaultQuickCards];
+            }
+            
+            renderQuickCards();
+            console.log('🎨 渲染完成');
+        }
+        
+        // 从 API 动态加载所有可选功能（自动同步，无需手动维护）
+        async function loadAllFunctions() {
+            try {
+                const res = await fetch('/api/config/tabs');
+                if (!res.ok) throw new Error('API返回错误: ' + res.status);
+                const data = await res.json();
+                
+                // 自动组合：记忆系统 + 所有配置中心TAB
+                allFunctions = [
+                    { id: 'memory', icon: '🧠', label: '记忆系统', action: "window.location.href='memory.html'" },
+                    ...data.tabs
+                ];
+                
+                console.log('✅ 动态加载功能列表:', allFunctions.length, '个功能（来自API）');
+                console.log('📋 功能清单:', allFunctions.map(f => f.label).join('、'));
+            } catch (e) {
+                console.error('❌ 加载功能列表失败:', e.message);
+                console.warn('⚠️ 请确保GUI服务已启动（_gui_server.py）');
+                
+                // 仅显示错误提示，不渲染任何功能
+                allFunctions = [];
+                
+                // 在页面上显示错误提示
+                const select = document.getElementById('selectFunction');
+                if (select) {
+                    select.innerHTML = '<option value="">⚠️ API连接失败，请重启GUI服务</option>';
+                }
+            }
+        }
+        
+        // 保存快捷方式配置
+        function saveQuickCards() {
+            localStorage.setItem('quickCards', JSON.stringify(quickCards));
+        }
+        
+        // 渲染快捷方式
+        function renderQuickCards() {
+            const grid = document.getElementById('quickGrid');
+            grid.innerHTML = quickCards.map(card => `
+                <div class="quick-card" onclick="${isEditMode ? '' : card.action}">
+                    <button class="delete-btn" onclick="event.stopPropagation(); deleteQuickCard(${card.id})">×</button>
+                    <div class="quick-icon">${card.icon}</div>
+                    <div class="quick-label">${card.label}</div>
+                </div>
+            `).join('');
+            
+            // 更新编辑模式
+            if (isEditMode) {
+                grid.classList.add('edit-mode');
+            } else {
+                grid.classList.remove('edit-mode');
+            }
+            
+            // 只在编辑模式下更新下拉列表
+            if (isEditMode) {
+                updateFunctionSelect();
+            }
+        }
+        
+        // 更新功能下拉列表
+        function updateFunctionSelect() {
+            const select = document.getElementById('selectFunction');
+            if (!select) return;
+            
+            // 获取已添加的功能ID
+            const addedIds = new Set(quickCards.map(card => {
+                // 从action中提取功能ID
+                const func = allFunctions.find(f => f.action === card.action);
+                return func ? func.id : null;
+            }).filter(id => id));
+            
+            // 重新生成选项
+            const options = allFunctions
+                .filter(func => !addedIds.has(func.id))
+                .map(func => `<option value="${func.id}|${func.icon}|${func.label}|${func.action}">${func.icon} ${func.label}</option>`)
+                .join('');
+            
+            select.innerHTML = '<option value="">-- 选择功能 --</option>' + options;
+        }
+        
+        // 切换编辑模式
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const panel = document.getElementById('editPanel');
+            const btn = document.getElementById('editBtn');
+            
+            if (isEditMode) {
+                panel.style.display = 'block';
+                btn.textContent = '✅ 完成';
+                btn.style.background = '#667eea';
+                btn.style.color = 'white';
+            } else {
+                panel.style.display = 'none';
+                btn.textContent = '✏️ 管理';
+                btn.style.background = 'white';
+                btn.style.color = '';
+            }
+            
+            renderQuickCards();
+        }
+        
+        // 添加快捷方式
+        function addQuickCard() {
+            const selectValue = document.getElementById('selectFunction').value;
+            
+            if (!selectValue) {
+                alert('请选择一个功能');
+                return;
+            }
+            
+            // 解析选项值: id|icon|label|action
+            const parts = selectValue.split('|');
+            if (parts.length !== 4) {
+                alert('选项格式错误');
+                return;
+            }
+            
+            const newCard = {
+                id: Date.now(),
+                icon: parts[1],
+                label: parts[2],
+                action: parts[3]
+            };
+            
+            quickCards.push(newCard);
+            saveQuickCards();
+            renderQuickCards();
+            
+            // 重置选择
+            document.getElementById('selectFunction').value = '';
+            
+            alert('✅ 已添加: ' + newCard.label);
+        }
+        
+        // 删除快捷方式
+        function deleteQuickCard(id) {
+            if (confirm('确定要删除这个快捷方式吗？')) {
+                quickCards = quickCards.filter(card => card.id !== id);
+                saveQuickCards();
+                renderQuickCards();
+            }
+        }
+        
+        // 页面加载时初始化
+        async function init() {
+            await loadAllFunctions();  // 先加载功能列表
+            loadQuickCards();          // 再加载快捷方式
+        }
+        
+        init();
+        
+        // 调试：清空localStorage（可选）
+        // localStorage.removeItem('quickCards');
+    </script>
+
+    <script>
+        // 刷新 HOT_CACHE 缓存
+        function refreshHotCache() {
+            const btn = document.querySelector('.hot-cache-btn');
+            btn.disabled = true;
+            btn.textContent = '\u23F3 HOT_CACHE';
+            fetch('/api/watchdog/hot-cache-refresh', { method: 'POST' })
+                .then(r => r.json())
+                .then(d => {
+                    btn.textContent = '\u2705 ' + (d.entries_count || 'OK');
+                    setTimeout(() => { btn.textContent = '\uD83D\uDD04 HOT_CACHE'; btn.disabled = false; }, 2000);
+                })
+                .catch(() => {
+                    btn.textContent = '\u274C FAIL';
+                    setTimeout(() => { btn.textContent = '\uD83D\uDD04 HOT_CACHE'; btn.disabled = false; }, 3000);
+                });
+        }
+    </script>
+    
+    <!-- MG模式全局审批通知组件 v3 - 2026-06-01 左上部+拖动修复 -->
+    <script src="approval-notify.js?v=7"></script>
+</body>
+</html>

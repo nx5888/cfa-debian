@@ -1,0 +1,951 @@
+<script>
+// ═══ 量化交易系统 ═══
+var _scanList = [];
+var _searchCache = {};
+var _searchTimer = null;
+var _searchData = {};
+var _rtsTimer = null;
+var _lastRTSData = null;
+var _signalLogPage = 1;
+var _signalLogCache = [];
+var _arbRendered = false; // 最近裁决记录只渲染一次/固化
+var _tradeTimer = null;
+var _stockNames = {};
+var _vecScanTimer = null;
+var _rtsErrorCount = 0;
+var _debounceTimer = null;
+
+// 防抖工具函数
+function _debounce(fn, ms) { if (_debounceTimer) clearTimeout(_debounceTimer); _debounceTimer = setTimeout(fn, ms || 200); }
+
+// API 失败连续计数反馈
+function showRtsErrorOverlay() {
+    var ec = window._rtsErrorCount || 0;
+    var el = document.getElementById('rtsErrorOverlay');
+    if (!el) return;
+    if (ec >= 3) {
+        el.style.display = 'block';
+        el.textContent = '⚠️ 数据连接异常 (' + ec + '次连续失败)';
+    } else {
+        el.style.display = 'none';
+    }
+}
+
+
+async function loadScanList() {
+    try {
+        var data = await fetchWithTimeout("/api/rts/scan-list", 8000) || {};
+        _scanList = data.list || [];
+        doc("scanCount").textContent = _scanList.length + " stocks";
+        var html = "";
+        for (var i = 0; i < _scanList.length; i++) {
+            var s = _scanList[i];
+            html += '<span style="display:inline-flex;align-items:center;background:#e8f5e9;border:1px solid #c8e6c9;border-radius:6px;padding:2px 8px;font-size:11px;gap:4px;">';
+            html += '<span style="font-weight:600;">' + (s.symbol||"") + '</span>';
+            html += '<span style="color:#888;">' + (s.name||"") + '</span>';
+            if (s.price) {
+                var pc = s.change_pct ? (s.change_pct >= 0 ? "#e94560" : "#22c55e") : "#888";
+                var pct = s.change_pct ? (s.change_pct >= 0 ? "+" : "") + s.change_pct.toFixed(2) + "%" : "";
+                html += '<span style="color:' + pc + ';font-size:10px;margin-left:4px;">' + s.price.toFixed(2) + ' ' + pct + '</span>';
+            }
+            html += '<span style="cursor:pointer;color:#e53935;margin-left:2px;" onclick="removeStock(' + i + ')">x</span>';
+            html += '</span>';
+        }
+        doc("scanListDisplay").innerHTML = html || '<span style="font-size:11px;color:#888;">暂无自选股</span>';
+    } catch(e) { console.error("quant.html:", e); }
+}
+
+function debounceSearch() {
+    if (_searchTimer) clearTimeout(_searchTimer);
+    var val = doc("stockSearch").value.trim();
+    if (val.length < 2) {
+        doc("searchResults").style.display = "none";
+        return;
+    }
+    _searchTimer = setTimeout(function() { doSearch(val); }, 400);
+}
+
+async function doSearch(q) {
+    var res = doc("searchResults");
+    try {
+        var data = await fetchWithTimeout("/api/rts/search?q=" + encodeURIComponent(q));
+        if (!data.results || data.results.length === 0) {
+            res.style.display = "none"; return;
+        }
+        var html = "";
+        for (var i = 0; i < Math.min(data.results.length, 10); i++) {
+            var r = data.results[i];
+            html += '<div style="padding:4px 8px;cursor:pointer;border-bottom:1px solid #eee;" onclick="addStockDirect(\'' + r.code + '\')" onmouseover="this.style.background=\'#e8f5e9\'" onmouseout="this.style.background=\'white\'">';
+            html += '<span style="font-weight:600;">' + r.code + '</span> ';
+            html += '<span style="color:#888;">' + r.name + '</span>';
+            html += "</div>";
+        }
+        res.innerHTML = html;
+        res.style.display = "block";
+    } catch(e) {
+        res.style.display = "none";
+    }
+}
+
+function addStockDirect(code) {
+    doc("stockSearch").value = code;
+    doc("searchResults").style.display = "none";
+    addStock();
+}
+
+function addStock() {
+    var val = doc("stockSearch").value.trim();
+    if (!val) return;
+    fetchWithTimeout("/api/rts/scan-list", 8000, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action:"add", symbol: val}) })
+        
+        .then(function(data) {
+            if (data.ok) { doc("stockSearch").value = ""; doc("searchResults").style.display = "none"; loadScanList(); }
+        })
+        .catch(function(e) {});
+}
+
+async function removeStock(idx) {
+    var s = _scanList[idx];
+    if (!s) return;
+    try {
+        var data = await fetchWithTimeout("/api/rts/scan-list", 8000, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action:"remove", symbol: s.symbol}) });
+        if (data.ok) loadScanList();
+    } catch(e) { console.error("quant.html:", e); }
+}
+
+function _setProgress(barId, pct, stepId, msg) {
+    var bar = doc(barId);
+    if (bar) { bar.style.width = pct + "%"; bar.style.display = pct > 0 ? "block" : "none"; }
+    var parent = bar ? bar.parentElement : null;
+    if (parent) parent.style.display = pct > 0 ? "block" : "none";
+    if (stepId) { var el = doc(stepId); if (el) el.textContent = msg || ""; }
+}
+
+async function toggleRTS() {
+    var btn = doc("rtsServerBtn");
+    if (!btn || btn.disabled) return;
+    btn.textContent = "操作中...";
+    btn.disabled = true;
+    btn.style.opacity = "0.6";
+    _setProgress("rtsServerBar", 10, "rtsServerStep", "正在查询当前状态...");
+    try {
+        var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+        var running = td.rts_running;
+        var action = running ? "stop" : "start";
+        _setProgress("rtsServerBar", 40, "rtsServerStep", action === "start" ? "正在启动服务器..." : "正在停止服务器...");
+        await fetchWithTimeout("/api/rts/toggle-server", 8000, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({action: action}) });
+        _setProgress("rtsServerBar", 70, "rtsServerStep", "等待状态确认...");
+        var changed = false;
+        for (var i = 0; i < 6; i++) {
+            await new Promise(function(r){setTimeout(r, 2000);});
+            var check = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+            if (check.rts_running !== running) { changed = true; break; }
+        }
+        _setProgress("rtsServerBar", 90, "rtsServerStep", "正在更新界面...");
+        await loadRTSStatus();
+        loadArbitrationSources();
+        _setProgress("rtsServerBar", 100, "rtsServerStep", "完成");
+        setTimeout(function(){ _setProgress("rtsServerBar", 0, "rtsServerStep", ""); }, 2000);
+    } catch(e) {
+        doc("rtsServerStatus").textContent = "操作失败";
+        doc("rtsServerStatus").style.color = "#e53935";
+        _setProgress("rtsServerBar", 0, "rtsServerStep", "操作失败: " + (e.message || e));
+    }
+    btn.disabled = false;
+    btn.style.opacity = "1";
+}
+
+async function togglePipeline() {
+    var btn = doc("rtsPipelineBtn");
+    if (!btn || btn.disabled) return;
+    btn.textContent = "操作中...";
+    btn.disabled = true;
+    btn.style.opacity = "0.6";
+    _setProgress("rtsPipelineBar", 20, "rtsPipelineStep", "正在获取当前状态...");
+    try {
+        var td = await fetchWithTimeout("/api/rts/toggle", 3000) || {};
+        var newEnabled = !td.rts_enabled;
+        _setProgress("rtsPipelineBar", 50, "rtsPipelineStep", newEnabled ? "正在启动管道..." : "正在停止管道...");
+        await fetchWithTimeout("/api/rts/toggle", 8000, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({enabled: newEnabled}) });
+        _setProgress("rtsPipelineBar", 80, "rtsPipelineStep", "等待状态确认...");
+        await new Promise(function(r){setTimeout(r, 1500);});
+        _setProgress("rtsPipelineBar", 90, "rtsPipelineStep", "正在更新界面...");
+        await loadRTSStatus();
+        loadArbitrationSources();
+        _setProgress("rtsPipelineBar", 100, "rtsPipelineStep", "完成");
+        setTimeout(function(){ _setProgress("rtsPipelineBar", 0, "rtsPipelineStep", ""); }, 2000);
+    } catch(e) {
+        doc("rtsPipelineStatus").textContent = "操作失败";
+        doc("rtsPipelineStatus").style.color = "#e53935";
+        _setProgress("rtsPipelineBar", 0, "rtsPipelineStep", "操作失败: " + (e.message || e));
+    }
+    btn.disabled = false;
+    btn.style.opacity = "1";
+}
+
+function _signalTypeBadge(st) {
+    if (!st) st = "回测";
+    var cls = "rts-hist", lbl = st;
+    if (st === "live" || st === "\u5b9e\u65f6") { cls = "rts-live"; lbl = "\u5b9e\u65f6"; }
+    else if (st === "frozen" || st === "\u56fa\u5316") { cls = "rts-frozen"; lbl = "\u56fa\u5316"; }
+    else if (st === "backtest" || st === "\u56de\u6d4b") { cls = "rts-backtest"; lbl = "\u56de\u6d4b"; }
+    else if (st === "warmup" || st === "\u9884\u70ed") { cls = "rts-warmup"; lbl = "\u9884\u70ed"; }
+    return '<span class="' + cls + '">' + lbl + '</span>';
+}
+
+async function loadArbitrationSources() {
+    var tbody = document.getElementById('rtsSrcTableBody');
+    if (!tbody) return;
+    try {
+        var data = await fetchWithTimeout("/api/rts/arbitration-sources", 8000);
+        if (!data || data.error) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#e53935;padding:12px;">数据不可用: ' + (data?data.error:'无响应') + '</td></tr>';
+            return;
+        }
+        var dims = data.dimensions || {};
+        var rows = '';
+        var dimOrder = ['market_trend','fundamental','moneyflow','sentiment','northbound','sector'];
+        var dimNames = {'market_trend':'大盘趋势','fundamental':'基本面','moneyflow':'主力资金','sentiment':'情绪周期','northbound':'北向资金','sector':'板块轮动'};
+        var statusMap = {'healthy':'正常','degraded':'降级','unavailable':'不可用','unknown':'未知'};
+        var cbMap = {'closed':'关闭','open':'熔断','half-open':'半开'};
+        for (var i = 0; i < dimOrder.length; i++) {
+            var key = dimOrder[i];
+            var d = dims[key] || {};
+            var status = d.status || 'unknown';
+            var statusColor = status === 'healthy' ? '#22c55e' : (status === 'degraded' ? '#f57c00' : (status === 'unknown' ? '#888' : '#e53935'));
+            var sr = d.success_rate !== undefined ? (d.success_rate * 100).toFixed(0) + '%' : '--';
+            var cb = d.circuit_breaker || 'unknown';
+            var cbColor = cb === 'closed' ? '#22c55e' : (cb === 'open' ? '#e53935' : '#f57c00');
+            var total = d.total_requests !== undefined ? d.total_requests : '--';
+            var lat = d.avg_latency !== undefined ? d.avg_latency.toFixed(1) + 's' : '--';
+            rows += '<tr style="border-bottom:1px solid #222;">';
+            rows += '<td style="padding:5px 6px;">' + (dimNames[key] || key) + '</td>';
+            rows += '<td style="text-align:center;padding:5px 6px;color:' + statusColor + ';font-weight:600;">' + (statusMap[status] || status) + '</td>';
+            rows += '<td style="text-align:center;padding:5px 6px;">' + sr + '</td>';
+            rows += '<td style="text-align:center;padding:5px 6px;color:' + cbColor + ';">' + (cbMap[cb] || cb) + '</td>';
+            rows += '<td style="text-align:center;padding:5px 6px;">' + total + '</td>';
+            rows += '<td style="text-align:center;padding:5px 6px;">' + lat + '</td>';
+            rows += '</tr>';
+        }
+        tbody.innerHTML = rows;
+        // Cache info
+        var cacheInfo = document.getElementById('rtsSrcCacheInfo');
+        if (cacheInfo && data.cache) {
+            cacheInfo.textContent = '缓存: ' + data.cache.total_items + '/' + data.cache.max_size + ' 项 | TTL: ' + data.cache.ttl + 's';
+        }
+        var rt = document.getElementById('rtsSrcRefreshTime');
+        if (rt) rt.textContent = new Date().toLocaleTimeString();
+    } catch(e) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#e53935;padding:12px;">加载失败: ' + e.message + '</td></tr>';
+    }
+}
+
+async function loadTdxStatus() {
+    try {
+        var d = await fetchWithTimeout('/api/rts/tdx-status', 5000);
+        if (!d || !d.tdx) return;
+        var t = d.tdx;
+        if (doc('tdxMStatus')) doc('tdxMStatus').textContent = 'M' + (t.m || '?');
+        if (doc('tdxMStatus')) doc('tdxMStatus').style.color = t.m ? '#22c55e' : '#e53935';
+        if (doc('tdxHStatus')) doc('tdxHStatus').textContent = 'H' + (t.h || '?');
+        if (doc('tdxHStatus')) doc('tdxHStatus').style.color = t.h ? '#22c55e' : '#e53935';
+        if (doc('tdxPCount')) doc('tdxPCount').textContent = 'P' + (t.p_count || '0');
+        if (doc('tdxSrcIndicator')) doc('tdxSrcIndicator').innerHTML = t.m ? '<span style="color:#22c55e;">\u{1f50c} pytdx</span>' : '<span style="color:#e53935;">\u{1f50c} pytdx</span>';
+    } catch(e) { console.error('tdx status:', e); }
+}
+
+async function loadTdxRealtime() {
+    try {
+        if (doc('tdxRealtimeTime')) doc('tdxRealtimeTime').textContent = new Date().toLocaleTimeString();
+        var src = await fetchWithTimeout('/api/rts/arbitration-sources', 8000);
+        if (!src || !src.dimensions) { doc('tdxTrendVal').textContent = 'N/A'; return; }
+        var dims = src.dimensions;
+        var keys = ['market_trend','fundamental_600519','moneyflow_000001','sector_rotation'];
+        var targets = ['tdxTrendVal','tdxFundVal','tdxMoneyVal','tdxSectorVal'];
+        var details = ['tdxTrendDetail','tdxFundDetail','tdxMoneyDetail','tdxSectorDetail'];
+        for (var i = 0; i < keys.length; i++) {
+            var d = dims[keys[i]] || {};
+            var ok = d.status === 'healthy';
+            if (doc(targets[i])) {
+                doc(targets[i]).textContent = ok ? '\u2705' : '\u274c';
+                doc(targets[i]).style.color = ok ? '#22c55e' : '#e53935';
+            }
+            if (doc(details[i])) doc(details[i]).textContent = '成功率:' + ((d.success_rate||0)*100).toFixed(0) + '% 延迟:' + (d.avg_latency||'--') + 's';
+        }
+    } catch(e) { console.error('tdx realtime:', e); }
+}
+
+
+
+async function loadRTSStatus() {
+    // Update toggle buttons from combined sources
+    var _td = null;
+    try { _td = await fetchWithTimeout("/api/rts/toggle", 3000); } catch(e) { console.error("quant.html:", e); }
+    if (!_td || !_td.rts_running) {
+        // Fallback: try status endpoint which uses adapter
+        try { var _st = await fetchWithTimeout("/api/rts/status", 3000); if (_st) _td = _st; } catch(e) { console.error("quant.html:", e); }
+    }
+    if (_td) {
+        doc("rtsServerStatus").textContent = _td.rts_running ? ("PID " + (_td.rts_pid||"?")) : "已停止";
+        doc("rtsServerStatus").style.color = _td.rts_running ? "#22c55e" : "#888";
+        doc("rtsServerBtn").textContent = _td.rts_running ? "停止" : "启动";
+        doc("rtsPipelineStatus").textContent = _td.rts_enabled ? "运行中" : "已停止";
+        doc("rtsPipelineStatus").style.color = _td.rts_enabled ? "#22c55e" : "#888";
+        doc("rtsPipelineBtn").textContent = _td.rts_enabled ? "停止" : "启动";
+    }
+    try {
+        var data = await fetchWithTimeout("/api/rts/status", 5000) || _lastRTSData || {};
+        doc("rtsCycles").textContent = data.cycle || "--";
+        var bridge = data.bridge || {};
+        doc("rtsSignals").textContent = bridge.received || "--";
+        var arb = data.arbitration || {};
+        doc("rtsHighCount").textContent = arb.high || "--";
+        var quality = data.quality || {};
+        var src = quality.source_health || {};
+        var healthy = 0, total = 0;
+        for (var k in src) { if (src.hasOwnProperty(k)) { total++; if (src[k].status === "healthy") healthy++; } }
+        doc("rtsSourceHealth").textContent = total > 0 ? healthy + "/" + total : "N/A";
+                // Module status indicators
+        var srcEmpty = Object.keys(src).length === 0;
+        var sigCount = bridge.received || 0;
+        doc("rtsModSignal").innerHTML = "📍 信号 " + sigCount;
+        doc("rtsModSignal").style.color = sigCount > 0 ? "#1976d2" : "#999";
+        var highCount = arb.high || 0;
+        doc("rtsModResonance").innerHTML = "⚡ 共振 " + (highCount > 0 ? highCount : "--");
+        doc("rtsModResonance").style.color = highCount > 0 ? "#f57c00" : "#999";
+        // Market trading session (matching original RTS getMarketSession)
+        var d = new Date();
+        var dow = d.getDay();
+        // Chinese holidays 2026 (weekday holidays: New Year, Spring Festival, Qingming, Labor, Dragon Boat, Mid-Autumn, National Day)
+        var holidays = {
+            "2026-01-01":1,"2026-01-02":1,"2026-02-16":1,"2026-02-17":1,"2026-02-18":1,
+            "2026-02-19":1,"2026-02-20":1,"2026-04-06":1,"2026-05-01":1,"2026-06-19":1,
+            "2026-10-01":1,"2026-10-02":1,"2026-10-05":1,"2026-10-06":1,"2026-10-07":1
+        };
+        var y = d.getFullYear(), mo = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0");
+        var dateKey = y + "-" + mo + "-" + dd;
+        var isHoliday = holidays[dateKey] === 1;
+        if (dow === 0 || dow === 6 || isHoliday) {
+            doc("rtsMarketSession").innerHTML = "📅 " + dateKey + " 停盘非交易时间";
+            doc("rtsMarketSession").style.color = "#888";
+        } else {
+            var h = d.getHours(), m = d.getMinutes();
+            var tm = h * 60 + m;
+            var sessLabel = "", sessColor = "";
+            if (tm >= 555 && tm < 560) { sessLabel = "集合竞价(可挂可撤)"; sessColor = "#f57c00"; }
+            else if (tm >= 560 && tm < 565) { sessLabel = "集合竞价(不可撤单)"; sessColor = "#f57c00"; }
+            else if (tm >= 565 && tm < 570) { sessLabel = "开盘价生成"; sessColor = "#f57c00"; }
+            else if (tm >= 570 && tm < 690) { sessLabel = "早盘连续竞价"; sessColor = "#22c55e"; }
+            else if (tm >= 690 && tm < 780) { sessLabel = "午间休市"; sessColor = "#888"; }
+            else if (tm >= 780 && tm < 897) { sessLabel = "下午连续竞价"; sessColor = "#22c55e"; }
+            else if (tm >= 897 && tm < 900) { sessLabel = "收盘集合竞价"; sessColor = "#f57c00"; }
+            else if (tm >= 900 && tm < 930) { sessLabel = "盘后整理"; sessColor = "#888"; }
+            else { sessLabel = "非交易时间"; sessColor = "#888"; }
+            var timeStr = String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
+            doc("rtsMarketSession").innerHTML = "📅 " + dateKey + " " + timeStr + " " + sessLabel;
+            doc("rtsMarketSession").style.color = sessColor;
+        // 裁决信息源状态
+        try {
+            var sigCheck = await fetchWithTimeout("/api/rts/signal-log?limit=1", 2000) || [];
+            var hasSrc = Array.isArray(sigCheck) && sigCheck.length > 0;
+            doc("rtsArbSource").innerHTML = (hasSrc ? "● " : "○ ") + "信息源";
+            doc("rtsArbSource").style.color = hasSrc ? "#22c55e" : "#e53935";
+        } catch(e) { console.error("quant.html:", e); }
+        }
+        // 管线统计
+        try {
+            fetchWithTimeout('/api/rts/pipeline-stats').then(function(st){
+                var c = st.consolidator || {};
+                var liveP = c.live_pending || 0;
+                var btP = c.backtest_pending || 0;
+                doc("rtsPipelineStats").innerHTML = "\u7ba1\u7ebf: \ud83d\udfe2" + liveP + " \ud83d\udfe0" + btP;
+            }).catch(function(){});
+        } catch(e) { console.error("quant.html:", e); }
+        var pipeHtml = "<div style='display:flex;gap:24px;flex-wrap:wrap;'>";
+        var pipe = quality.pipeline_latency || {};
+        for (var stage in pipe) {
+            if (!pipe.hasOwnProperty(stage)) continue;
+            var vals = pipe[stage];
+            pipeHtml += "<div style='min-width:120px;'>";
+            pipeHtml += "<span style='font-weight:600;'>" + stage + "</span><br>";
+            pipeHtml += "<span style='color:#888;'>avg: " + (vals.avg_ms||"--") + "ms</span><br>";
+            pipeHtml += "<span style='color:#888;'>p95: " + (vals.p95_ms||"--") + "ms</span>";
+            pipeHtml += "</div>";
+        }
+        pipeHtml += "</div>";
+        doc("rtsPipelineLatency").innerHTML = pipeHtml || "<div class='empty-msg'>无数据</div>";
+    } catch(e) {
+        doc("rtsPipelineLatency").innerHTML = "<div class='empty-msg'>Offline: " + e.message + "</div>";
+    }
+        loadTdxStatus();
+    loadTdxRealtime();
+    try {var log = await fetchWithTimeout("/api/rts/signal-log?limit=10", 5000) || [];
+        var logHtml = "";
+        if (Array.isArray(log) && log.length > 0) {
+            log.reverse();  // 降序：最新在前
+            // 表头
+            logHtml += "<div style='display:grid;grid-template-columns:42px 112px 56px 50px 44px 1fr 98px 44px 44px 56px 56px 44px;gap:3px;padding:3px 0;font-size:10px;color:#888;border-bottom:1px solid #ccc;margin-bottom:2px;'>";
+            logHtml += "<span>序号</span><span>信号时间</span><span>代码</span><span>名称</span><span>周期</span><span>描述</span><span>裁决时间</span><span>方向</span><span>级别</span><span>股价</span><span>评分</span><span>状态</span></div>";
+            for (var i = 0; i < log.length; i++) {
+                var r = log[i];
+                var d = r.data || {};
+                var sym = d.symbol || '';
+                var name = _stockNames[sym] || _stockNames[sym.replace(/^(sh|sz)/,'')] || d.name || sym;
+                if (name === sym || name.substring(0,2) === 'sh' || name.substring(0,2) === 'sz') name = _stockNames[sym.replace(/^(sh|sz)/,'')] || sym;
+                var dirUpper = (d.direction || '').toUpperCase();
+                var dirLabel = dirUpper === 'BUY' ? '买入' : (dirUpper === 'SELL' ? '卖出' : d.direction);
+                var lvlLabel = d.level === 'HIGH' ? '高' : (d.level === 'MEDIUM' ? '中' : (d.level === 'LOW' ? '低' : d.level));
+                var dirUpper2 = (d.direction || '').toUpperCase();
+                var dirColor = dirUpper2 === 'BUY' ? '#e94560' : '#22c55e';
+                var lvlColor = d.level === 'HIGH' ? '#e53935' : (d.level === 'MEDIUM' ? '#f57c00' : '#888');
+                var price = d.price || '';
+                // 1分钟阈值判定
+                // 优先用date字段重建信号时间（signal_ts是服务器推送时间）
+                // 信号时间优先级：generated_at（真实生成时间）> bar_close_dt（K线收盘时间）> date（业务日期）
+                var sigDate = d.date || d.signal_date || d.raw_date || '';
+                var sigGen = d.generated_at || d.timestamp || 0;
+                var signalDT = '';
+                if (sigGen) {
+                    signalDT = new Date(sigGen * 1000).toLocaleString('zh-CN', {hour12: false}).substring(5, 16);
+                } else if (d.bar_close_dt) {
+                    signalDT = d.bar_close_dt.replace('T', ' ').substring(0, 16);
+                } else {
+                    signalDT = sigDate || '?';
+                }
+                var liveStatus = d.live_status || "回测";
+                var memoShort = (d.memo || '').substring(0,40) || '-';
+                // Build hover popup info
+                var popInfo = "<b>" + (d.indicator||"?") + " | " + (d.period||"") + "</b><br>描述: " + (d.memo||"-") + "<br><span style='color:#888;'>stars=" + (d.stars||0) + " | 原始信号时间:" + signalDT + " | price=" + price + "</span>";
+                if (d.components && d.components.fusion_score !== undefined) {
+                    popInfo += "<br><span class='rts-comp'>裁决依据: <span>fusion=" + (d.components.fusion_score||0) + " fcg=" + (d.components.fcg_score||0) + " news=" + (d.components.news_sentiment||0) + " hist=" + (d.components.history_win_rate||0) + "</span></span>";
+                }
+                logHtml += "<div style='display:grid;grid-template-columns:42px 112px 56px 50px 44px 1fr 98px 44px 44px 56px 56px 44px;gap:3px;align-items:center;padding:3px 0;border-bottom:1px solid #eee;font-size:11px;' class='rts-row'>";
+                logHtml += "<span style='color:#888;'>#" + (r.seq||"") + "</span>";
+                logHtml += "<span style='color:#888;font-size:10px;'>" + signalDT + "</span>";
+                logHtml += "<span style='font-weight:600;'>" + sym + "</span>";
+                logHtml += "<span style='color:#666;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'>" + name + "</span>";
+                logHtml += "<span style='font-size:10px;color:#888;'>" + (d.period||"--") + "</span>";
+                logHtml += "<span style='color:#888;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'>" + memoShort + "</span>";
+                
+logHtml += "<span style='color:#888;font-size:10px;'>" + (r.ts||"").substring(5,16) + "</span>";
+                logHtml += "<span style='color:" + dirColor + ";font-weight:bold;font-size:10px;'>" + dirLabel + "</span>";
+                logHtml += "<span style='font-size:10px;color:" + lvlColor + ";'>" + lvlLabel + "</span>";
+                logHtml += "<span style='font-size:10px;color:#1976d2;'>" + (price || "--") + "</span>";
+                logHtml += "<span style='color:#e94560;font-size:11px;'>" + (d.score||d.final_score||"--").toString().substring(0,6) + "</span>";
+                logHtml += _signalTypeBadge(d.signal_type || liveStatus);
+                logHtml += "<div class='rts-pop'>" + popInfo + "</div>";
+                logHtml += "</div>";
+            }
+        } else {
+            logHtml = "<div class='empty-msg'>暂无信号</div>";
+        }
+        // 仅更新摘要计数，不覆盖裁决记录缓存（避免闪烁/分页重置）
+        if (Array.isArray(log) && log.length > 0) {
+            doc("sigLogTotal").textContent = log.length + "条";
+        }
+    } catch(e) {
+        // 出错时不覆盖已有内容
+        if (!doc("rtsSignalLog").innerHTML || doc("rtsSignalLog").innerHTML.indexOf("empty-msg") >= 0) {
+            doc("rtsSignalLog").innerHTML = "<div class='empty-msg'>Offline</div>";
+        }
+    }
+}
+
+async function loadTradeFeedback() {
+    try {
+        var r = await fetchWithTimeout('/api/rts/signal-log?limit=20');
+        var sel = doc('tradeSignalId');
+        if (!sel) return;
+        var current = sel.value;
+        sel.innerHTML = '<option value="">选择信号ID</option>';
+        if (Array.isArray(r)) {
+            for (var i = 0; i < r.length; i++) {
+                var s = r[i];
+                var d = s.data || {};
+                var id = d.signal_id || ('sig_' + s.seq);
+                var label = (d.symbol || '?') + ' ' + (d.direction || '') + ' #' + s.seq;
+                sel.innerHTML += '<option value="' + id + '">' + label + '</option>';
+            }
+        }
+        sel.value = current;
+    } catch(e) { console.error("quant.html:", e); }
+    try {
+        var r2 = await fetchWithTimeout('/api/rts/feedback');
+        var stats = r2.stats || r2 || {};
+        doc('tradeStats').innerHTML = 
+            '<div>总验证: ' + (stats.total || 0) + '次 | 胜率: ' + (stats.win_rate || 0) + '%</div>' +
+            '<div>盈亏: ' + (stats.total_pnl || 0).toFixed(2) + ' | 均笔: ' + (stats.avg_pnl || 0).toFixed(2) + '</div>';
+    } catch(e) { doc('tradeStats').innerHTML = '<div class="empty-msg">无数据</div>'; }
+}
+
+async function submitTrade() {
+    var sigId = doc('tradeSignalId').value;
+    var price = parseFloat(doc('tradePrice').value);
+    var vol = parseInt(doc('tradeVolume').value);
+    if (!sigId || !price || !vol) {
+        doc('tradeResult').innerHTML = '<span style="color:#e53935;">请填写完整</span>';
+        return;
+    }
+    try {
+        var d = await fetchWithTimeout('/api/rts/feedback', 8000, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({signal_id: sigId, price: price, volume: vol})
+        });
+        if (d.status === 'ok') {
+            doc('tradeResult').innerHTML = '<span style="color:#2e7d32;">提交成功</span>';
+            doc('tradePrice').value = ''; doc('tradeVolume').value = '';
+            loadTradeFeedback();
+        } else {
+            doc('tradeResult').innerHTML = '<span style="color:#e53935;">' + (d.error || '失败') + '</span>';
+        }
+    } catch(e) { doc('tradeResult').innerHTML = '<span style="color:#e53935;">请求失败</span>'; }
+}
+
+async function loadDualSignals() {
+    // TDX indicator fetch
+    try {
+        var tdx = await fetchWithTimeout('/api/rts/tdx-indicators?symbol=000001');
+        var sl = document.getElementById('rtsSourceLabel');
+        if (sl && tdx.quotes && tdx.quotes[0]) {
+            var q = tdx.quotes[0];
+            sl.textContent = '数据源: ' + q.source + ' | ' + (q.price||'--') + ' | ' + (q.trading?'交易中':'已收盘');
+        }
+    } catch(e) { console.error("quant.html:", e); }
+
+    // Stock name cache
+    try {
+        var sl = await fetchWithTimeout('/api/rts/scan-list');
+        if (sl.list) { for (var i=0; i<sl.list.length; i++) { _stockNames[sl.list[i].symbol] = sl.list[i].name || sl.list[i].symbol; } }
+    } catch(e) { console.error("quant.html:", e); }
+
+    // === RAW SIGNALS ===
+    try {
+        var raw = await fetchWithTimeout('/api/rts/raw-signals');
+        // 错误计数重置（成功获取到数据）
+        window._rtsErrorCount = 0;
+        var rawHtml = '';
+        if (Array.isArray(raw) && raw.length) {
+            raw.reverse();  // 降序：最新在前
+            // 表头
+            rawHtml += '<div style="display:grid;grid-template-columns:50px 45px 35px 30px 35px 1fr 95px 40px;gap:2px;padding:2px 0;font-size:10px;color:#888;border-bottom:1px solid #ccc;margin-bottom:2px;">';
+            rawHtml += '<span>代码</span><span>名称</span><span>方向</span><span>星级</span><span>周期</span><span>信号描述</span><span>信号时间</span><span>状态</span></div>';
+            for (var i=0; i<Math.min(raw.length,10); i++) {
+                var s = raw[i];
+                var sym = s.symbol || '?';
+                var name = _stockNames[sym] || s.name || sym;
+                var dirUpper = (s.direction || '').toUpperCase();
+                var dir = dirUpper === 'BUY' ? '<span style="color:#e94560;">买入</span>' : '<span style="color:#22c55e;">卖出</span>';
+                // 1分钟阈值判定实时/回测
+                // 使用date字段重建信号生成时间（timestamp是服务器推送时间，不可靠）
+                var sigDate = s.date || '';
+                var signalDT = '';
+                var signalTime = 0;
+                if (sigDate) {
+                    signalDT = sigDate + ' 15:00';
+                    signalTime = Math.floor(new Date(sigDate + 'T15:00:00+08:00').getTime() / 1000);
+                } else if (s.timestamp) {
+                    signalTime = s.timestamp;
+                    signalDT = new Date(signalTime*1000).toLocaleString('zh-CN',{hour12:false});
+                } else {
+                    signalDT = '?';
+                }
+                var liveStatus = s.live_status || "回测";
+                var memoText = s.memo || (s.text_description || '') || '-';
+                var rawDate = s.date || s.signal_date || "";
+                if (rawDate) rawDate = " | 行情日期:" + rawDate;
+                var rawPop = "<b>" + (s.indicator||"?") + "</b> | 周期:" + (s.period||"?") + " | stars:" + (s.stars||0) + " | 价格:" + (s.price||"") + "<br>描述: " + memoText + rawDate + "<br><span style='color:#888;'>信号日期: " + signalDT + " | 标签: " + liveStatus + "</span>";
+                rawHtml += "<div style='display:grid;grid-template-columns:50px 45px 35px 30px 35px 1fr 95px 40px;gap:2px;align-items:center;padding:3px 0;border-bottom:1px solid #eee;font-size:11px;' class='rts-row'>";
+                rawHtml += "<b>" + sym + "</b><span style='color:#666;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'>" + name + "</span><span>" + dir + "</span>";
+                rawHtml += "<span style='color:#f57c00;'>" + (s.stars ? s.stars + "星" : "--") + "</span>";
+                var ms = (s.memo||"").substring(0,20);
+                rawHtml += "<span style='font-size:10px;color:#888;'>" + (s.period||'--') + "</span><span style='font-size:10px;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' title='" + (s.memo||"").replace(/'/g,"&apos;") + "'>" + (ms || "--") + "</span>";
+                rawHtml += "<span style='font-size:10px;color:#888;'>" + signalDT + "</span>";
+                rawHtml += _signalTypeBadge(s.signal_type || liveStatus);
+                rawHtml += "<div class='rts-pop'>" + rawPop + "</div>";
+                rawHtml += "</div>";
+            }
+        } else { rawHtml = '<div class="empty-msg">暂无原始技术信号</div>'; }
+        var rd = document.getElementById('rawSignalDisplay');
+        if (rd) rd.innerHTML = rawHtml; else console.error('rawSignalDisplay element not found');
+    } catch(e) { console.error('loadDualSignals raw error:', e); window._rtsErrorCount = (window._rtsErrorCount||0)+1; showRtsErrorOverlay();
+        var rd2 = document.getElementById('rawSignalDisplay');
+        if (rd2) rd2.innerHTML = '<div class="empty-msg">加载失败: ' + (e.message||'unknown') + '</div>';
+    }
+
+    // === ARBITRATED SIGNALS (脏检查: 数据变化才重绘) ===
+    try {
+        var arb = await fetchWithTimeout('/api/rts/signal-log?limit=10');
+        // 脏检查: 对比数据指纹避免无意义重绘
+        var arbHash = Array.isArray(arb) && arb.length ? arb[0].seq + '_' + arb.length : 'empty';
+        if (arbHash !== window._lastArbHash) {
+            window._lastArbHash = arbHash;
+            var arbHtml = '';
+            if (Array.isArray(arb) && arb.length) {
+                arb.reverse();  // 降序
+                // 表头
+                arbHtml += '<div style="display:grid;grid-template-columns:48px 42px 40px 35px 35px 38px 48px 75px 85px 38px;gap:2px;padding:2px 0;font-size:10px;color:#888;border-bottom:1px solid #ccc;margin-bottom:2px;">';
+                arbHtml += '<span>代码</span><span>名称</span><span>周期</span><span>方向</span><span>级别</span><span>评分</span><span>股价</span><span>裁决时间</span><span>信号时间</span><span>状态</span></div>';
+                for (var i=0; i<Math.min(arb.length, 10); i++) {
+                    var a = arb[i];
+                    var d = a.data || {};
+                    var sym = d.symbol || '?';
+                    var name = _stockNames[sym] || d.name || sym;
+                    var dirUpper3 = (d.direction || '').toUpperCase();
+                    var dir = dirUpper3 === 'BUY' ? '<span style="color:#e94560;">买入</span>' : '<span style="color:#22c55e;">卖出</span>';
+                    var lvl = d.level || '';
+                    var lvlColor = lvl==='HIGH'?'#e53935':lvl==='MEDIUM'?'#f57c00':'#888';
+                    var price = d.price || '';
+                    // 统一信号时间优先级: generated_at > bar_close_dt > signal_ts > date
+                    var sigGen = d.generated_at || d.timestamp || 0;
+                    var signalDT = '';
+                    if (sigGen) {
+                        signalDT = new Date(sigGen * 1000).toLocaleString('zh-CN', {hour12: false}).substring(5, 16);
+                    } else if (d.bar_close_dt) {
+                        signalDT = d.bar_close_dt.replace('T', ' ').substring(0, 16);
+                    } else {
+                        signalDT = (d.date || d.signal_date || d.raw_date || '?');
+                    }
+                    var liveStatus = d.live_status || "回测";
+                    var memoText = d.memo || (d.text_description || '') || '-';
+                    var arbPop = "<b>" + (d.indicator||"?") + " | " + (d.period||"") + "</b><br>描述: " + memoText + "<br><span style='color:#888;'>stars=" + (d.stars||0) + " | date=" + (d.signal_date||"?") + " | price=" + price + " | 原始信号时间: " + signalDT + "</span>";
+                    if (d.components && d.components.fusion_score !== undefined) {
+                        arbPop += "<br><span class='rts-comp'>裁决依据: <span>fusion=" + (d.components.fusion_score||0) + " fcg=" + (d.components.fcg_score||0) + " news=" + (d.components.news_sentiment||0) + "</span></span>";
+                    }
+                    arbHtml += "<div style='display:grid;grid-template-columns:48px 42px 40px 35px 35px 38px 48px 75px 85px 38px;gap:2px;align-items:center;padding:3px 0;border-bottom:1px solid #eee;font-size:11px;' class='rts-row'>";
+                    arbHtml += "<b>" + sym + "</b><span style='color:#666;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'>" + name + "</span><span style='font-size:10px;color:#888;'>" + (d.period||"--") + "</span><span>" + dir + "</span>";
+                    arbHtml += "<span style='font-size:10px;color:" + lvlColor + "'>" + lvl + "</span>";
+                    arbHtml += "<span style='color:#e94560;font-size:10px;'>" + (d.final_score ? d.final_score.toString().substring(0,5) : "--") + "</span>";
+                    arbHtml += "<span style='font-size:10px;color:#1976d2;'>" + (price || "--") + "</span>";
+                    var arbTs = d.arbitrated_at || 0;
+                    var arbTime = arbTs > 0 ? new Date(arbTs*1000).toLocaleString('zh-CN',{hour12:false}).substring(5,16) : (a.ts||'').substring(5,16);
+                    arbHtml += "<span style='font-size:10px;color:#888;'>" + arbTime + "</span>";
+                    arbHtml += "<span style='font-size:10px;color:#888;'>" + signalDT + "</span>";
+                    arbHtml += _signalTypeBadge(d.signal_type || liveStatus);
+                    arbHtml += "<div class='rts-pop'>" + arbPop + "</div>";
+                    arbHtml += "</div>";
+                }
+            } else { arbHtml = '<div class="empty-msg">无裁决信号</div>'; }
+            var ad = document.getElementById('rtsArbDisplay');
+            if (ad) { ad.innerHTML = arbHtml; }
+        }
+    } catch(e) { console.error('loadDualSignals arb error:', e); window._rtsErrorCount = (window._rtsErrorCount||0)+1; showRtsErrorOverlay(); }
+}
+
+async function loadCapsuleManager() {
+    try {
+        const d = await fetchWithTimeout('/api/knowledge/capsules');
+        const list = d.capsules || [];
+        // 更新详情面板
+        var detailHtml = list.length ? list.map(function(c) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px;margin:2px 0;border-radius:4px;background:#f0fdf4;">' +
+                '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;" title="' + escapeHtml(c.name) + '">' + escapeHtml(c.name) + '</span>' +
+                '<span style="font-size:10px;color:#888;margin:0 4px;flex-shrink:0;">' + c.mtime.slice(0,10) + '</span>' +
+                '<button class="action-btn danger" style="font-size:10px;padding:1px 6px;" onclick="deleteCapsule(\'' + c.filename + '\')">✕</button>' +
+            '</div>';
+        }).join('') : '<div class="empty-msg">无胶囊</div>';
+        document.getElementById('capsuleDetail').innerHTML = detailHtml;
+
+        // 更新弹窗列表
+        var listHtml = list.length ? '<div style="font-size:11px;color:#888;margin-bottom:4px;">共 ' + list.length + ' 个胶囊</div>' + 
+            list.map(function(c) {
+                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-bottom:1px solid #f0f0f0;font-size:12px;">' +
+                    '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(c.name) + '</span>' +
+                    '<span style="font-size:10px;color:#888;margin:0 8px;flex-shrink:0;">' + (c.size/1024).toFixed(1) + 'KB</span>' +
+                    '<button class="action-btn danger" style="font-size:10px;padding:1px 6px;" onclick="deleteCapsule(\'' + c.filename + '\')">删除</button>' +
+                '</div>';
+            }).join('') : '<div class="empty-msg">无胶囊</div>';
+        var ml = document.getElementById('capsuleManagerList');
+        if (ml) ml.innerHTML = listHtml;
+    } catch(e) {
+        document.getElementById('capsuleDetail').innerHTML = '<div class="empty-msg">加载失败</div>';
+    }
+}
+
+function showAddCapsuleModal() {
+    var modal = document.getElementById('capsuleModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        loadCapsuleManager();
+    }
+}
+
+function hideAddCapsuleModal() {
+    var modal = document.getElementById('capsuleModal');
+    if (modal) modal.style.display = 'none';
+}
+
+async function doAddCapsule() {
+    var name = document.getElementById('capsuleNewName').value.trim();
+    var content = document.getElementById('capsuleNewContent').value.trim();
+    if (!name || !content) {
+        document.getElementById('capsuleAddResult').textContent = '名称和内容不能为空';
+        return;
+    }
+    document.getElementById('capsuleAddResult').textContent = '创建中...';
+    try {
+        var d = await fetchWithTimeout('/api/knowledge/capsules/add', 8000, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: name, content: content})
+        });
+        document.getElementById('capsuleAddResult').textContent = d.status === 'ok' ? '✅ ' + d.message : '❌ ' + d.message;
+        if (d.status === 'ok') {
+            document.getElementById('capsuleNewName').value = '';
+            document.getElementById('capsuleNewContent').value = '';
+            loadCapsuleManager();
+        }
+    } catch(e) {
+        document.getElementById('capsuleAddResult').textContent = '❌ 请求失败';
+    }
+}
+
+async function deleteCapsule(filename) {
+    if (!confirm('确认删除胶囊「' + filename + '」？')) return;
+    try {
+        var d = await fetchWithTimeout('/api/knowledge/capsules/delete', 8000, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({filename: filename})
+        });
+        alert(d.status === 'ok' ? '✅ ' + d.message : '❌ ' + d.message);
+        if (d.status === 'ok') {
+            loadCapsuleManager();
+        }
+    } catch(e) {
+        alert('❌ 请求失败');
+    }
+}
+
+async function loadWebhook() {
+    try {
+        var r = await fetchWithTimeout('/api/rts/webhook');
+        doc('whWechat').value = r.wechat_webhook || '';
+        doc('whCustom').value = r.custom_webhook || r.dingtalk_webhook || '';
+        doc('whEnabled').checked = r.enabled || false;
+    } catch(e) { console.error("quant.html:", e); }
+}
+
+async function saveWebhook() {
+    try {
+        var data = {
+            wechat_webhook: doc('whWechat').value,
+            custom_webhook: doc('whCustom').value,
+            enabled: doc('whEnabled').checked
+        };
+        await fetchWithTimeout('/api/rts/webhook', 8000, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+        doc('whResult').innerHTML = '<span style="color:#2e7d32;">已保存</span>';
+    } catch(e) { doc('whResult').innerHTML = '<span style="color:#e53935;">保存失败</span>'; }
+}
+
+async function loadNewsSource() {
+    try {
+        var r = await fetchWithTimeout('/api/rts/news-source');
+        var nl = document.getElementById('rtsNewsLabel');
+        var sl = document.getElementById('rtsSourceLabel');
+        if (nl) {
+            var src = r.last_source || '--';
+            var srcMap = {'eastmoney':'东方财富','llm':'LLM分析','cache':'缓存','fallback':'降级','未启用':'未启用'};
+            nl.textContent = '新闻: ' + (srcMap[src] || src);
+        }
+    } catch(e) { console.error("quant.html:", e); }
+}
+
+async function doVectorScan() {
+    var r = document.getElementById("vecResult");
+    if (!r) return;
+    r.textContent = "扫描中(可能需要30秒)...";
+    try {
+        var d = await fetchWithTimeout("/api/vector/cleanup-scan", 120000);
+        var stats = "";
+        try {
+            var rts = await fetchWithTimeout("/api/vector/rts-stats", 10000);
+            if (rts && rts.exists) stats = " | RTS合集: " + rts.count + "条";
+        } catch(e) {}
+        r.textContent = "可清除: " + d.quant_count + "条" + stats;
+    } catch(e) { r.textContent = "扫描失败: " + (e.message||"超时或连接错误"); }
+}
+
+async function doVectorClean() {
+    if (!confirm("确认清除量化向量? 不可恢复!")) return;
+    var r = document.getElementById("vecResult");
+    if (!r) return;
+    r.textContent = "清除中...";
+    try {
+        var d = await fetchWithTimeout("/api/vector/cleanup-execute", 30000, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({confirmed:true, env:"production"})});
+        r.textContent = "已清除: " + d.removed + "条";
+        if (d.protected_skipped > 0) r.textContent += " (跳过保护: " + d.protected_skipped + "条)";
+    } catch(e) { r.textContent = "清除失败: " + (e.message||e); }
+}
+
+function refreshSignalLog(){fetchWithTimeout("/api/rts/signal-log?limit=2000").then(function(d){if(Array.isArray(d)&&d.length){var lastSeq=_signalLogCache.length?_signalLogCache[0].seq:0;var added=0;for(var i=0;i<d.length;i++){if(d[i].seq>lastSeq){_signalLogCache.unshift(d[i]);added++;}}if(added){_signalLogCache.sort(function(a,b){var at=a.data&&(a.data.generated_at||a.data.signal_ts||0)||0;var bt=b.data&&(b.data.generated_at||b.data.signal_ts||0)||0;return bt-at;});if(_signalLogCache.length>2000){_signalLogCache=_signalLogCache.slice(-2000);}document.getElementById("sigLogTotal").textContent=_signalLogCache.length+"条";renderSignalLog();}}}).catch(function(){})}
+
+function _sigFiltered(){var s=document.getElementById("fltSymbol").value.toUpperCase(),n=document.getElementById("fltName").value,d=document.getElementById("fltDirection").value,l=document.getElementById("fltLevel").value,t=document.getElementById("fltStatus").value,i=_signalLogCache;if(s)i=i.filter(function(x){return((x.data||{}).symbol||"").toUpperCase().indexOf(s)>=0});if(n)i=i.filter(function(x){return((x.data||{}).name||"").indexOf(n)>=0});if(d)i=i.filter(function(x){return((x.data||{}).direction||"").toUpperCase()===d});if(l)i=i.filter(function(x){return(x.data||{}).level===l});if(t)i=i.filter(function(x){return((x.data||{}).live_status||(x.data||{}).signal_type||"")===t});return i}
+
+function renderSignalLog(){var items=_sigFiltered(),ps=parseInt(document.getElementById("sigPageSize").value)||20,total=items.length,pages=Math.ceil(total/ps)||1;if(_signalLogPage>pages)_signalLogPage=pages;var start=(_signalLogPage-1)*ps,page=items.slice(start,start+ps);var h="<div style='display:grid;grid-template-columns:42px 112px 56px 50px 44px 1fr 98px 44px 44px 56px 56px 44px;gap:3px;align-items:center;padding:3px 0;border-bottom:2px solid #333;font-size:10px;color:#888;font-weight:600;'><span>序号</span><span>信号时间</span><span>代码</span><span>名称</span><span>周期</span><span>描述</span><span>裁决时间</span><span>方向</span><span>级别</span><span>价格</span><span>评分</span><span>状态</span></div>";for(var i=0;i<page.length;i++){var r=page[i],d=r.data||{};var dl=(d.direction||"").toUpperCase()==="BUY"?"买入":"卖出";var dc=(d.direction||"").toUpperCase()==="BUY"?"#e94560":"#22c55e";var ll=(d.level||"")==="HIGH"?"高":(d.level||"")==="MEDIUM"?"中":"低";var lc=(d.level||"")==="HIGH"?"#e53935":(d.level||"")==="MEDIUM"?"#f57c00":"#888";var sdt=(d.generated_at||d.signal_ts?new Date((d.generated_at||d.signal_ts)*1000).toLocaleString('zh-CN',{hour12:false}).substring(5,16):d.date||d.signal_date||d.raw_date||"?");var at=(r.ts||"").substring(5,16);var ls=d.live_status||d.signal_type||"回测";var ms=(d.memo||"").substring(0,40)||"-";var p=d.price||"--",sc=typeof(d.final_score)=="number"?d.final_score.toFixed(4):(d.score||"--");var popInfo="<b>"+(d.indicator||"?")+" | "+(d.period||"")+"</b><br>描述: "+(d.memo||"-")+"<br><span style='color:#888;'>stars="+(d.stars||0)+" | 信号时间:"+sdt+" | price="+p+"</span>"+((d.components&&d.components.fusion_score!==undefined)?"<br><span class='rts-comp'>裁决依据: <span>fusion="+(d.components.fusion_score||0)+" fcg="+(d.components.fcg_score||0)+" news="+(d.components.news_sentiment||0)+"</span></span>":"");h+="<div class='sig-row-wrap' style='position:relative;overflow:visible;'><div style='display:grid;grid-template-columns:42px 112px 56px 50px 44px 1fr 98px 44px 44px 56px 56px 44px;gap:3px;align-items:center;padding:3px 0;border-bottom:1px solid #eee;font-size:11px;' class='rts-row'><span style='color:#888;'>#"+(r.seq||"")+"</span><span style='color:#888;font-size:10px;'>"+sdt+"</span><span style='font-weight:600;'>"+(d.symbol||"")+"</span><span style='color:#666;font-size:10px;'>"+(d.name||"")+"</span><span style='font-size:10px;color:#888;'>"+(d.period||"--")+"</span><span style='color:#888;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'>"+ms+"</span><span style='color:#888;font-size:10px;'>"+at+"</span><span style='color:"+dc+";font-weight:bold;font-size:10px;'>"+dl+"</span><span style='font-size:10px;color:"+lc+";'>"+ll+"</span><span style='font-size:10px;color:#1976d2;'>"+(p||"--")+"</span><span style='color:#e94560;font-size:10px;'>"+sc.toString().substring(0,6)+"</span>"+(ls==="实时"?"<span class='rts-live'>实时</span>":ls==="固化"?"<span class='rts-frozen'>固化</span>":ls==="预热"?"<span class='rts-warmup'>预热</span>":"<span class='rts-hist'>回测</span>")+"</div><div class='sig-row-pop' style='display:none;position:absolute;bottom:120%;left:0;z-index:1000;background:#1a1a2e;color:#e0e0e0;border:1px solid #e94560;border-radius:8px;padding:10px 14px;font-size:11px;line-height:1.6;width:max-content;max-width:min(400px,90vw);box-shadow:0 6px 24px rgba(0,0,0,0.5);white-space:normal;pointer-events:none;'>"+popInfo+"</div></div>"}if(!page.length)h="<div class='empty-msg'>无符合条件的记录</div>";document.getElementById("rtsSignalLog").innerHTML=h;document.getElementById("sigLogPageInfo").textContent="第 "+_signalLogPage+" 页 / 共 "+pages+" 页 ("+total+"条)";document.getElementById("sigLogPrevBtn").disabled=_signalLogPage<=1;document.getElementById("sigLogNextBtn").disabled=_signalLogPage>=pages}function filterSignalLog(){_signalLogPage=1;renderSignalLog()}
+
+
+
+function prevSigPage(){if(_signalLogPage>1){_signalLogPage--;renderSignalLog()}}
+
+function nextSigPage(){var p=Math.ceil(_signalLogCache.length/(parseInt(document.getElementById("sigPageSize").value)||20));if(_signalLogPage<p){_signalLogPage++;renderSignalLog()}}
+
+function exportSignalLog(){var items=_sigFiltered();if(!items.length){alert("无符合条件的记录可导出");return}var md="# 最近裁决记录导出\n\n|序号|信号时间|代码|名称|周期|描述|裁决时间|方向|级别|股价|评分|状态|\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";for(var i=0;i<items.length;i++){var r=items[i],d=r.data||{};var sdt=(d.generated_at||d.signal_ts?new Date((d.generated_at||d.signal_ts)*1000).toLocaleString('zh-CN',{hour12:false}).substring(5,16):d.date||d.signal_date||d.raw_date||"?");var at=(r.ts||"").substring(5,16);var dl=(d.direction||"").toUpperCase()==="BUY"?"买入":"卖出";var ll=(d.level||"")==="HIGH"?"高":(d.level||"")==="MEDIUM"?"中":"低";var ls=d.live_status||d.signal_type||"回测";var ms=(d.memo||"").substring(0,40);var p=d.price||"--";var sc=typeof(d.final_score)=="number"?d.final_score.toFixed(4):(d.score||"--");md+="|#"+(r.seq||"")+"|"+sdt+"|"+(d.symbol||"")+"|"+(d.name||"")+"|"+(d.period||"--")+"|"+ms+"|"+at+"|"+dl+"|"+ll+"|"+p+"|"+sc+"|"+ls+"|\n"}var blob=new Blob([md],{type:"text/markdown;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="裁决记录_"+new Date().toISOString().substring(0,19).replace(/[:-]/g,"")+".md";a.click();URL.revokeObjectURL(a.href)}
+
+
+loadTradeFeedback();
+if (_tradeTimer) clearInterval(_tradeTimer);
+_tradeTimer = setInterval(loadTradeFeedback, 60000);
+loadWebhook();
+
+// 事件委托: 最近裁决记录弹窗显隐（延迟到 DOM 就绪）
+function _initSigLogDelegation() {
+    var el = document.getElementById('rtsSignalLog');
+    if (!el || el._popupInited) return;
+    el._popupInited = true;
+    el.addEventListener('mouseover', function(e) {
+        var wrap = e.target.closest('.sig-row-wrap');
+        if (!wrap) return;
+        var pop = wrap.querySelector('.sig-row-pop');
+        if (pop) pop.style.display = 'block';
+    });
+    el.addEventListener('mouseout', function(e) {
+        var wrap = e.target.closest('.sig-row-wrap');
+        if (!wrap) return;
+        var pop = wrap.querySelector('.sig-row-pop');
+        if (pop) pop.style.display = 'none';
+    });
+}
+_initSigLogDelegation();
+// 页面加载完成后再次尝试（确保 rtsSignalLog DOM 存在）
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', _initSigLogDelegation);
+} else {
+    setTimeout(_initSigLogDelegation, 500);
+}
+loadNewsSource();
+setInterval(loadNewsSource, 30000);
+setInterval(loadTdxStatus, 15000);
+setInterval(loadTdxRealtime, 30000);
+
+</script>
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;padding:8px 12px;background:#f8f9fa;border-radius:8px;flex-wrap:wrap;">                <span style="font-weight:600;font-size:13px;">RTS 数据服务器</span>                <span id="rtsServerStatus" style="font-size:11px;color:#888;">--</span>                <button class="action-btn" id="rtsServerBtn" style="font-size:11px;padding:4px 12px;" onclick="toggleRTS()">启动</button>                <div id="rtsServerProgress" style="display:none;margin-top:4px;width:100%;height:4px;background:#e0e0e0;border-radius:2px;overflow:hidden;"><div id="rtsServerBar" style="width:0%;height:100%;background:linear-gradient(90deg,#1d9bf0,#00ba7c);border-radius:2px;transition:width 0.3s;"></div></div>                <div id="rtsServerStep" style="font-size:10px;color:#888;margin-top:2px;"></div>                <span style="font-weight:600;font-size:13px;margin-left:16px;">盘古管道</span>                <span id="rtsPipelineStatus" style="font-size:11px;color:#888;">--</span>                <button class="action-btn" id="rtsPipelineBtn" style="font-size:11px;padding:4px 12px;" onclick="togglePipeline()">启动</button>                <div id="rtsPipelineProgress" style="display:none;margin-top:4px;width:100%;height:4px;background:#e0e0e0;border-radius:2px;overflow:hidden;"><div id="rtsPipelineBar" style="width:0%;height:100%;background:linear-gradient(90deg,#1d9bf0,#00ba7c);border-radius:2px;transition:width 0.3s;"></div></div>                <div id="rtsPipelineStep" style="font-size:10px;color:#888;margin-top:2px;"></div>                <span style="width:1px;height:18px;background:#ddd;"></span>                <span id="rtsArbSource" style="font-size:11px;display:inline-flex;align-items:center;gap:3px;color:#666;">○ 信息源</span>                <span id="rtsModSignal" style="font-size:11px;display:inline-flex;align-items:center;gap:3px;color:#666;">📍 信号</span>                <span id="rtsModResonance" style="font-size:11px;display:inline-flex;align-items:center;gap:3px;color:#666;">⚡ 共振</span><span style="width:1px;height:18px;background:#ddd;"></span><span id="tdxSrcIndicator" style="font-size:11px;display:inline-flex;align-items:center;gap:3px;color:#666;">🔌 pytdx</span><span id="tdxMStatus" style="font-size:10px;color:#22c55e;font-weight:600;">M--</span><span id="tdxHStatus" style="font-size:10px;color:#888;">H--</span><span id="tdxPCount" style="font-size:10px;color:#888;">P--</span>                <span style="width:1px;height:18px;background:#ddd;"></span>                <span id="rtsMarketSession" style="font-size:11px;color:#555;display:inline-flex;align-items:center;gap:3px;">📅 加载中...</span>                <span style="width:1px;height:18px;background:#ddd;"></span>                <span id="rtsPipelineStats" style="font-size:11px;color:#888;">管线: --</span>            </div>            <div class="card" style="margin-bottom:12px;">    <div class="card-title">        <span>自选股管理</span>        <span style="font-size:11px;color:#888;margin-left:8px;" id="scanCount">--</span>        <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadScanList()">刷新</button>    </div>    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">        <div style="position:relative;">            <input type="text" id="stockSearch" placeholder="搜索股票代码或名称" style="width:200px;font-size:12px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;" oninput="debounceSearch()">            <div id="searchResults" style="font-size:11px;max-height:180px;overflow-y:auto;display:none;position:absolute;background:white;border:1px solid #ddd;border-radius:4px;z-index:100;margin-top:2px;width:280px;box-shadow:0 4px 12px rgba(0,0,0,0.1);"></div>        </div>        <button class="action-btn" style="font-size:11px;padding:4px 10px;" onclick="addStock()">添加</button>    </div>    <div id="scanListDisplay" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">        <span style="font-size:11px;color:#888;">加载中...</span>    </div></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">                <div style="background:linear-gradient(135deg,#0f3460,#16213e);border-radius:12px;padding:16px;color:white;text-align:center;">                    <div style="font-size:28px;font-weight:bold;" id="rtsCycles">--</div>                    <div style="font-size:12px;opacity:0.85;">管道循环</div>                </div>                <div style="background:linear-gradient(135deg,#1a1a2e,#533483);border-radius:12px;padding:16px;color:white;text-align:center;">                    <div style="font-size:28px;font-weight:bold;" id="rtsSignals">--</div>                    <div style="font-size:12px;opacity:0.85;">信号处理</div>                </div>                <div style="background:linear-gradient(135deg,#e94560,#c23152);border-radius:12px;padding:16px;color:white;text-align:center;">                    <div style="font-size:28px;font-weight:bold;" id="rtsHighCount">--</div>                    <div style="font-size:12px;opacity:0.85;">HIGH 信号</div>                </div>                <div style="background:linear-gradient(135deg,#11998e,#38ef7d);border-radius:12px;padding:16px;color:white;text-align:center;">                    <div style="font-size:28px;font-weight:bold;" id="rtsSourceHealth">--</div>                    <div style="font-size:12px;opacity:0.85;">数据源健康</div>                </div>            </div>            <div class="card">                <div class="card-title">                    <span>信号管道状态</span>                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadRTSStatus()">刷新</button>                </div>                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div class="card" style="margin:0;">
+                <div class="card-title">
+                    <span>裁决信息源明细 (6维度)</span>
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadArbitrationSources()">刷新</button>
+                    <span id="rtsSrcRefreshTime" style="font-size:10px;color:#888;margin-left:6px;"></span>
+                </div>
+                <div style="font-size:11px;padding:8px 0;">
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead>
+                            <tr style="border-bottom:1px solid #333;">
+                                <th style="text-align:left;padding:6px 10px;color:#aaa;width:22%;">维度</th>
+                                <th style="text-align:center;padding:6px 10px;color:#aaa;width:16%;">状态</th>
+                                <th style="text-align:center;padding:6px 10px;color:#aaa;width:16%;">成功率</th>
+                                <th style="text-align:center;padding:6px 10px;color:#aaa;width:16%;">熔断器</th>
+                                <th style="text-align:center;padding:6px 10px;color:#aaa;width:15%;">请求数</th>
+                                <th style="text-align:center;padding:6px 10px;color:#aaa;width:15%;">延迟</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rtsSrcTableBody">
+                            <tr><td colspan="6" style="text-align:center;color:#666;padding:12px;">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                                        <div id="rtsSrcCacheInfo" style="margin-top:6px;font-size:10px;color:#666;"></div>
+                </div>
+            </div>
+            <!-- pytdx 实时数据面板 -->
+            <div class="card" style="margin-top:8px;">
+                <div class="card-title">
+                    <span>pytdx 实时数据 (4维度)</span>
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadTdxRealtime()">刷新</button>
+                    <span id="tdxRealtimeTime" style="font-size:10px;color:#888;margin-left:6px;"></span>
+                </div>
+                <div id="tdxRealtimeBody" style="font-size:11px;padding:6px 0;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;">
+                        <div id="tdxPanelTrend" style="background:#f0fdf4;border-radius:8px;padding:8px;text-align:center;">
+                            <div style="font-size:10px;color:#666;">大盘趋势</div>
+                            <div id="tdxTrendVal" style="font-size:16px;font-weight:700;">--</div>
+                            <div id="tdxTrendDetail" style="font-size:9px;color:#888;">加载中...</div>
+                        </div>
+                        <div id="tdxPanelFund" style="background:#f0f4ff;border-radius:8px;padding:8px;text-align:center;">
+                            <div style="font-size:10px;color:#666;">基本面(600519)</div>
+                            <div id="tdxFundVal" style="font-size:16px;font-weight:700;">--</div>
+                            <div id="tdxFundDetail" style="font-size:9px;color:#888;">加载中...</div>
+                        </div>
+                        <div id="tdxPanelMoney" style="background:#fff7ed;border-radius:8px;padding:8px;text-align:center;">
+                            <div style="font-size:10px;color:#666;">资金流(000001)</div>
+                            <div id="tdxMoneyVal" style="font-size:16px;font-weight:700;">--</div>
+                            <div id="tdxMoneyDetail" style="font-size:9px;color:#888;">加载中...</div>
+                        </div>
+                        <div id="tdxPanelSector" style="background:#fef2f2;border-radius:8px;padding:8px;text-align:center;">
+                            <div style="font-size:10px;color:#666;">板块轮动</div>
+                            <div id="tdxSectorVal" style="font-size:16px;font-weight:700;">--</div>
+                            <div id="tdxSectorDetail" style="font-size:9px;color:#888;">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </div></div>
+            </div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+<div class="card" style="margin:0;"><div class="card-title"><span>原始技术信号</span></div><div id="rawSignalDisplay" style="font-size:11px;max-height:250px;overflow-y:auto;position:relative;"><div class="empty-msg">加载中...</div><div id="rtsErrorOverlay" style="display:none;position:absolute;bottom:0;left:0;right:0;background:#fff3cd;color:#856404;padding:6px 10px;font-size:11px;text-align:center;z-index:5;border-radius:4px;"></div></div></div><div class="card" style="margin:0;"><div class="card-title"><span>裁决信号</span></div><div id="rtsArbDisplay" style="font-size:11px;max-height:250px;overflow-y:auto;"><div class="empty-msg">等待裁决...</div></div></div></div><div id="rtsPipelineLatency" style="font-size:12px;color:#555;line-height:2;">                    <div class="empty-msg">加载中...</div>                </div>            </div>            <div class="card">                <div class="card-title">                    <span>最近裁决记录</span>                    <span style="font-size:11px;color:#888;font-weight:400;margin-left:8px;" id="sigLogTotal">--</span>                    <span style="flex:1"></span>                    <button class="action-btn" style="font-size:10px;padding:2px 8px;" onclick="exportSignalLog()">⬇ 导出MD</button>                    <button class="action-btn" style="margin-left:6px;font-size:10px;padding:2px 8px;" onclick="refreshSignalLog()">刷新</button>                </div>                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding:6px 0;border-bottom:1px solid #eee;">                                        <input id="fltSymbol" placeholder="代码" style="width:70px;font-size:11px;padding:2px 4px;" oninput="_debounce(filterSignalLog,200)">
+                    <input id="fltName" placeholder="名称" style="width:70px;font-size:11px;padding:2px 4px;" oninput="_debounce(filterSignalLog,200)">                    <select id="fltDirection" style="font-size:11px;padding:2px 4px;" onchange="filterSignalLog()">                        <option value="">方向</option><option value="BUY">买入</option><option value="SELL">卖出</option>                    </select>                    <select id="fltLevel" style="font-size:11px;padding:2px 4px;" onchange="filterSignalLog()">                        <option value="">级别</option><option value="HIGH">高</option><option value="MEDIUM">中</option><option value="LOW">低</option>                    </select>                    <select id="fltStatus" style="font-size:11px;padding:2px 4px;" onchange="filterSignalLog()">                        <option value="">状态</option><option value="实时">实时</option><option value="回测">回测</option>                    </select>                    <span style="font-size:11px;color:#888;">每页</span>                    <select id="sigPageSize" style="font-size:11px;padding:2px 4px;" onchange="filterSignalLog()">                        <option value="20">20</option><option value="50">50</option><option value="100">100</option>                    </select>                </div>                <div id="rtsSignalLog" style="font-size:12px;overflow-x:auto;">                    <div class="empty-msg">加载中...</div>                </div>                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">                    <span style="font-size:11px;color:#888;" id="sigLogPageInfo">第 1 页</span>                    <div style="display:flex;gap:4px;">                        <button class="action-btn" style="font-size:10px;padding:2px 8px;" id="sigLogPrevBtn" onclick="prevSigPage()">◀ 上一页</button>                        <button class="action-btn" style="font-size:10px;padding:2px 8px;" id="sigLogNextBtn" onclick="nextSigPage()">下一页 ▶</button>                    </div>                </div>            </div>            <!-- Step 10: 实盘交易反馈 -->            <div class="card" style="margin-top:12px;">                <div class="card-title"><span>实盘交易反馈</span><button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadTradeFeedback()">刷新</button></div>                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">                    <div>                        <div style="font-size:12px;font-weight:600;margin-bottom:6px;">录入交易</div>                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">                            <select id="tradeSignalId" style="font-size:11px;padding:3px 6px;border:1px solid #ddd;border-radius:4px;min-width:120px;">                                <option value="">选择信号ID</option>                            </select>                            <select id="tradeDirection" style="font-size:11px;padding:3px 6px;border:1px solid #ddd;border-radius:4px;">                                <option value="BUY">买入</option><option value="SELL">卖出</option>                            </select>                            <input type="number" id="tradePrice" placeholder="价格" style="width:70px;font-size:11px;padding:3px 6px;border:1px solid #ddd;border-radius:4px;" step="0.01">                            <input type="number" id="tradeVolume" placeholder="数量" style="width:60px;font-size:11px;padding:3px 6px;border:1px solid #ddd;border-radius:4px;">                            <button class="action-btn" style="font-size:11px;padding:4px 10px;" onclick="submitTrade()">提交</button>                        </div>                        <div id="tradeResult" style="font-size:11px;color:#888;margin-top:4px;"></div>                    </div>                    <div>                        <div style="font-size:12px;font-weight:600;margin-bottom:6px;">信号准确率</div>                        <div id="tradeStats" style="font-size:11px;color:#555;line-height:1.6;">                            <div class="empty-msg">加载中...</div>                        </div>                    </div>                </div>            </div>            <div class="card" style="margin-top:12px;">                            <div class="card" style="margin-top:12px;">
+                <div class="card-title"><span>向量库清理</span></div>
+                <div style="font-size:11px;color:#888;margin-bottom:6px;">
+                    <span id="vecSummary">扫描中...</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                    <button class="action-btn" style="font-size:11px;padding:4px 12px;background:#f57c00;" onclick="doVectorScan()">扫描</button>
+                    <button class="action-btn" style="font-size:11px;padding:4px 12px;background:#e53935;" onclick="doVectorClean()">清除</button>
+                    <button class="action-btn" style="font-size:11px;padding:4px 12px;background:#e53935;" onclick="if(confirm('确认清空整个 RTS 合集? 不可恢复!')){var r=document.getElementById('vecResult');r.textContent='清空中...';fetchWithTimeout('/api/vector/clear-rts',8000,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true})}).then(function(d){r.textContent='已清除: '+d.removed+'条'}).catch(function(e){r.textContent='清空失败'})}">清空 RTS 合集</button>
+                </div>
+                <span id="vecResult" style="font-size:11px;color:#888;margin-left:4px;"></span>
+            </div>
+            <div class="card" style="margin-top:12px;">
+                <div class="card-title"><span>Webhook 通知配置</span></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div>
+                        <label style="font-size:11px;color:#666;">企业微信</label>
+                        <input id="whWechat" style="width:100%;font-size:11px;padding:4px;border:1px solid #ddd;border-radius:4px;" placeholder="https://qyapi.weixin.qq.com/...">
+                    </div>
+                    <div>
+                        <label style="font-size:11px;color:#666;">自定义 Webhook</label>
+                        <input id="whCustom" style="width:100%;font-size:11px;padding:4px;border:1px solid #ddd;border-radius:4px;" placeholder="https://...">
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+                    <label style="font-size:11px;color:#666;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                        <input id="whEnabled" type="checkbox"> 启用
+                    </label>
+                    <button class="action-btn" style="font-size:11px;padding:4px 12px;" onclick="saveWebhook()">保存</button>
+                    <span id="whResult" style="font-size:11px;color:#888;"></span>
+                </div>
+            </div>
+            <!-- 胶囊管理弹窗 -->
+<div id="capsuleModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:99999;justify-content:center;align-items:center;" onclick="if(event.target===this)hideAddCapsuleModal()">
+    <div style="background:#fff;border-radius:12px;padding:20px;width:520px;max-width:90vw;max-height:80vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span style="font-weight:600;font-size:15px;">管理认知胶囊</span>
+            <span style="cursor:pointer;font-size:20px;color:#888;" onclick="hideAddCapsuleModal()">&times;</span>
+        </div>
+
+        <!-- 现有胶囊列表 -->
+        <div id="capsuleManagerList" style="margin-bottom:12px;max-height:200px;overflow-y:auto;border:1px solid #eee;border-radius:8px;padding:8px;">
+            <div class="empty-msg">加载中...</div>
+        </div>
+
+        <!-- 新增胶囊 -->
+        <div style="border-top:1px solid #eee;padding-top:12px;">
+            <div style="font-weight:600;font-size:13px;margin-bottom:8px;">+ 新增认知胶囊</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+                <input id="capsuleNewName" type="text" placeholder="胶囊名称（如：认知胶囊_14_xxx）" style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:12px;">
+                <textarea id="capsuleNewContent" rows="6" placeholder="粘贴Markdown内容..." style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:12px;resize:vertical;font-family:monospace;"></textarea>
+                <div style="display:flex;gap:6px;justify-content:flex-end;">
+                    <span id="capsuleAddResult" style="font-size:11px;flex:1;color:#888;"></span>
+                    <button class="action-btn" onclick="doAddCapsule()" style="font-size:12px;padding:4px 16px;">创建</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,610 @@
+{
+  "servers": [
+    {
+      "host": "60.191.117.167",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "latency_ms": 43,
+      "pytdx_ok": true
+    },
+    {
+      "host": "60.12.136.250",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "latency_ms": 43,
+      "pytdx_ok": true
+    },
+    {
+      "host": "sztdx.gtjas.com",
+      "port": 7709,
+      "name": "国泰君安深圳",
+      "builtin": true,
+      "latency_ms": 47,
+      "pytdx_ok": true
+    },
+    {
+      "host": "58.251.33.227",
+      "port": 443,
+      "name": "防屏蔽端口1",
+      "builtin": true,
+      "latency_ms": 48,
+      "pytdx_ok": true
+    },
+    {
+      "host": "jstdx.gtjas.com",
+      "port": 7709,
+      "name": "国泰君安江苏",
+      "builtin": true,
+      "latency_ms": 49,
+      "pytdx_ok": true
+    },
+    {
+      "host": "115.238.90.165",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "latency_ms": 50,
+      "pytdx_ok": true
+    },
+    {
+      "host": "115.238.56.198",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "latency_ms": 53,
+      "pytdx_ok": true
+    },
+    {
+      "host": "218.75.126.9",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "latency_ms": 60,
+      "pytdx_ok": true
+    },
+    {
+      "host": "180.153.18.170",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "latency_ms": 62,
+      "pytdx_ok": true
+    },
+    {
+      "host": "shtdx.gtjas.com",
+      "port": 7709,
+      "name": "国泰君安上海",
+      "builtin": true,
+      "latency_ms": 76,
+      "pytdx_ok": true
+    },
+    {
+      "host": "106.120.74.86",
+      "port": 7711,
+      "name": "北京行情主站1",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "113.105.73.88",
+      "port": 7709,
+      "name": "深圳行情主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "113.105.73.88",
+      "port": 7711,
+      "name": "深圳行情主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "114.80.80.222",
+      "port": 7711,
+      "name": "上海行情主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "117.184.140.156",
+      "port": 7711,
+      "name": "移动行情主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "119.147.171.206",
+      "port": 443,
+      "name": "广州行情主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "119.147.171.206",
+      "port": 80,
+      "name": "广州行情主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "218.108.50.178",
+      "port": 7711,
+      "name": "杭州行情主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "221.194.181.176",
+      "port": 7711,
+      "name": "北京行情主站2",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "106.120.74.86",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "112.95.140.74",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "112.95.140.92",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "112.95.140.93",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "114.67.61.70",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "114.80.149.19",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "114.80.149.22",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "114.80.149.84",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "114.80.80.222",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "117.184.140.156",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "119.147.164.60",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "119.147.171.206",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "119.29.51.30",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "121.14.104.70",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "121.14.104.72",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "121.14.110.194",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "121.14.2.7",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "123.125.108.23",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "123.125.108.24",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "124.160.88.183",
+      "port": 7709,
+      "name": "天津主站",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "180.153.18.17",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "180.153.18.171",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "180.153.39.51",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "218.108.47.69",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "218.108.50.178",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "218.108.98.244",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "218.9.148.108",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "221.194.181.176",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "59.173.18.69",
+      "port": 7709,
+      "name": "招商武汉",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "60.28.29.69",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.135.142.73",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.135.142.88",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.152.107.168",
+      "port": 7721,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.152.249.56",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.153.144.179",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.153.209.138",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.153.209.139",
+      "port": 7709,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "hq.cjis.cn",
+      "port": 7709,
+      "name": "中信建投",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "hq1.daton.com.cn",
+      "port": 7709,
+      "name": "大通证券",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "113.105.142.162",
+      "port": 7721,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "23.129.245.199",
+      "port": 7721,
+      "name": "",
+      "builtin": false,
+      "pytdx_ok": false
+    },
+    {
+      "host": "hq2.cjis.cn",
+      "port": 7709,
+      "name": "通达信网通",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "hq3.cjis.cn",
+      "port": 7709,
+      "name": "通达信联通",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "tdx.cjis.cn",
+      "port": 7709,
+      "name": "通达信总部",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.144.233.88",
+      "port": 443,
+      "name": "防屏蔽端口2",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "119.147.86.168",
+      "port": 443,
+      "name": "决策家深圳电信",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.152.107.168",
+      "port": 7709,
+      "name": "决策家上海电信",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "219.143.206.35",
+      "port": 443,
+      "name": "决策家北京电信",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "125.71.28.133",
+      "port": 443,
+      "name": "决策家成都电信",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "180.168.131.163",
+      "port": 443,
+      "name": "决策家上海",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "183.63.74.131",
+      "port": 443,
+      "name": "决策家广州电信",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "121.14.110.222",
+      "port": 7709,
+      "name": "招商深圳",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "121.14.62.150",
+      "port": 7709,
+      "name": "招商广州",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "210.51.186.198",
+      "port": 7709,
+      "name": "招商北京",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "61.135.142.71",
+      "port": 7709,
+      "name": "招商北京4",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "221.236.13.218",
+      "port": 7709,
+      "name": "招商成都",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "222.73.49.2",
+      "port": 7709,
+      "name": "招商上海",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "221.231.138.245",
+      "port": 7709,
+      "name": "招商南京",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "125.211.218.99",
+      "port": 7709,
+      "name": "招商哈尔滨",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "218.66.102.27",
+      "port": 7709,
+      "name": "招商福州",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "202.109.73.2",
+      "port": 7709,
+      "name": "光大证券上海",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "59.42.250.1",
+      "port": 7709,
+      "name": "广发证券广州",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "121.36.81.195",
+      "port": 7709,
+      "name": "天风证券",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "112.74.214.43",
+      "port": 7709,
+      "name": "平安证券深圳",
+      "builtin": true,
+      "pytdx_ok": false
+    },
+    {
+      "host": "60.12.136.250",
+      "port": 7721,
+      "name": "天津证券",
+      "builtin": true,
+      "pytdx_ok": false
+    }
+  ],
+  "current_index": 0,
+  "data_source": "pytdx",
+  "saved_at": "2026-06-18T16:56:15",
+  "primary_server": "60.191.117.167:7709",
+  "stats": {
+    "total": 84,
+    "verified": 10
+  }
+}

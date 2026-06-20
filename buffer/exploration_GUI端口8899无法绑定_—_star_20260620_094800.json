@@ -1,0 +1,30 @@
+{
+  "task": "GUI端口8899无法绑定 — start_gui进程存活但uvicorn不监听",
+  "root_cause": "ChromaDB ONNX模型下载(all-MiniLM-L6-v2, ~79MB)导致startup_event阻塞54秒。在此期间cfa_agent每5秒的健康检查发现端口未就绪，触发进程终止→重启循环。ONNX缓存后(startup耗时降至~3秒)端口及时就绪，服务稳定",
+  "chain": "tools/_gui_server.py(startup_event, 54s ONNX下载) → tools/cfa_agent.py(_check_subprocess_health, 每5s) → 端口未就绪 → terminate → restart → 3轮循环后ONNX缓存完成 → 稳定运行",
+  "total_depth": 2,
+  "nodes": [
+    {
+      "step": 0,
+      "file": "tools/_gui_server.py",
+      "findings": "start",
+      "next_target": "",
+      "ts": 1781947744.9739504
+    },
+    {
+      "step": 1,
+      "file": "tools/_gui_server.py:main()",
+      "findings": "main() 流程: 1. _redirect_stdio() 2. 解析参数(默认0.0.0.0:8899) 3. check_port_available (0.0.0.0:8899) 4. archive_thread.start() 5. uvicorn.run(app, host, port, log_level=info)",
+      "next_target": "cfa_agent.py 如何启动 GUI 子进程",
+      "ts": 1781947838.6245837
+    },
+    {
+      "step": 2,
+      "file": "tools/cfa_agent.py:SubprocessManager.start_daemon()",
+      "findings": "GUI子进程: cmd=[sys.executable, start_gui.py], stdout=DEVNULL, stderr=DEVNULL — uvicorn启动错误被吞",
+      "next_target": "_gui_server.py 中 uvicorn config + event loop",
+      "ts": 1781947960.2952855
+    }
+  ],
+  "concluded_at": "2026-06-20T09:48:00.436768"
+}

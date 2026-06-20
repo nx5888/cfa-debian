@@ -1,0 +1,434 @@
+{
+  "manifest_version": "1.1",
+  "description": "CFA 认知胶囊依赖清单 — 加载顺序、优先级、冲突策略（经验蒸馏扩展版）",
+  "updated": "2026-06-08",
+  "total_capsules": 38,
+  "load_order": [
+    {
+      "id": 1,
+      "name": "宪法与身份认知",
+      "level": "constitutional",
+      "depends_on": []
+    },
+    {
+      "id": 2,
+      "name": "架构总览",
+      "level": "architectural",
+      "depends_on": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "name": "审批与闸门体系",
+      "level": "architectural",
+      "depends_on": [
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "name": "感知与白名单",
+      "level": "architectural",
+      "depends_on": [
+        1
+      ]
+    },
+    {
+      "id": 5,
+      "name": "容灾与自我修复",
+      "level": "architectural",
+      "depends_on": [
+        1
+      ]
+    },
+    {
+      "id": 6,
+      "name": "启动协议与分层加载",
+      "level": "architectural",
+      "depends_on": [
+        1,
+        18
+      ]
+    },
+    {
+      "id": 7,
+      "name": "向量库与知识管理",
+      "level": "architectural",
+      "depends_on": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 8,
+      "name": "进化机制",
+      "level": "architectural",
+      "depends_on": [
+        1,
+        22
+      ]
+    },
+    {
+      "id": 9,
+      "name": "开发文档浓缩",
+      "level": "reference",
+      "depends_on": []
+    },
+    {
+      "id": 10,
+      "name": "RTS开发文档浓缩",
+      "level": "reference",
+      "depends_on": [
+        20
+      ]
+    },
+    {
+      "id": 11,
+      "name": "全自动机制注册表",
+      "level": "module",
+      "depends_on": [
+        2,
+        22
+      ]
+    },
+    {
+      "id": 12,
+      "name": "CFA统一安全防护体系",
+      "level": "architectural",
+      "depends_on": [
+        17
+      ]
+    },
+    {
+      "id": 13,
+      "name": "CFA共生体系与野生架构师创造力触发模式",
+      "level": "architectural",
+      "depends_on": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Qwen3.7-Max思考模式深度评估CFA系统",
+      "level": "reference",
+      "depends_on": []
+    },
+    {
+      "id": 15,
+      "name": "CFA-RTS_V7-Lite全域数据加工厂轻量化设计方案",
+      "level": "reference",
+      "depends_on": [
+        20
+      ]
+    },
+    {
+      "id": 16,
+      "name": "盘古智能体在股票量化交易中的认知与风控体系",
+      "level": "module",
+      "depends_on": [
+        20
+      ]
+    },
+    {
+      "id": 17,
+      "name": "纵深安全防御体系",
+      "level": "module",
+      "depends_on": [
+        1,
+        19
+      ]
+    },
+    {
+      "id": 18,
+      "name": "守护进程与生命周期管理",
+      "level": "module",
+      "depends_on": [
+        1,
+        21
+      ]
+    },
+    {
+      "id": 19,
+      "name": "许可与数据保护",
+      "level": "module",
+      "depends_on": [
+        1
+      ]
+    },
+    {
+      "id": 20,
+      "name": "量化交易核心引擎",
+      "level": "module",
+      "depends_on": [
+        21
+      ]
+    },
+    {
+      "id": 21,
+      "name": "网络通信与ZeroMQ总线",
+      "level": "module",
+      "depends_on": [
+        1
+      ]
+    },
+    {
+      "id": 22,
+      "name": "认知引擎与记忆系统",
+      "level": "architectural",
+      "depends_on": [
+        1,
+        7
+      ]
+    },
+    {
+      "id": 23,
+      "name": "配置热加载与验证体系",
+      "level": "module",
+      "depends_on": [
+        1,
+        19
+      ]
+    },
+    {
+      "id": 24,
+      "name": "风控信用与弹性体系",
+      "level": "module",
+      "depends_on": [
+        1,
+        17,
+        20
+      ]
+    },
+    {
+      "id": 25,
+      "name": "文件系统与存储体系",
+      "level": "module",
+      "depends_on": [
+        1
+      ]
+    },
+    {
+      "id": 26,
+      "name": "GUI交互与可视化体系",
+      "level": "module",
+      "depends_on": [
+        21
+      ]
+    },
+    {
+      "id": 27,
+      "name": "知识归档与G-E7执法体系",
+      "level": "module",
+      "depends_on": [
+        1,
+        7
+      ]
+    },
+    {
+      "id": 28,
+      "name": "文档与任务管理体系",
+      "level": "module",
+      "depends_on": [
+        22,
+        27
+      ]
+    },
+    {
+      "id": 29,
+      "name": "GUI稳定性治理与修复技法",
+      "level": "module",
+      "depends_on": [
+        26
+      ]
+    },
+    {
+      "id": 30,
+      "name": "向量化运维与并发治理",
+      "level": "module",
+      "depends_on": [
+        7,
+        21
+      ]
+    },
+    {
+      "id": 31,
+      "name": "审批系统交互演进",
+      "level": "module",
+      "depends_on": [
+        3,
+        26
+      ]
+    },
+    {
+      "id": 32,
+      "name": "部署打包与质量保证",
+      "level": "module",
+      "depends_on": [
+        25
+      ]
+    },
+    {
+      "id": 33,
+      "name": "告警治理与运维监控",
+      "level": "module",
+      "depends_on": [
+        24
+      ]
+    },
+    {
+      "id": 34,
+      "name": "API基础设施与模型链高可用",
+      "level": "module",
+      "depends_on": [
+        14,
+        21
+      ]
+    },
+    {
+      "id": 35,
+      "name": "FCG循环与认知进化运维",
+      "level": "module",
+      "depends_on": [
+        22
+      ]
+    },
+    {
+      "id": 36,
+      "name": "会话上下文与开发引导方法论",
+      "level": "module",
+      "depends_on": [
+        6,
+        27
+      ]
+    },
+    {
+      "id": 37,
+      "name": "核心Agent能力+记忆系统补强方案v3.1",
+      "level": "architectural",
+      "depends_on": [
+        22
+      ]
+    },
+    {
+      "id": 38,
+      "name": "CFA完整架构与实现机制思维导图",
+      "level": "reference",
+      "depends_on": [
+        2
+      ]
+    }
+  ],
+  "conflict_resolution": {
+    "strategy": "priority_based",
+    "priority_order": [
+      "constitutional",
+      "architectural",
+      "module",
+      "reference"
+    ],
+    "rules": [
+      "constitutional (宪法级) 覆盖所有下级 — 胶囊01 最高",
+      "architectural (架构级) 覆盖 module 和 reference",
+      "module (模块级) 不可覆盖 constitutional 和 architectural，可覆盖 reference",
+      "reference (参考级) 最低优先级，任何冲突都被覆盖"
+    ]
+  },
+  "domains": {
+    "network_communication": [
+      21,
+      26
+    ],
+    "filesystem_storage": [
+      25
+    ],
+    "gui_dashboard": [
+      26,
+      29
+    ],
+    "gui_stability_ops": [
+      29
+    ],
+    "subprocess_lifecycle": [
+      18
+    ],
+    "cognitive_engine": [
+      8,
+      11,
+      22
+    ],
+    "fcg_operations": [
+      35
+    ],
+    "verification_self_check": [
+      23
+    ],
+    "defense_security": [
+      12,
+      17,
+      19
+    ],
+    "config_hotreload": [
+      23
+    ],
+    "license_protection": [
+      19
+    ],
+    "archive_knowledge": [
+      27
+    ],
+    "task_doc_management": [
+      28
+    ],
+    "risk_control_credit": [
+      24
+    ],
+    "alert_operations": [
+      33
+    ],
+    "quant_trading": [
+      10,
+      15,
+      16,
+      20
+    ],
+    "architecture": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      13
+    ],
+    "approval_interaction": [
+      31
+    ],
+    "vector_operations": [
+      30
+    ],
+    "deploy_quality_assurance": [
+      32
+    ],
+    "api_infrastructure": [
+      34
+    ],
+    "session_development": [
+      36
+    ],
+    "cognitive_enhancement": [
+      37
+    ],
+    "architecture_overview": [
+      38
+    ]
+  },
+  "cognitive_coverage": {
+    "total_domains": 24,
+    "covered_domains": 24,
+    "coverage_pct": 100,
+    "note": "14原域 + 10经验蒸馏新域，胶囊从36→38"
+  }
+}

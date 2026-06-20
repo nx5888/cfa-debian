@@ -1,0 +1,190 @@
+<script>
+
+// ═══ 性能 tab ═══
+
+async function loadPerf() {
+
+    try {
+
+        const r = await fetchWithTimeout('/api/agent/perf-report', 8000);
+
+        const d = r;
+
+        let html = '<div class="stat-row">';
+
+        if (d.current) {
+
+            html += `<div class="stat-box"><div class="num">${d.current.cpu_percent ?? '--'}%</div><div class="lbl">CPU</div></div>`;
+
+            html += `<div class="stat-box"><div class="num">${(d.current.mem_mb ?? 0).toFixed(1)}MB</div><div class="lbl">内存</div></div>`;
+
+            html += `<div class="stat-box"><div class="num">${d.current.threads ?? '--'}</div><div class="lbl">线程</div></div>`;
+
+            html += `<div class="stat-box"><div class="num">${d.sample_count ?? 0}</div><div class="lbl">采样</div></div>`;
+
+        }
+
+        html += '</div>';
+
+        if (d.average) {
+
+            html += `<div style="font-size:12px;color:#888;margin-top:8px;">均值: CPU ${(d.average.cpu_percent||0).toFixed(1)}% / 内存 ${(d.average.mem_mb||0).toFixed(1)}MB / 线程 ${(d.average.threads||0).toFixed(1)}</div>`;
+
+        }
+
+        doc('perfReport').innerHTML = html || '<div class="empty-msg">无数据</div>';
+
+    } catch(e) { doc('perfReport').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+
+
+    try {
+
+        const h = await fetchWithTimeout('/api/health', 8000);
+
+        doc('htScore').textContent = h.health_score ?? '--';
+
+    // 硬件监控
+
+    try {
+
+        var hw = await fetchWithTimeout('/api/hw/monitor', 8000);
+
+        var el = document.getElementById('hwFreq');
+
+        if (el && hw.freq) el.textContent = hw.freq.current + ' / ' + hw.freq.max + ' MHz';
+
+        
+
+        el = document.getElementById('hwDown');
+
+        if (el && hw.net) el.textContent = (hw.net.down_kbps > 1024 ? (hw.net.down_kbps/1024).toFixed(1) + ' MB/s' : hw.net.down_kbps + ' KB/s');
+
+        el = document.getElementById('hwUp');
+
+        if (el && hw.net) el.textContent = (hw.net.up_kbps > 1024 ? (hw.net.up_kbps/1024).toFixed(1) + ' MB/s' : hw.net.up_kbps + ' KB/s');
+
+        el = document.getElementById('hwDisk');
+
+        if (el && hw.disk) el.textContent = hw.disk.free_gb + ' / ' + hw.disk.total_gb + ' GB';
+
+    } catch(e) { console.error("perf.html:", e); }
+
+        doc('htCache').textContent = ((h.cache_hit_rate != null ? h.cache_hit_rate : h.cache_file_count) || '--') + '%';
+
+        doc('htMode').textContent = h.runtime_mode ?? '--';
+
+    } catch(e) { console.error("perf.html:", e); }
+
+}
+
+
+
+async function exportBaseline() {
+
+    const btn = document.querySelector('#tab-perf .action-btn');
+
+    const result = doc('baselineExportResult');
+
+    btn.disabled = true; result.textContent = '导出中...';
+
+    try {
+
+        const d = await fetchWithTimeout('/api/baseline/export', 8000);
+
+        if (d.status === 'ok') {
+
+            result.innerHTML = '<span style="color:#2e7d32">已导出: ' + d.metrics + '个指标</span>';
+
+        } else {
+
+            result.innerHTML = '<span style="color:#e53935">' + (d.error || '失败') + '</span>';
+
+        }
+
+    } catch(e) {
+
+        result.innerHTML = '<span style="color:#e53935">请求失败</span>';
+
+    }
+
+    btn.disabled = false;
+
+}
+
+</script>
+
+            <div class="card">
+
+                <div class="card-title">详细性能报告</div>
+
+                <div id="perfReport"><div class="empty-msg">加载中...</div></div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">硬件监控</div>
+
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+
+                    <div style="background:#f8f9fa;border-radius:8px;padding:10px 14px;font-size:12px;min-width:110px;text-align:center;">
+
+                        <div style="color:#888;font-size:10px;margin-bottom:2px;">CPU频率</div>
+
+                        <b id="hwFreq" style="color:#1976d2;font-size:14px;">--</b>
+
+                    </div>
+
+                    <div style="background:#f8f9fa;border-radius:8px;padding:10px 14px;font-size:12px;min-width:110px;text-align:center;">
+
+                        <div style="color:#888;font-size:10px;margin-bottom:2px;">下载</div>
+
+                        <b id="hwDown" style="color:#1976d2;font-size:14px;">--</b>
+
+                    </div>
+
+                    <div style="background:#f8f9fa;border-radius:8px;padding:10px 14px;font-size:12px;min-width:110px;text-align:center;">
+
+                        <div style="color:#888;font-size:10px;margin-bottom:2px;">上传</div>
+
+                        <b id="hwUp" style="color:#f57c00;font-size:14px;">--</b>
+
+                    </div>
+
+                    <div style="background:#f8f9fa;border-radius:8px;padding:10px 14px;font-size:12px;min-width:110px;text-align:center;">
+
+                        <div style="color:#888;font-size:10px;margin-bottom:2px;">磁盘</div>
+
+                        <b id="hwDisk" style="color:#666;font-size:14px;">--</b>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">健康趋势</div>
+
+                <div class="stat-row">
+
+                    <div class="stat-box"><div class="num" id="htScore">--</div><div class="lbl">健康分</div></div>
+
+                    <div class="stat-box"><div class="num" id="htCache">--</div><div class="lbl">热缓存加载率</div></div>
+
+                    <div class="stat-box"><div class="num" id="htMode">--</div><div class="lbl">运行模式</div></div>
+
+                </div>
+
+                <div style="margin-top:12px;">
+
+                    <button class="action-btn" onclick="exportBaseline()" style="font-size:11px;padding:4px 12px;">导出基线画像</button>
+
+                    <span id="baselineExportResult" style="font-size:11px;color:#888;margin-left:8px;"></span>
+
+                </div>
+
+            </div>
+

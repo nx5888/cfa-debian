@@ -1,0 +1,13 @@
+{
+  "name": "cfa-docs",
+  "version": "1.0.0",
+  "description": "CFA数字盘古交互式文档站",
+  "scripts": {
+    "dev": "vitepress dev docs",
+    "build": "vitepress build docs",
+    "preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "vitepress": "^1.0.0"
+  }
+}

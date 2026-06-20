@@ -1,0 +1,45 @@
+# CFA 意识流操作系统门控体系断裂修复方案 v9.0 千问三问审计报告
+
+**审计对象**: CFA 意识流操作系统门控体系断裂分析与修复方案 v9.0
+**审计时间**: 2026-06-15 17:42 CST
+**审计人**: 量化交易系统架构师 & 技术审计专家
+**审计结论**: **有条件批准 (Conditionally Approved)** — 需修正 2 项高危缺陷后方可实施
+
+---
+
+## Q1 方案审查（找新工程风险）
+
+### Q1-01 [高危] F0 `read_records_readonly` 反向分块读取存在“首块盲区”与 carry 拼接逻辑缺陷
+*   **严重度**: 🟠 ��危
+*   **问题描述**:
+    在 F0 代码中，`_offset` 初始为 0，循环条件 `while len(result) < limit and _offset < file_size`。
+    当文件小于 `_ACTUAL_READ` (128KB) 时：
+    1.  `_chunk_start = max(0, file_size - 0 - 131072)` → 0
+    2.  `_chunk_size = min(131072, file_size)` → file_size
+    3.  读取整个文件。此时 `raw.endswith(b'\n')` 检查若失败（文件末尾无换行），进入 carry 逻辑。
+    4.  **致命逻辑错误**: 若整个文件无换行（单行 JSON > 文件大小但 < 128KB，或文件本身无尾换行），`_last_nl = raw.rfind(b'\n')` 返回 -1。代码进入 `else` 分支：`_carry = raw; _carry_start = _chunk_start; continue`。
+    5.  下一轮循环：`_offset` 已增加 `file_size`，循环结束。**结果：整个文件内容被存入 `_carry` 但从未被解析，函数返回空列表 `[]`。**
+    6.  即使文件有换行，若最后一行是不完整 JSON（写入中），该不完整行被存入 `_carry`，而前序完整行被解析。但若文件 *只有* 这一行不完整数据，同样返回空。这本身正确，但上述“无尾换行完整文件”场景是严重 Bug。
+*   **修复建议**:
+    在循环结束后，必须处理残留 `_carry`：
+    ```python
+    # 循环结束后补充处理
+    if _carry and len(result) < limit:
+        try:
+            line = _carry.decode('utf-8').strip()
+            if line:
+                record = json.loads(line)
+                if "seq" in record and "datetime" in record:
+                    if not any(r.get("seq") == record.get("seq") for r in result):
+                        result.append(record)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            pass
+    return result[:limit]
+    ```
+    同时，`continue` 后 `_offset` 未回退但 `_carry_start` 记录了位置，需确保下一轮不会重复读取或跳过有效数据。建议重构为：当 `_last_nl == -1` 且 `_chunk_start == 0` 时，直接将整个 raw 作为单行尝试解析，而非存入 carry 等待不存在的下一块。
+
+### Q1-02 [高危] F1 `verify_ai_verification` 的 `time.time_ns()` 降级策略在 Windows 上精度不足
+*   **严重度**: 🟠 高危
+*   **问题描述**:
+    方案声明使用 `time.time_ns()` + `boot_id` 防时钟回拨。但在 Windows Python 3.10 embedded 环境中，`time.time_ns()` 的实际分辨率通常仅为 ~1ms（取决于系统定时器），而非纳秒级。
+    更关键的是：`boot_id` 通过环境变量 

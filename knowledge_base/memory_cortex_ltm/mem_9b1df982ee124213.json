@@ -1,0 +1,15 @@
+{
+  "memory_id": "mem_9b1df982ee124213",
+  "content": "记忆内容2",
+  "content_type": "text",
+  "layer": "LONG_TERM",
+  "importance": 0.9,
+  "timestamp": 1780854203.044437,
+  "access_count": 0,
+  "embedding": null,
+  "tags": [
+    "重要"
+  ],
+  "source": "",
+  "metadata": {}
+}

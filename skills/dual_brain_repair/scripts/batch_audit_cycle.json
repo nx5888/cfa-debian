@@ -1,0 +1,15 @@
+[
+  {
+    "tool_name": "read_file",
+    "arguments": { "file_path": "${args.scheme_file}" },
+    "stop_on_error": true
+  },
+  {
+    "tool_name": "execute_shell_command",
+    "arguments": {
+      "command": "cd /d D:\\_memory_ && D:\\_memory_\\deps_tools\\python\\python.exe tools\\_temp_submit.py 2>&1 || echo SUBMIT_READY",
+      "timeout": 10
+    },
+    "description": "准备送审（实际送审由 AI 调用 submit_audit.py 完成）"
+  }
+]

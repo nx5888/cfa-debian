@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA API完整参考</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+        }
+        .back-link:hover { text-decoration: underline; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        h2 { color: #667eea; margin: 30px 0 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        h3 { color: #764ba2; margin: 20px 0 10px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; }
+        pre { background: #f5f5f5; padding: 15px; border-radius: 8px; overflow-x: auto; margin: 15px 0; }
+        pre code { background: none; padding: 0; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge-success { background: #48bb78; color: white; }
+        .badge-warning { background: #ed8936; color: white; }
+        .info-box { background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/help/" class="back-link">← 返回文档站首页</a>
+        <h1>📚 API完整参考</h1>
+        <div class="subtitle">生成时间: 2026-06-18 | API端点总数: 264个 | 基础URL: http://localhost:8899</div>
+        
+        <h2>1. 健康与状态监控</h2>
+        <table>
+            <tr><th>端点</th><th>方法</th><th>说明</th><th>状态</th></tr>
+            <tr><td><code>/api/health</code></td><td>GET</td><td>系统健康评分（含breakdown明细）</td><td><span class="badge badge-success">✅ 返回评分75</span></td></tr>
+            <tr><td><code>/api/status/counts</code></td><td>GET</td><td>工具/知识库/对话统计</td><td><span class="badge badge-success">✅ tools:18765</span></td></tr>
+            <tr><td><code>/api/status/conversation</code></td><td>GET</td><td>对话年龄与手递交桥</td><td><span class="badge badge-success">✅ 42.5小时</span></td></tr>
+            <tr><td><code>/api/status/vector</code></td><td>GET</td><td>向量库状态</td><td><span class="badge badge-success">✅ 33,271条</span></td></tr>
+        </table>
+        
+        <h2>2. Agent状态与控制</h2>
+        <table>
+            <tr><th>端点</th><th>方法</th><th>说明</th></tr>
+            <tr><td><code>/api/agent/status</code></td><td>GET</td><td>基础状态</td></tr>
+            <tr><td><code>/api/agent/full-status</code></td><td>GET</td><td>完整状态（性能/子进程/知识/信任配置）</td></tr>
+            <tr><td><code>/api/agent/file-integrity</code></td><td>GET</td><td>文件完整性检查</td></tr>
+        </table>
+        
+        <div class="info-box">
+            <h3>⚠️ API设计变更说明</h3>
+            <p>以下三个API已合并到 <code>/api/agent/full-status</code>：</p>
+            <ul style="margin: 10px 0 10px 20px;">
+                <li><code>/api/pangu/status</code> → <code>/api/agent/full-status</code></li>
+                <li><code>/api/coordinator</code> → <code>/api/agent/full-status.coordinator</code></li>
+                <li><code>/api/modules</code> → <code>/api/agent/full-status.phase2_modules</code></li>
+            </ul>
+        </div>
+        
+        <h2>3. RTS实时信号系统（18个端点）</h2>
+        <table>
+            <tr><th>端点</th><th>方法</th><th>说明</th></tr>
+            <tr><td><code>/api/rts/status</code></td><td>GET</td><td>RTS状态</td></tr>
+            <tr><td><code>/api/rts/search</code></td><td>GET</td><td>信号搜索</td></tr>
+            <tr><td><code>/api/rts/scan-list</code></td><td>GET/POST</td><td>扫描列表</td></tr>
+            <tr><td><code>/api/rts/credit</code></td><td>GET</td><td>信用评分</td></tr>
+            <tr><td><code>/api/rts/arbitrate</code></td><td>POST</td><td>裁决</td></tr>
+        </table>
+        
+        <h2>API调用示例</h2>
+        <h3>PowerShell</h3>
+        <pre><code># 获取健康状态
+curl.exe http://localhost:8899/api/health
+
+# 获取Agent完整状态
+curl.exe http://localhost:8899/api/agent/full-status</code></pre>
+        
+        <h3>Python</h3>
+        <pre><code>import requests
+
+# 获取健康状态
+response = requests.get('http://localhost:8899/api/health')
+health = response.json()
+print(f"健康评分: {health['health_score']}")</code></pre>
+        
+        <div class="info-box">
+            <p><strong>完整文档</strong>：请查看 <a href="/help/api-reference.md">Markdown源文件</a> 获取264个端点的完整列表。</p>
+        </div>
+    </div>
+</body>
+</html>

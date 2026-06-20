@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA文档站导航说明</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 16px; padding: 40px; box-shadow: 0 8px 40px rgba(0,0,0,0.2); }
+        h1 { color: #667eea; margin-bottom: 20px; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+        .badge-html { background: #48bb78; color: white; }
+        .badge-md { background: #ed8936; color: white; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 12px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+        a { color: #667eea; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .info-box { background: #f0f4ff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 CFA文档站 - 人类友好导航</h1>
+        
+        <div class="info-box">
+            <h3>✅ 问题已修复</h3>
+            <p>之前点击链接会<strong>直接下载Markdown文件</strong>，不符合人类使用习惯。</p>
+            <p>现在提供<strong>HTML渲染版本</strong>，可直接在浏览器中阅读，无需下载！</p>
+        </div>
+        
+        <h2>📖 文档版本说明</h2>
+        <table>
+            <tr><th>类型</th><th>特点</th><th>适用场景</th></tr>
+            <tr>
+                <td><span class="badge badge-html">HTML版本</span></td>
+                <td>✅ 浏览器直接渲染<br>✅ 代码高亮<br>✅ 表格清晰<br>✅ 支持导航</td>
+                <td>日常阅读、快速查阅</td>
+            </tr>
+            <tr>
+                <td><span class="badge badge-md">Markdown源文件</span></td>
+                <td>📄 原始格式<br>📄 完整内容<br>📄 适合编辑</td>
+                <td>复制内容、深度查阅</td>
+            </tr>
+        </table>
+        
+        <h2>🔗 快速访问链接</h2>
+        <table>
+            <tr><th>文档</th><th>HTML版本（推荐）</th><th>Markdown源文件</th></tr>
+            <tr>
+                <td><strong>首页</strong></td>
+                <td><a href="/help/">/help/</a></td>
+                <td><a href="/help/index.md">index.md</a></td>
+            </tr>
+            <tr>
+                <td><strong>API参考</strong></td>
+                <td><a href="/help/api-reference.html">api-reference.html</a></td>
+                <td><a href="/help/api-reference.md">api-reference.md</a></td>
+            </tr>
+            <tr>
+                <td><strong>股票量化</strong></td>
+                <td><a href="/help/agent/quant.html">quant.html</a></td>
+                <td><a href="/help/agent/quant.md">quant.md</a></td>
+            </tr>
+            <tr>
+                <td><strong>执行模式</strong></td>
+                <td><a href="/help/architecture/modes.html">modes.html</a></td>
+                <td><a href="/help/architecture/modes.md">modes.md</a></td>
+            </tr>
+            <tr>
+                <td><strong>RTS架构</strong></td>
+                <td><a href="/help/architecture/rts-architecture.html">rts-architecture.html</a></td>
+                <td><a href="/help/architecture/rts-architecture.md">rts-architecture.md</a></td>
+            </tr>
+            <tr>
+                <td><strong>开发指南</strong></td>
+                <td><a href="/help/develop/getting-started.html">getting-started.html</a></td>
+                <td><a href="/help/develop/getting-started.md">getting-started.md</a></td>
+            </tr>
+        </table>
+        
+        <h2>💡 使用建议</h2>
+        <ul style="margin-left: 20px; line-height: 2;">
+            <li><strong>日常查阅</strong>：使用HTML版本，阅读体验最佳</li>
+            <li><strong>复制代码</strong>：Markdown源文件更易复制</li>
+            <li><strong>搜索内容</strong>：浏览器Ctrl+F搜索HTML页面</li>
+            <li><strong>打印文档</strong>：HTML版本打印效果更佳</li>
+        </ul>
+        
+        <div class="info-box">
+            <h3>🎯 下一步</h3>
+            <p>所有核心文档都已生成HTML版本，点击左侧导航栏即可访问。</p>
+            <p>如需查看更多文档的HTML版本，请告诉我，我会立即生成。</p>
+        </div>
+        
+        <p style="margin-top: 30px; text-align: center; color: #666;">
+            文档版本: v4.8 | 更新时间: 2026-06-18
+        </p>
+    </div>
+</body>
+</html>

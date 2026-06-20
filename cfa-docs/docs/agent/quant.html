@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA 股票量化系统（RTS）</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #667eea; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        h2 { color: #667eea; margin: 30px 0 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        h3 { color: #764ba2; margin: 20px 0 10px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; }
+        pre { background: #f5f5f5; padding: 15px; border-radius: 8px; overflow-x: auto; margin: 15px 0; }
+        pre code { background: none; padding: 0; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge-success { background: #48bb78; color: white; }
+        .info-box { background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea; }
+        .highlight { background: #fff3cd; padding: 2px 6px; border-radius: 4px; color: #856404; font-weight: bold; }
+        ul { margin-left: 20px; margin-bottom: 15px; }
+        li { margin-bottom: 8px; line-height: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/help/" class="back-link">← 返回文档站首页</a>
+        <h1>📈 股票量化系统（RTS）</h1>
+        <div class="subtitle">更新时间: 2026-06-18 | 代码规模: 2,815行（15个文件） | 架构: 双轨并行 | 状态: <span class="badge badge-success">✅ 完整实现</span></div>
+        
+        <div class="info-box">
+            <h3>🎯 核心特性</h3>
+            <ul>
+                <li><strong>24×7调度中枢</strong>: 信号管道巡检→自动裁决→推送→质量监控</li>
+                <li><strong>多维融合裁决</strong>: fusion + FCG语义 + LLM新闻情感 + 历史回测胜率</li>
+                <li><strong>双轨并行</strong>: 实盘/回测信号隔离，永不混淆</li>
+                <li><strong>全HTTP化</strong>: 内置反爬+降级+缓存，零GPU依赖</li>
+            </ul>
+        </div>
+        
+        <h2>架构组成（15个模块）</h2>
+        
+        <h3>1. 盘古RTS管道适配器（457行）</h3>
+        <p><strong>文件</strong>: <code>_rts_pangu_adapter.py</code></p>
+        <ul>
+            <li>在<code>cfa_agent.py</code>主循环中调用<code>run_cycle()</code></li>
+            <li>四大子模块：RTSBridge + ArbitrationEngine + SignalPusher + QualityMonitor</li>
+            <li>扫描清单管理：从<code>_scan_list.json</code>加载监控股票列表</li>
+        </ul>
+        
+        <h3>2. 多源数据采集器（428行）</h3>
+        <p><strong>文件</strong>: <code>_rts_source.py</code></p>
+        <ul>
+            <li><span class="highlight">全HTTP化，零GPU</span>：内置反爬+降级+缓存</li>
+            <li><strong>AntiCrawlSession</strong>：UA伪装+连接复用+令牌桶+指数退避</li>
+            <li>本地缓存：TTL默认300秒，最大1000条</li>
+        </ul>
+        
+        <h3>3. L4信号裁决引擎（552行）</h3>
+        <p><strong>文件</strong>: <code>_rts_arbitration.py</code></p>
+        <p><strong>裁决算法</strong>:</p>
+        <pre><code>权重计算 = fusion(0.4) + fcg(0.3*(1+trust)) + news(0.15) + history(0.15)
+时间衰减 = exp(-age_hours/time_decay_hours)</code></pre>
+        
+        <h2>双轨并行架构</h2>
+        
+        <h3>信号三态隔离</h3>
+        <ul>
+            <li><code>live(实时)</code> → 实盘交易</li>
+            <li><code>frozen(固化)</code> → 收盘永久保存，永不重算</li>
+            <li><code>backtest(回测)</code> → 历史回测验证</li>
+        </ul>
+        
+        <h3>核心组件</h3>
+        <table>
+            <tr><th>组件</th><th>文件</th><th>行数</th><th>功能</th></tr>
+            <tr><td>SignalConsolidator</td><td><code>_rts_consolidator.py</code></td><td>85</td><td>实盘/回测信号合路器</td></tr>
+            <tr><td>FrozenSignalStore</td><td><code>_rts_frozen_store.py</code></td><td>105</td><td>收盘信号永久固化</td></tr>
+            <tr><td>FuquanPITStore</td><td><code>_rts_fuquan_pit.py</code></td><td>139</td><td>复权因子PIT存储</td></tr>
+            <tr><td>BacktestWorker</td><td><code>_rts_backtest_worker.py</code></td><td>70</td><td>回测独立子进程</td></tr>
+        </table>
+        
+        <h2>API端点（18个）</h2>
+        <table>
+            <tr><th>端点</th><th>方法</th><th>说明</th></tr>
+            <tr><td><code>/api/rts/status</code></td><td>GET</td><td>RTS系统状态</td></tr>
+            <tr><td><code>/api/rts/search</code></td><td>GET</td><td>信号搜索</td></tr>
+            <tr><td><code>/api/rts/scan-list</code></td><td>GET/POST</td><td>扫描清单管理</td></tr>
+            <tr><td><code>/api/rts/credit</code></td><td>GET</td><td>信用评分查询</td></tr>
+            <tr><td><code>/api/rts/arbitrate</code></td><td>POST</td><td>手动裁决</td></tr>
+        </table>
+        
+        <h2>实测示例</h2>
+        <pre><code># 查看RTS状态
+curl.exe http://localhost:8899/api/rts/status
+# 返回: {"rts_enabled":false,"rts_running":false,"status":"ok","cycle":0}</code></pre>
+        
+        <div class="info-box">
+            <p><strong>完整文档</strong>：请查看 <a href="/help/agent/quant.md">Markdown源文件</a> 获取308行完整内容。</p>
+        </div>
+    </div>
+</body>
+</html>

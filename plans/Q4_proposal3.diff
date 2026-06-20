@@ -1,0 +1,71 @@
+diff --git a/tools/cnx_chroma.py b/tools/cnx_chroma.py
+--- a/tools/cnx_chroma.py
++++ b/tools/cnx_chroma.py
+@@ -43,38 +43,25 @@
+-# -- ?? fallback?? chromadb ??? embedding ???????? ONNX --
+-_EMBEDDING_FN = None
+-
+-def _get_embedding_fn():
+-    global _EMBEDDING_FN
+-    if _EMBEDDING_FN is not None:
+-        return _EMBEDDING_FN
+-
+-    # ?????deps_tools/models/bge-small-zh-v1.5/
+-    model_paths = [
+-        BASE_DIR / "deps_tools" / "models" / "bge-small-zh-v1.5",
+-        Path.home() / ".cache" / "modelscope" / "hub" / "BAAI" / "bge-small-zh-v1___5",
+-    ]
+-    model_path = None
+-    for p in model_paths:
+-        if p.exists() and (p / "model.safetensors").exists():
+-            model_path = p
+-            break
+-
+-    if model_path:
+-        try:
+-            from sentence_transformers import SentenceTransformer
+-            _EMBEDDING_FN = SentenceTransformer(str(model_path)).encode
+-            log(f"BGE ????: {model_path}")
+-            return _EMBEDDING_FN
+-        except Exception as e:
+-            log(f"BGE ?????fallback ??? ONNX: {e}")
+-
+-    log("?? chromadb ?? ONNX embedding")
+-    _EMBEDDING_FN = "default"
+-    return _EMBEDDING_FN
++# -- ?? ONNX??????BGE ?????? CFA_USE_BGE=1 ??? --
++_EMBEDDING_FN = None
++
++def _get_embedding_fn():
++    global _EMBEDDING_FN
++    if _EMBEDDING_FN is not None:
++        return _EMBEDDING_FN
++
++    use_bge = os.environ.get("CFA_USE_BGE") == "1"
++
++    if use_bge:
++        model_paths = [
++            BASE_DIR / "deps_tools" / "models" / "bge-small-zh-v1.5",
++            Path.home() / ".cache" / "modelscope" / "hub" / "BAAI" / "bge-small-zh-v1___5",
++        ]
++        for p in model_paths:
++            if p.exists() and (p / "model.safetensors").exists():
++                try:
++                    from sentence_transformers import SentenceTransformer
++                    _EMBEDDING_FN = SentenceTransformer(str(p)).encode
++                    log(f"BGE ????: {p}")
++                    return _EMBEDDING_FN
++                except Exception as e:
++                    log(f"BGE ????: {e}")
++                    break
++
++    log("?? chromadb ?? ONNX embedding?????")
++    _EMBEDDING_FN = "default"
++    return _EMBEDDING_FN
+
+diff --git a/tools/_ripple.py b/tools/_ripple.py
+--- a/tools/_ripple.py
++++ b/tools/_ripple.py
+@@ -84,3 +84,3 @@
+-    """????BGE ????"""
++    """???????? Top N?ONNX ?????? BGE?"""

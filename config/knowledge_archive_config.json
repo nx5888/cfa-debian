@@ -1,0 +1,38 @@
+{
+  "enable_auto_archive": true,
+  "enable_broadcast_trigger": true,
+  "enable_metadata_check": true,
+  "categories": {
+    "designs": true,
+    "plans": true,
+    "reports": true,
+    "summaries": true,
+    "experiences": true,
+    "guides": true,
+    "analyses": true,
+    "instances": true,
+    "decisions": true,
+    "rules": true,
+    "documents": true,
+    "archives": true
+  },
+  "keywords": {
+    "designs": "设计,架构,方案,结构,模块",
+    "plans": "规划,计划,路线,演进,roadmap",
+    "reports": "报告,测试,验证,审查,review",
+    "summaries": "总结,回顾,汇总,盘点,overview",
+    "experiences": "经验,教训,踩坑,实践,最佳实践,Bug,修复,trap,pitfall",
+    "guides": "指引,教程,入门,指南,guide,tutorial,howto",
+    "analyses": "分析,对比,比较,评估,analysis",
+    "instances": "实例,测试,运行,挂载,mount",
+    "decisions": "决策,选择,权衡,decision,tradeoff",
+    "rules": "铁律,原则,规定,规则,规范,rule,principle,regulation,核心规则,不可违反",
+    "documents": "说明,文档,指南,教程,tutorial,API,使用,功能,配置,部署",
+    "archives": "归档,archive,历史归档,版本归档"
+  },
+  "archive_path": "knowledge_base",
+  "filename_format": "{title}_{YYYYMMDD}_{HHMM}.md",
+  "min_doc_length": 100,
+  "keep_original": true,
+  "auto_index": true
+}

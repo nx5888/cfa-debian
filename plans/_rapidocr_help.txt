@@ -1,0 +1,31 @@
+ ------- Usage -------
+D:\workspace\Umi-OCR-main\Umi-OCR_Rapid_v2.1.5\UmiOCR-data\plugins\win7_x64_RapidOCR-json\RapidOCR-json.exe
+
+ ------- Optional Parameters -------
+--models: models directory.
+--det: model file name of det.
+--cls: model file name of cls.
+--rec: model file name of rec.
+--keys: keys file name.
+--image_path: If filled, use this path for a single OCR.If left blank, enter OCR work loop.
+--ensureAscii: Enable(1)/Disable(0) output character escaping according to ASCII code.
+--ensureLogger: Enable(1)/Disable(0) logging output and visualization output of image results..
+--numThread: value of numThread(int), default: 4
+--padding: value of padding(int), default: 50
+--maxSideLen: Long side of picture for resize(int), default: 1024
+--boxScoreThresh: value of boxScoreThresh(float), default: 0.5
+--boxThresh: value of boxThresh(float), default: 0.3
+--unClipRatio: value of unClipRatio(float), default: 1.6
+--doAngle: Enable(1)/Disable(0) Angle Net, default: Enable
+--mostAngle: Enable(1)/Disable(0) Most Possible AngleIndex, default: Enable
+--GPU: Disable(-1)/GPU0(0)/GPU1(1)/... Use Vulkan GPU accelerate, default: Disable(-1)
+
+ ------- Other Parameters -------
+--version: show version
+--help: print this help
+
+ ------- Examples -------
+Example1: D:\workspace\Umi-OCR-main\Umi-OCR_Rapid_v2.1.5\UmiOCR-data\plugins\win7_x64_RapidOCR-json\RapidOCR-json.exe --image_path="D:/images/test(1).png"
+
+Example2: D:\workspace\Umi-OCR-main\Umi-OCR_Rapid_v2.1.5\UmiOCR-data\plugins\win7_x64_RapidOCR-json\RapidOCR-json.exe --models=models --det=ch_PP-OCRv3_det_infer.onnx --cls=ch_ppocr_mobile_v2.0_cls_infer.onnx --rec=ch_PP-OCRv3_rec_infer.onnx --keys=ppocr_keys_v1.txt --ensureAscii=1 --ensureLogger=1 --numThread=8 --padding=50 --maxSideLen=1024 --boxScoreThresh=0.5 --boxThresh=0.3 --unClipRatio=1.6 --doAngle=1 --mostAngle=1 --GPU=-1
+

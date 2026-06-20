@@ -1,0 +1,17 @@
+t("operation") != operation:
+                        continue
+                    if any(r.get("seq") == record.get("seq") for r in result):
+                        continue
+                    result.append(record)
+                    if len(result) >= limit:
+                        break
+                except json.JSONDecodeError:
+                    continue
+                except (KeyError, TypeError):
+                    continue
+            if _chunk_start == 0:
+                break
+    return result[:limit]
+```
+
+**最小侵入** ✅：仅替换函数体，接口完全不

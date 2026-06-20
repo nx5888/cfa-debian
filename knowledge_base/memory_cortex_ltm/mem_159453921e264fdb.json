@@ -1,0 +1,13 @@
+{
+  "memory_id": "mem_159453921e264fdb",
+  "content": "test entry 2",
+  "content_type": "text",
+  "layer": "LONG_TERM",
+  "importance": 0.9,
+  "timestamp": 1780855228.9411461,
+  "access_count": 0,
+  "embedding": null,
+  "tags": [],
+  "source": "phase1b_test",
+  "metadata": {}
+}

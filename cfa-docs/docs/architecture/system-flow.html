@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA系统运行流程 - 基于真实代码</title>
+    <style>
+        :root {
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --text-secondary: #718096;
+            --border: #e2e8f0;
+            --primary: #4299e1;
+            --primary-light: #ebf8ff;
+            --success: #48bb78;
+            --warning: #ed8936;
+            --danger: #f56565;
+            --info: #4299e1;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        h1 { font-size: 2.5rem; margin-bottom: 0.5rem; color: #1a202c; }
+        h2 { font-size: 1.8rem; margin: 2rem 0 1rem; color: #2d3748; border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.4rem; margin: 1.5rem 0 0.8rem; color: #2d3748; }
+        p { margin-bottom: 1rem; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3rem 0; margin-bottom: 2rem; }
+        .header h1 { color: white; }
+        .header p { color: #e2e8f0; font-size: 1.2rem; }
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.85rem; font-weight: 600; margin-right: 0.5rem; }
+        .badge-core { background: #667eea; color: white; }
+        .badge-runtime { background: #ed8936; color: white; }
+        .badge-cycle { background: #48bb78; color: white; }
+        code { background: #edf2f7; padding: 0.2rem 0.5rem; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.9em; }
+        pre { background: #2d3748; color: #e2e8f0; padding: 1.5rem; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; line-height: 1.5; margin: 1rem 0; }
+        .flow-diagram { background: var(--card-bg); border: 2px solid var(--border); border-radius: 8px; padding: 2rem; margin: 1.5rem 0; }
+        .flow-diagram pre { background: transparent; color: var(--text); padding: 0; margin: 0; }
+        .process-card { background: var(--card-bg); border-left: 4px solid var(--primary); padding: 1.5rem; margin: 1rem 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .process-card.success { border-left-color: var(--success); }
+        .process-card.warning { border-left-color: var(--warning); }
+        .process-card.danger { border-left-color: var(--danger); }
+        .process-card.info { border-left-color: var(--info); }
+        .process-card h4 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+        .process-card p { margin-bottom: 0.5rem; }
+        .process-card ul { margin-left: 1.5rem; margin-bottom: 0.5rem; }
+        .process-card li { margin-bottom: 0.3rem; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+        .metric-card { background: var(--card-bg); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border); text-align: center; }
+        .metric-card h4 { color: var(--primary); font-size: 2rem; margin-bottom: 0.5rem; }
+        .metric-card p { color: var(--text-secondary); margin: 0; }
+        .timeline { position: relative; padding-left: 2rem; margin: 1.5rem 0; }
+        .timeline::before { content: ''; position: absolute; left: 0.5rem; top: 0; bottom: 0; width: 2px; background: var(--border); }
+        .timeline-item { position: relative; margin-bottom: 1.5rem; padding-left: 1.5rem; }
+        .timeline-item::before { content: ''; position: absolute; left: -1.75rem; top: 0.25rem; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 2px solid white; }
+        .timeline-item h4 { margin-bottom: 0.3rem; }
+        .timeline-item p { margin: 0; color: var(--text-secondary); font-size: 0.95rem; }
+        .code-ref { background: #edf2f7; padding: 0.5rem 1rem; border-radius: 4px; font-family: monospace; font-size: 0.85rem; margin: 0.5rem 0; }
+        .warning-box { background: #fefcbf; border-left: 4px solid #d69e2e; padding: 1rem; margin: 1rem 0; border-radius: 0 8px 8px 0; }
+        .info-box { background: #bee3f8; border-left: 4px solid #3182ce; padding: 1rem; margin: 1rem 0; border-radius: 0 8px 8px 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>🔄 CFA系统运行流程</h1>
+            <p>基于真实代码的执行机制详解 | 提取自 cfa_agent.py 3,442行</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="info-box">
+            <h3>📌 文档说明</h3>
+            <p>本文档<strong>不是</strong>思维导图的复制，而是直接从实际运行的代码中提取的真实执行流程。所有数据、时序、模块交互都经过代码核实。</p>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h4>3,442</h4>
+                <p>盘古主进程代码行数</p>
+            </div>
+            <div class="metric-card">
+                <h4>9步</h4>
+                <p>主循环执行步骤</p>
+            </div>
+            <div class="metric-card">
+                <h4>100ms</h4>
+                <p>活跃态循环间隔</p>
+            </div>
+            <div class="metric-card">
+                <h4>7×24h</h4>
+                <p>常驻后台运行</p>
+            </div>
+        </div>
+
+        <h2>一、主循环架构（while True无限循环）</h2>
+        
+        <div class="code-ref">
+            <strong>代码位置</strong>: tools/cfa_agent.py 第1233行
+        </div>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────────┐
+│                    盘古主循环（while self.running）               │
+│                  tools/cfa_agent.py:1233                         │
+└────────────────────────┬────────────────────────────────────────┘
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+    ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+    │1.事件处理 │ │2.心跳检查 │ │3.GUI查询  │
+    │  (非阻塞) │ │  (超时降级)│ │  (非阻塞) │
+    └─────┬─────┘ └─────┬─────┘ └─────┬─────┘
+          │              │              │
+    ┌─────▼──────────────▼──────────────▼─────┐
+    │  4.子进程健康检查（每5秒）                │
+    │  5.感知层巡检（动态30-60秒）              │
+    │  6.配置热更新（每60秒）                   │
+    │  7.基线学习采样（每30秒）                 │
+    │  8.文件完整性检查（每300秒）              │
+    │  9.执法监控巡检（每120秒）                │
+    └─────────────────────────────────────────┘
+                         │
+              ┌──────────▼──────────┐
+              │ 控制权状态机判断     │
+              │ AUTONOMOUS/HUMAN/   │
+              │ EMERGENCY_STOP      │
+              └──────────┬──────────┘
+                         │
+              ┌──────────▼──────────┐
+              │ 状态广播（动态5-30秒）│
+              │ HEARTBEAT.md更新    │
+              │ Metrics采集（60秒）  │
+              │ 元监控巡检（300秒）  │
+              └─────────────────────┘</pre>
+        </div>
+
+        <h2>二、主循环9步执行流程详解</h2>
+
+        <div class="process-card info">
+            <h4>步骤1: 事件总线处理（非阻塞）</h4>
+            <div class="code-ref">cfa_agent.py:1236 → _drain_events() → 第1639-1655行</div>
+            <p><strong>执行机制</strong>:</p>
+            <ul>
+                <li>从ZeroMQ事件socket非阻塞读取（<code>zmq.NOBLOCK</code>）</li>
+                <li>单次最多处理100个事件，防止饥饿</li>
+                <li>有事件时更新<code>_last_activity</code>时间戳</li>
+            </ul>
+            <p><strong>处理的事件类型</strong>（第1657-1740行）:</p>
+            <ul>
+                <li><code>module_register</code> - 模块注册到模块注册表</li>
+                <li><code>module_heartbeat</code> - 模块心跳更新</li>
+                <li><code>process_crashed</code> - 进程崩溃→触手自动重启</li>
+                <li><code>fcg_contamination</code> - FCG污染告警→转发GUI</li>
+                <li><code>knowledge_changed</code> - 知识库文件变更→触发重新索引</li>
+                <li><code>health_alert</code> - 健康告警→转发GUI</li>
+                <li>优先级≥7的高优先级事件→自动转发GUI</li>
+            </ul>
+        </div>
+
+        <div class="process-card info">
+            <h4>步骤2: GUI心跳超时检查</h4>
+            <div class="code-ref">cfa_agent.py:1239 → authority.check_heartbeat_timeout()</div>
+            <p><strong>执行机制</strong>（第259-270行）:</p>
+            <ul>
+                <li>检查GUI心跳间隔是否超过<code>heartbeat_timeout = 300秒</code>（5分钟）</li>
+                <li>超时自动降级：<code>HUMAN_OVERRIDE → AUTONOMOUS</code></li>
+                <li>防止GUI崩溃后系统永久处于人工接管状态</li>
+            </ul>
+        </div>
+
+        <div class="process-card info">
+            <h4>步骤3: GUI查询请求处理（非阻塞）</h4>
+            <div class="code-ref">cfa_agent.py:1242 → _process_gui_requests()</div>
+            <p><strong>执行机制</strong>:</p>
+            <ul>
+                <li>从ZeroMQ REQ socket处理GUI的同步查询</li>
+                <li>非阻塞处理，不阻塞主循环</li>
+                <li>返回系统状态、配置、记忆检索等数据</li>
+            </ul>
+        </div>
+
+        <div class="process-card success">
+            <h4>步骤3b: FCG认知循环（后台执行）</h4>
+            <div class="code-ref">cfa_agent.py:1245-1250 → _bg_executor.submit(_run_cognitive_cycle)</div>
+            <p><strong>执行机制</strong>:</p>
+            <ul>
+                <li>提交到后台线程池执行，<strong>不阻塞主循环</strong></li>
+                <li>传递当前系统状态（时间戳、控制权状态）</li>
+                <li>FCG四阶段：Fix→Consolidate→Generalize→Document</li>
+            </ul>
+        </div>
+
+        <div class="process-card warning">
+            <h4>步骤4-9: 定时巡检任务（基于时间间隔）</h4>
+            
+            <div class="timeline">
+                <div class="timeline-item">
+                    <h4>4. 子进程健康检查（每5秒）</h4>
+                    <p><code>_check_subprocess_health()</code> - P2验收要求&lt;5秒重启</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>5. 感知层巡检（动态30-60秒）</h4>
+                    <p><code>_perception_cycle()</code> - 活跃态30秒，空闲态60秒</p>
+                    <p>检测：CPU/MEM&gt;90%告警、基线偏移、异常端口</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>6. 配置热更新（每60秒）</h4>
+                    <p>重载：<code>_config_manager</code>、<code>_self_awareness</code>、FCG配置</p>
+                    <p>胶囊清单热重载检测（Audit#010）</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>7. 基线学习采样（每30秒）</h4>
+                    <p><code>_baseline_sample_cycle()</code> - 主权验证基线学习</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>8. 文件完整性检查（每300秒）</h4>
+                    <p>检测文件删除/修改/新增，删除→CRITICAL告警</p>
+                    <p>基线过期自动重新初始化</p>
+                </div>
+                <div class="timeline-item">
+                    <h4>9. 执法监控巡检（每120秒）</h4>
+                    <p>检查执法门状态→失败→自动恢复→复检</p>
+                    <p>G-E7知识归档执法（四级响应：提醒/警告/限制/熔断）</p>
+                    <p>对话寿命检查（每300秒，&gt;72h告警）</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>三、控制权状态机执行流程</h2>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────┐
+│              控制权状态机（Authority State Machine）          │
+│                  cfa_agent.py:186-300                         │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+    ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+    │AUTONOMOUS │ │HUMAN_     │ │EMERGENCY  │
+    │ (默认)    │ │OVERRIDE   │ │STOP       │
+    └─────┬─────┘ └─────┬─────┘ └─────┬─────┘
+          │              │              │
+          │              │              │
+    ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+    │自主决策   │ │执行人类   │ │一键熔断   │
+    │_run_auto  │ │命令       │ │_execute_  │
+    │_nomous_   │ │_execute_  │ │emergency  │
+    │strategy() │ │human_     │ │_stop()    │
+    │           │ │commands() │ │           │
+    └───────────┘ └───────────┘ └───────────┘</pre>
+        </div>
+
+        <div class="process-card danger">
+            <h4>EMERGENCY_STOP（紧急熔断）</h4>
+            <p><strong>触发条件</strong>: GUI请求紧急熔断（最高优先级）</p>
+            <p><strong>执行动作</strong>: <code>_execute_emergency_stop()</code></p>
+            <ul>
+                <li>所有交易冻结</li>
+                <li>需人工确认恢复</li>
+                <li>恢复后→AUTONOMOUS模式</li>
+            </ul>
+        </div>
+
+        <div class="process-card warning">
+            <h4>HUMAN_OVERRIDE（人工接管）</h4>
+            <p><strong>触发条件</strong>: GUI显式请求接管控制权</p>
+            <p><strong>执行动作</strong>:</p>
+            <ul>
+                <li>执行人类命令：<code>_execute_human_commands()</code></li>
+                <li>暂停自主策略：<code>_pause_autonomous_strategy()</code></li>
+                <li>GUI心跳超时（300秒）→自动降级到AUTONOMOUS</li>
+            </ul>
+        </div>
+
+        <div class="process-card success">
+            <h4>AUTONOMOUS（自主决策，默认模式）</h4>
+            <p><strong>执行动作</strong>: <code>_run_autonomous_strategy()</code></p>
+            <ul>
+                <li>RTS信号处理（每30秒）</li>
+                <li>自主交易策略执行</li>
+                <li>自动备份（后台线程）</li>
+                <li>RTS崩溃检测+重启</li>
+            </ul>
+        </div>
+
+        <h2>四、动态空闲检测机制</h2>
+
+        <div class="code-ref">cfa_agent.py:1224-1260</div>
+
+        <div class="process-card info">
+            <h4>空闲/活跃态自动切换</h4>
+            <p><strong>空闲判定</strong>: 300秒（5分钟）无活动</p>
+            
+            <table style="width: 100%; border-collapse: collapse; margin: 1rem 0;">
+                <thead>
+                    <tr style="background: #edf2f7;">
+                        <th style="padding: 0.5rem; border: 1px solid var(--border);">参数</th>
+                        <th style="padding: 0.5rem; border: 1px solid var(--border);">活跃态</th>
+                        <th style="padding: 0.5rem; border: 1px solid var(--border);">空闲态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">循环间隔</td>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">100ms</td>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">1秒</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">状态广播</td>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">5秒</td>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">30秒</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">感知巡检</td>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">30秒</td>
+                        <td style="padding: 0.5rem; border: 1px solid var(--border);">60秒</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <p><strong>效果</strong>: 空闲时降频10倍，降低系统负载</p>
+        </div>
+
+        <h2>五、后台任务调度</h2>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────┐
+│                    后台任务调度器                             │
+│                  _bg_executor (ThreadPoolExecutor)            │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+    ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+    │FCG认知循环│ │RTS信号管道│ │自动备份   │
+    │(不阻塞)   │ │(每30秒)   │ │(后台线程) │
+    └───────────┘ └───────────┘ └───────────┘</pre>
+        </div>
+
+        <div class="process-card success">
+            <h4>FCG认知循环（后台执行）</h4>
+            <p><strong>执行方式</strong>: <code>_bg_executor.submit(_run_cognitive_cycle, state)</code></p>
+            <p><strong>特点</strong>: 不阻塞主循环，独立线程池执行</p>
+        </div>
+
+        <div class="process-card info">
+            <h4>RTS信号管道（后台执行）</h4>
+            <p><strong>执行方式</strong>: <code>_bg_executor.submit(_rts_adapter.run_cycle)</code></p>
+            <p><strong>频率</strong>: 每30秒执行一次</p>
+            <p><strong>特点</strong>: 不阻塞主循环</p>
+        </div>
+
+        <div class="process-card warning">
+            <h4>自动备份（后台执行）</h4>
+            <p><strong>执行方式</strong>: <code>_bg_executor.submit(auto_backup_core)</code> 和 <code>_bg_executor.submit(backup_all)</code></p>
+            <p><strong>频率</strong>:</p>
+            <ul>
+                <li>核心备份：<code>CORE_INTERVAL</code></li>
+                <li>完整备份：<code>FULL_INTERVAL</code></li>
+            </ul>
+        </div>
+
+        <h2>六、监控与告警机制</h2>
+
+        <div class="timeline">
+            <div class="timeline-item">
+                <h4>性能监控（每60秒）</h4>
+                <p><code>_perf_monitor.sample()</code> → <code>check_limits()</code> → 超限告警</p>
+            </div>
+            <div class="timeline-item">
+                <h4>元监控巡检（每300秒）</h4>
+                <p><code>_meta_monitor.check_health()</code> → 发现告警→自动修复</p>
+            </div>
+            <div class="timeline-item">
+                <h4>日志清理（每3600秒）</h4>
+                <p><code>cleanup_old_logs()</code> + <code>enforce_disk_limit()</code></p>
+            </div>
+            <div class="timeline-item">
+                <h4>进化日志（每86400秒=每天）</h4>
+                <p><code>_evalog.generate()</code> → 生成HEARTBEAT.md</p>
+            </div>
+        </div>
+
+        <h2>七、系统启动流程</h2>
+
+        <div class="flow-diagram">
+<pre>┌─────────────────────────────────────────────────────────────┐
+│                    系统启动流程（__init__）                   │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+    ┌────────────────────┼────────────────────┐
+    │                    │                    │
+1.依赖自举        2.初始化各模块        3.启动GUI
+  deps_tools/       (感知层/FCG/         (第1208行)
+  _bootstrap.py      RTS/安全等)
+    │                    │                    │
+    │                    │                    │
+4.加载启动知识     5.胶囊完整性检查     6.进入主循环
+  (第1160行)        (Audit#006)         (第1233行)
+    │                    │                    │
+    └────────────────────┼────────────────────┘
+                         │
+              胶囊热重载器初始化
+              (Audit#010, 第1190行)
+                         │
+              风暴策略初始化
+              (备忘录#4, 第1200行)</pre>
+        </div>
+
+        <div class="warning-box">
+            <h3>⚠️ 初始化超时保护</h3>
+            <p>初始化耗时超过<code>_INIT_TIMEOUT</code>阈值会记录错误日志，检查是否有初始化死锁（第1203-1205行）</p>
+        </div>
+
+        <h2>八、关键执行时序总结</h2>
+
+        <table style="width: 100%; border-collapse: collapse; margin: 1rem 0;">
+            <thead>
+                <tr style="background: #edf2f7;">
+                    <th style="padding: 0.75rem; border: 1px solid var(--border); text-align: left;">任务</th>
+                    <th style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">间隔</th>
+                    <th style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">执行方式</th>
+                    <th style="padding: 0.75rem; border: 1px solid var(--border); text-align: left;">代码位置</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">事件处理</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">每循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">非阻塞</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1236行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">FCG认知循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">每循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">后台线程</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1250行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">子进程检查</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">5秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1263行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">基线学习</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">30秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1283行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">RTS信号管道</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">30秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">后台线程</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1580行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">配置热更新</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">60秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1273行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">状态广播</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">5-30秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1598行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">执法监控</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">120秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1434行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">文件完整性</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">300秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1344行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">元监控</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">300秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1613行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">日志清理</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">3600秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1299行</td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">进化日志</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">86400秒</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border); text-align: center;">主循环</td>
+                    <td style="padding: 0.75rem; border: 1px solid var(--border);">第1307行</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="info-box">
+            <h3>📝 文档来源</h3>
+            <p>本文档所有数据直接从以下代码文件提取：</p>
+            <ul>
+                <li><code>tools/cfa_agent.py</code> (3,442行) - 盘古主进程</li>
+                <li>主循环：第1233-1637行</li>
+                <li>控制权状态机：第186-300行</li>
+                <li>事件处理：第1639-1740行</li>
+                <li>动态空闲检测：第1224-1260行</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

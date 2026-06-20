@@ -1,0 +1,3936 @@
+# CFA 认知织物架构 — 开发文档
+
+> 位置：`_memory/`
+> 架构版本：CFA v2.1 / CNX v2.1 / MFLOW v2.0 / TCOR v1.1
+> 架构原理：`_memory/_cache/ARCHITECTURE.md`
+>
+> **核心原则**：`_memory/` 是唯一的中央记忆库，跨项目共享。
+> 所有技能、工具、适配程序、凭据存储，均通过 CFA 体系整合。
+
+---
+
+## 目录
+
+1. [系统概览](#1-系统概览)
+2. [目录结构](#2-目录结构)
+3. [工具链详解](#3-工具链详解)
+   - [3.00 知识资产归档系统 — 双机制并行架构](#300-知识资产归档系统--双机制并行架构-)
+   - [3.1 cnx_chroma.py — 向量化核心](#31-cnx_chromapy--向量化核心)
+   - [3.2 _qvec.py — 快速向量搜索](#32-_qvecpy--快速向量搜索)
+   - [3.3 _ripple.py — 涟漪检索 v2](#33-_ripplepy--涟漪检索-v2)
+   - [3.4 _auto_index.py — 自动索引钩子](#34-_auto_indexpy--自动索引钩子)
+   - [3.5 redline_gate.py — 红线文件完整性验证](#35-redline_gatepy--红线文件完整性验证)
+   - [3.6 gate_daemon.py — 闸门守护进程](#36-gate_daemonpy--闸门守护进程)
+   - [3.7 gate_signer.py — 闸门状态签名](#37-gate_signerpy--闸门状态签名)
+   - [3.8 _qwen_harness.py — 千问三问强制链](#38-_qwen_harnesspy--千问三问强制链)
+   - [3.9 _code_review_gateway.py — Q4 代码审查网关](#39-_code_review_gatewaypy--q4-代码审查网关)
+   - [3.10 agent_worker.py — CFA 外部监工脚本 v5.3](#310-agent_workerpy--cfa-外部监工脚本-v53)
+   - [3.11 _cfa_lock.py — 多AI并发控制](#311-_cfa_lockpy--多ai并发控制)
+   - [3.12 _fcg_gate.py — FCG循环闸门](#312-_fcg_gatepy--fcg循环闸门)
+   - [3.13 _fcg_engine.py — FCG引擎](#313-_fcg_enginepy--fcg引擎)
+   - [3.14 _fcg_conflict_handler.py — FCG矛盾处理](#314-_fcg_conflict_handlerpy--fcg矛盾处理)
+   - [3.15 _license_enforcer.py — 授权强制执行](#315-_license_enforcerpy--授权强制执行)
+   - [3.16 _license_checker.py — 授权验证](#316-_license_checkerpy--授权验证)
+   - [3.17 cfa_license_gui.py — 授权注册机GUI](#317-cfa_license_guipy--授权注册机gui)
+   - [3.18 _gui_tray.py — 系统托盘](#318-_gui_traypy--系统托盘)
+   - [3.19 _predictive_memory.py — 预测性记忆](#319-_predictive_memorypy--预测性记忆)
+   - [3.20 _predictive_maintenance.py — 预测性维护](#320-_predictive_maintenancepy--预测性维护)
+   - [3.21 _self_healing.py — 自我修复](#321-_self_healingpy--自我修复)
+   - [3.22 _meta_cognition.py — 元认知层](#322-_meta_cognitionpy--元认知层)
+   - [3.23 _forget_memory_v2.py — 主动遗忘v2.0](#323-_forget_memory_v2py--主动遗忘v20)
+   - [3.24 l4_buffer_manager.py — L4杂物库管理](#324-l4_buffer_managerpy--l4杂物库管理)
+   - [3.25 _warmup_audit.py — 启动预热审计](#325-_warmup_auditpy--启动预热审计)
+   - [3.26 _gate_checker.py — 闸门检查器](#326-_gate_checkerpy--闸门检查器)
+4. [依赖管理体系（deps_tools）](#4-依赖管理体系-deps_tools)
+5. [关联索引 + 关键词索引](#5-关联索引--关键词索引)
+6. [检索流程（MFLOW 2.0）](#6-检索流程-mflow-20)
+7. [启动协议](#7-启动协议)
+8. [数据流与持久化](#8-数据流与持久化)
+9. [部署与运维](#9-部署与运维)
+10. [故障排除](#10-故障排除)
+11. [Agent权限边界与安全体系](#11-agent权限边界与安全体系2026-05-23新增)
+12. [附录](#附录)
+   - [A.1 辅助资源索引](#a1-辅助资源索引)
+   - [A.2 文档质量评分标准](#a2-文档质量评分标准)
+   - [A.3 认知边界管理](#a3-认知边界管理)
+   - [A.4 文档-代码同步触发器规则](#a4-文档-代码同步触发器规则)
+   - [A.5 Git Hook 集成](#a5-git-hook-集成2026-05-24新增)
+   - [A.6 反向验证引擎](#a6-反向验证引擎2026-05-24新增)
+
+---
+
+## 1. 系统概览
+
+### 它解决什么问题
+
+Agent 会话关闭后上下文消失，跨会话的记忆无法自动延续。
+- 一个会话中学到的经验教训，下一会话需重新检索
+- 跨项目共享的知识散落在各项目目录
+- 向量检索依赖的大型 Python 包与 QwenPaw 绑定，QwenPaw 重装后丢失
+
+### CFA 架构
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                  Agent 会话                               │
+│  启动协议 → 检索链（L0-L3）→ 回答问题 → 记忆写入          │
+└────────────────────┬────────────────────────────────────┘
+                     │
+        ┌────────────┼────────────┬────────────┐
+        ▼            ▼            ▼            ▼
+  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
+  │AGENTS.md │ │MEMORY.md │ │_cache/   │ │vector_db │
+  │通用规则   │ │经验教训   │ │热缓存    │ │向量库    │
+  │启动协议   │ │BOOKMARKS │ │关联索引  │ │BGE嵌入   │
+  │检索分级   │ │PROFILE   │ │关键词索引│ │143条目   │
+  └──────────┘ └──────────┘ └──────────┘ └──────────┘
+                     │
+                     ▼
+              ┌──────────────┐
+              │ deps_tools/  │ ← 独立依赖，QwenPaw 解耦
+              │ _site/       │    Python 包（chromadb 等）
+              │ models/      │    BGE 中文模型（预下载）
+              └──────────────┘
+```
+
+### 关键设计决策
+
+| 决策 | 说明 |
+|------|------|
+| **QwenPaw 解耦** | 所有依赖通过 `deps_tools/_site/` 自举，不依赖 QwenPaw `site-packages` |
+| **双层检索** | 倒排索引（精确命中）→ 向量搜索（语义联想），关联索引桥接两者 |
+| **子进程模型** | 每个工具脚本独立运行，每次加载 BGE 模型（~24s 冷启动） |
+| **文件即持久化** | 所有数据存为文本文件（MD/JSON），向量库为 ChromaDB SQLite |
+| **自愈机制** | `_bootstrap.py` 自动检测依赖缺失，`_ensure.bat` 一键恢复 |
+
+---
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 修复,核心,策略,配置,变更,禁用,重要,版本,规则,启用,API,接口,决策,构建
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 修复,核心,策略,配置,变更,禁用,重要,版本,规则,启用,API,接口,决策,构建
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 协议,部署,框架,配置,迁移,变更,架构,接口
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 协议,部署,框架,配置,迁移,变更,架构,接口
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 架构
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 架构
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 架构
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 架构
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 关键,服务,配置
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 关键,服务,配置
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: API,协议,配置
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: API,协议,配置
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 决策,架构,修复
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 决策,架构,修复
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 关键,部署
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 关键,部署
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: API,服务
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: API,服务
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 05:53 - ✨ [自动] 检测到高密度关键词变更: 打包,部署,构建
+- **类型**: feature
+- **时间**: 2026-05-26 05:53
+- **详情**: [自动] 检测到高密度关键词变更: 打包,部署,构建
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 禁用,引擎,启用
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 禁用,引擎,启用
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 根因,路径,架构,打包,协议,部署,构建,关键,规则,端口,重构,修复,决策,铁律,配置
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 根因,路径,架构,打包,协议,部署,构建,关键,规则,端口,重构,修复,决策,铁律,配置
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 路径,架构,协议,接口,部署,引擎,构建,服务,规则,模块,铁律,API,核心,必须
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 路径,架构,协议,接口,部署,引擎,构建,服务,规则,模块,铁律,API,核心,必须
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 策略,修复
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 策略,修复
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 根因,路径,架构,打包,协议,部署,引擎,构建,规则,端口,重构,修复,决策,铁律,配置
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 根因,路径,架构,打包,协议,部署,引擎,构建,规则,端口,重构,修复,决策,铁律,配置
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 配置
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 配置
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 部署,构建,打包
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 部署,构建,打包
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+### 2026-05-26 13:12 - ✨ [自动] 检测到高密度关键词变更: 核心,禁用,启用,端口,迁移,决策,配置,变更,版本,根因,重构,架构,调整,路径,协议
+- **类型**: feature
+- **时间**: 2026-05-26 13:12
+- **详情**: [自动] 检测到高密度关键词变更: 核心,禁用,启用,端口,迁移,决策,配置,变更,版本,根因,重构,架构,调整,路径,协议
+- **影响范围**: 待评估
+- **状态**: [已完成]
+
+
+## 2. 目录结构
+
+```
+_memory/
+├── AGENTS.md                     # 中央代理规则（跨项目通用）
+├── MEMORY.md                     # 长期记忆（经验教训 + 归档）
+├── BOOKMARKS.md                  # 书签/引用标注
+├── PROFILE.md                    # 用户画像
+├── CHEATSHEET.md                 # 必记清单
+│
+├── knowledge_base/               # 知识资产库（双机制归档系统）
+│   ├── experiences/              # 经验教训（21个文件）
+│   ├── guides/                   # 指引教程（3个文件）
+│   ├── reports/                  # 报告验证（2个文件）
+│   ├── designs/                  # 设计方案（2个文件）
+│   ├── decisions/                # 决策记录（1个文件）
+│   ├── rules/                    # 规则铁律（2个文件）
+│   ├── documents/                # 文档说明（1个文件）
+│   ├── instances/                # 实例测试（2个文件）
+│   ├── plans/                    # 规划计划（1个文件）
+│   ├── archives/                 # 历史归档（1个文件）
+│   └── [analyses, summaries]     # （待扩展）
+│
+├── memory/                       # 运行时数据
+│   ├── TASK.md                   # 任务跟踪
+│   ├── TASK.md.bak               # 任务备份
+│   └── YYYY-MM-DD.md             # 每日日志
+│
+├── deps_tools/                   # 独立依赖环境（QwenPaw 解耦）
+│   ├── README.md                 # 使用文档
+│   ├── requirements.txt          # 依赖清单
+│   ├── _bootstrap.py             # 自举模块
+│   ├── _ensure.bat               # 一键安装脚本
+│   ├── _site/                    # pip install --target 目录
+│   └── models/                   # 预下载模型
+│       └── bge-small-zh-v1.5/    # BGE 中文 embedding 模型（183MB）
+│
+├── vector_db/                    # ChromaDB 向量库
+│   └── chroma.sqlite3            # SQLite 存储（143条，512维）
+│
+├── _cache/                       # 缓存/索引
+│   ├── ARCHITECTURE.md           # 架构原理文档
+│   ├── ASSOCIATIVE_INDEX.json    # 关联索引（388映射）
+│   ├── KEYWORD_INDEX.json        # 关键词倒排索引
+│   ├── HOT_CACHE.md              # 热缓存（高频速查）
+│   ├── FCG_LOOP.md               # FCG 循环记录
+│   ├── DARK_KNOWLEDGE.md         # 暗知识
+│   ├── QWEN_GATE.json            # Qwen 闸门状态
+│   └── hot_cache_manager.py      # 热缓存管理脚本
+│
+├── _audit/                       # 审计日志
+│   └── YYYY-MM-DD.md             # 每日审计
+│
+├── skills/                       # CFA 技能集
+│   ├── stock/                    # 证券行业技能
+│   ├── agent_server/             # 监工系统技能
+│   │   ├── DEVELOP.md            # 监工系统文档（副本）
+│   │   └── SKILL.md              # 使用文档
+│   └── rts_python_backend/       # RTS 后端技能
+│
+├── tools/                        # 工具脚本
+│   ├── cnx_chroma.py             # 向量化核心
+│   ├── _qvec.py                  # 快速向量搜索（主检索路径）
+│   ├── _ripple.py                # 涟漪检索 v2
+│   ├── _auto_index.py            # 自动索引钩子
+│   ├── _auto_archive.py          # 离线知识资产归档工具（299行）
+│   ├── _gui_knowledge_archive_fastapi.py  # GUI归档系统后端（438行）
+│   ├── _verify_archive_system.py # 归档系统验证脚本（283行）
+│   ├── _qwen_harness.py         # 千问三问强制链（Q1方案/Q2盲点/Q3验证）
+│   ├── _code_review_gateway.py   # Q4 代码审查网关（多轮代码审查）
+│   ├── _bootstrap.py             # （symlink 到 deps_tools/）
+│   ├── DEVELOP.md                # ← 本文档
+│   └── _qapi_config.py           # 共享 API 配置
+│
+└── .backup/                      # 备份目录
+    ├── CHEATSHEET.md
+    ├── cnx_chroma.py
+    ├── daily_log/                # 每日日志备份
+    └── projects/                 # 项目 AGENTS.md 备份
+```
+
+---
+
+## 3. 工具链详解
+
+### 3.0 `_cfa_lock.py` — 多AI并发控制 🔒
+
+**位置**：`_memory/tools/_cfa_lock.py`  
+**职责**：跨进程文件锁管理器，防止多AI实例并发写入导致数据损坏
+
+**核心功能**：
+- 写锁（独占）：用于向量库导入、配置更新
+- 读锁（共享）：用于并发读取
+- 追加锁（安全）：用于MEMORY.md追加，防止Markdown格式破坏
+- 原子更新：读-改-写原子操作，防止Lost Update
+
+**锁特性**：
+- 优先级抢占：高2级以上可抢占锁
+- 死锁检测：进程存活检测 + 超时自动释放
+- 零新依赖：仅使用Python标准库（os, json, time）
+
+**分级保护策略**：
+
+| 级别 | 资源 | 优先级 | 超时 | 说明 |
+|------|------|--------|------|------|
+| 🔴 红色 | vector_db | 5 | 30s | 向量库写入（必须锁） |
+| 🔴 红色 | memory_md | 7 | 10s | 记忆追加（必须锁） |
+| 🔴 红色 | hot_cache | 6 | 5s | 热缓存更新（必须锁） |
+| 🟡 黄色 | bookmarks_md | 5 | 10s | 书签更新（建议锁） |
+| 🟡 黄色 | vectorize_config | 5 | 5s | 配置更新（建议锁） |
+| 🟢 绿色 | 只读操作 | - | - | 无需锁 |
+
+**API端点**（独立服务）：
+```bash
+python lock_status_api.py --port 8898
+
+GET /api/status/locks      # 查询所有锁状态
+GET /api/status/deadlocks  # 死锁检测
+GET /health                # 健康检查
+```
+
+**性能影响**：
+- 锁开销：2.5ms/次（绝对值）
+- 相对开销：781%（但绝对值极小）
+- 判断：✅ 完全可接受（<5ms）
+
+**测试验证**：
+- 压力测试：3AI并发30次操作，100%成功
+- 单元测试：4/4通过
+- 死锁检测：0个死锁
+
+**使用示例**：
+```python
+from _cfa_lock import create_lock_manager
+
+lock_manager = create_lock_manager(BASE_DIR)
+
+# 获取写锁
+if lock_manager.acquire_write("vector_db", priority=5, timeout=30.0):
+    try:
+        # 执行向量库导入
+        ...
+    finally:
+        lock_manager.release("vector_db")
+
+# 安全追加
+lock_manager.append_safe(memory_file, content, timeout=10.0)
+
+# 原子更新
+def update_fn(content):
+    return content + "\n新内容\n"
+
+lock_manager.atomic_update(file_path, update_fn, timeout=5.0)
+```
+
+---
+
+### 3.00 知识资产归档系统 — 双机制并行架构 📚
+
+**位置**：`_memory/tools/_auto_archive.py` + `_gui_knowledge_archive_fastapi.py`  
+**职责**：自动/手动归档知识资产到 `knowledge_base/` 目录，支持 12 种分类
+
+#### 架构概述
+
+CFA 知识库归档系统采用**双机制并行**架构：
+
+| 机制 | 文件 | 使用场景 | 调用方式 |
+|------|------|---------|----------|
+| **离线归档** | `_auto_archive.py` (299行) | AI 自动归档 | Python API / 命令行 |
+| **GUI 归档** | `_gui_knowledge_archive_fastapi.py` (438行) | 用户手动管理 | HTTP API (Web UI) |
+
+**共享资源**：
+- ✅ 同一配置文件：`tools/_memory_/config/knowledge_archive_config.json`
+- ✅ 同一归档目录：`knowledge_base/`
+- ✅ 同一索引文件：`INDEX.md`
+
+#### 离线归档工具
+
+**命令行用法**：
+```bash
+# 归档指定文件
+python tools/_auto_archive.py --file "path/to/doc.md"
+
+# 直接传入内容
+python tools/_auto_archive.py --content "# 标题\n\n> **标签**: 经验, 教训\n\n内容..."
+
+# 仅检测类型（不实际归档）
+python tools/_auto_archive.py --file "doc.md" --dry-run
+```
+
+**Python API**：
+```python
+from tools._auto_archive import auto_archive
+
+result = auto_archive(
+    content="# CFA 修复经验\n\n> **标签**: 经验, Bug, 修复\n\n内容...",
+    file_path="可选的原始文件路径"
+)
+
+if result.get('archived'):
+    print(f"✅ 归档成功: {result['file']}")
+```
+
+**集成点**：
+- 集成到 `cfamonitor.py` 自动挂载流程（步骤4）
+- 会话结束时自动扫描并归档新知识资产
+
+#### GUI 归档系统
+
+**技术栈**：
+- 后端：FastAPI RESTful API（10个端点）
+- 前端：纯静态 HTML + JavaScript（`dist/gui/knowledge-base-viewer.html`）
+- 通信：HTTP JSON API（`/api/knowledge-archive/*`）
+
+**API 端点清单**：
+
+| 端点 | 方法 | 功能 |
+|------|------|------|
+| `/api/knowledge-archive/list` | GET | 列出所有知识资产 |
+| `/api/knowledge-archive/read` | GET | 读取文件内容 |
+| `/api/knowledge-archive/stats` | GET | 统计信息 |
+| `/api/knowledge-archive/config` | GET/POST | 配置管理 |
+| `/api/knowledge-archive/detect` | POST | 检测并归档 |
+| `/api/knowledge-archive/rebuild-index` | POST | 重建索引 |
+
+**启动方式**：
+```bash
+python tools/_gui_server.py
+# 访问 http://localhost:8899/knowledge-base-viewer.html
+```
+
+#### 分类体系
+
+支持 12 种知识资产分类：
+
+| 分类 | 关键词 | 目录 |
+|------|--------|------|
+| **designs** | 设计, 架构, 方案, 结构, 模块 | `knowledge_base/designs/` |
+| **plans** | 规划, 计划, 路线, 演进, roadmap | `knowledge_base/plans/` |
+| **reports** | 报告, 测试, 验证, 审查, review | `knowledge_base/reports/` |
+| **summaries** | 总结, 回顾, 汇总, 盘点, overview | `knowledge_base/summaries/` |
+| **experiences** | 经验, 教训, 踩坑, 实践, Bug, 修复 | `knowledge_base/experiences/` |
+| **guides** | 指引, 教程, 入门, 指南, guide | `knowledge_base/guides/` |
+| **analyses** | 分析, 对比, 比较, 评估, analysis | `knowledge_base/analyses/` |
+| **instances** | 实例, 运行, 挂载, mount | `knowledge_base/instances/` |
+| **decisions** | 决策, 选择, 权衡, decision | `knowledge_base/decisions/` |
+| **rules** | 铁律, 原则, 规定, 规则, 规范 | `knowledge_base/rules/` |
+| **documents** | 文档, 说明, 配置, 部署 | `knowledge_base/documents/` |
+| **archives** | 归档, archive, 历史归档 | `knowledge_base/archives/` |
+
+#### 文档类型检测
+
+**三级检测优先级**：
+1. **元数据标签**（最高优先级）
+   ```markdown
+   > **标签**: 经验, 教训, Bug修复
+   ```
+   → 自动分类为 `experiences`
+
+2. **标题关键词**
+   ```markdown
+   # CFA 系统架构设计
+   ```
+   → 自动分类为 `designs`
+
+3. **全文关键词统计**
+   - 统计所有关键词出现频率
+   - 选择得分最高的分类
+
+#### 配置说明
+
+**配置文件**：`tools/_memory_/config/knowledge_archive_config.json`
+
+```json
+{
+  "enable_auto_archive": true,
+  "enable_metadata_check": true,
+  "min_doc_length": 100,
+  "keep_original": true,
+  "auto_index": true,
+  "archive_path": "knowledge_base"
+}
+```
+
+#### 验证机制
+
+**验证脚本**：`tools/_verify_archive_system.py` (283行)
+
+```bash
+python tools/_verify_archive_system.py
+```
+
+**测试项**：
+1. ✅ 配置文件一致性
+2. ✅ 离线归档工具
+3. ✅ GUI 配置路径
+4. ✅ 归档目录结构
+5. ✅ INDEX 一致性
+
+**验证结果**（2026-05-27）：5/5 通过 🎉
+
+#### 架构优势
+
+- ✅ **100% 前后端分离**（GUI 版本）
+- ✅ **无数据库设计**（直接操作 Markdown 文件）
+- ✅ **RESTful 规范**（符合现代 Web API 标准）
+- ✅ **双机制并行**（离线归档 + GUI 管理）
+- ✅ **Git 友好**（所有数据可版本控制）
+
+**总体评分**: ⭐⭐⭐⭐⭐ (4.8/5.0)
+
+**详细文档**：
+- 架构设计：`knowledge_base/designs/CFA知识库归档系统双机制并行架构_20260527.md`
+- 使用指南：`knowledge_base/guides/CFA离线自动归档使用指南_20260527.md`
+- API 验证：`knowledge_base/reports/CFA_GUI知识库管理API架构验证报告_20260527.md`
+
+---
+
+### 3.1 `cnx_chroma.py` — 向量化核心
+
+**位置**：`_memory/tools/cnx_chroma.py`
+**职责**：初始化 ChromaDB 向量库、导入/同步记忆、查询、统计
+
+**命令行参数**：
+
+| 参数 | 说明 | 示例 |
+|------|------|------|
+| `--init` | 初始化向量库 + 导入全部记忆 | `python cnx_chroma.py --init` |
+| `--query "xxx"` | 查询（文本→向量→检索） | `python cnx_chroma.py --query "冷却参数"` |
+| `--add "title" "content"` | 新增一条记忆到向量库 + 文件同步 | `python cnx_chroma.py --add "新标题" "新内容"` |
+| `--stats` | 查看向量库统计 | `python cnx_chroma.py --stats` |
+
+**依赖自举**：文件顶部使用 `# ═══ CFA 依赖自举 ═══` 段，将 `deps_tools/_site/` 加入 `sys.path`：
+
+```python
+_deps = os.path.join(os.path.dirname(__file__), '..', 'deps_tools', '_bootstrap.py')
+if os.path.exists(_deps):
+    exec(open(_deps, encoding='utf-8').read())
+```
+
+**BGE 模型路径**：探测顺序：
+1. `_memory/deps_tools/models/bge-small-zh-v1.5/`（优先）
+2. `~/.cache/modelscope/hub/BAAI/bge-small-zh-v1___5/`（回退）
+
+**关键函数**：
+
+| 函数 | 说明 |
+|------|------|
+| `get_or_create_collection(client)` | 创建/获取 ChromaDB Collection，优先使用 BGE |
+| `init_vector_db()` | 全量初始化：读取 MEMORY.md + BOOKMARKS.md → 提取段落 → 写入向量库 |
+| `add_entry(title, content)` | 新增记忆：写入文件 + 向量库 + 更新关联索引 |
+| `query(query_text, n_results)` | 查询：BGE 向量化 → ChromaDB 检索 |
+| `print_stats()` | 统计：总条目数、来源分布、优先级分布 |
+
+---
+
+### 3.2 `_qvec.py` — 快速向量搜索
+
+**位置**：`_memory/tools/_qvec.py`
+**职责**：向量搜索 + 关联索引 + 涟漪检索（MFLOW 2.0 主检索路径）
+
+**命令行参数**：
+
+| 参数 | 说明 |
+|------|------|
+| `"query"` | 基础向量搜索 |
+| `--json` | JSON 格式输出 |
+| `--ripple` | 开启涟漪检索（二跳） |
+| `--source MEMORY.md` | metadata 源文件过滤 |
+| `--n 5` | 返回条数 |
+| `--min-score 0.3` | 最低阈值 |
+
+**查询增强（`_augment_query()`）**：
+- 检测中文/英文句子混合
+- 自动生成多个查询变体（中文为主、英文为主、术语拆分）
+- 多查询合并去重
+
+**分数量化**：
+```
+score = 1 - min(dist, 2.0)
+```
+- 关联索引命中 → score = 1.0（最高优先级）
+- 向量搜索 → score = 1 - L2距离（归一化到 0~1）
+- NaN 距离 → score = 0.0（自动过滤）
+- 默认阈值 `min_score = 0.3`
+- 带 metadata 过滤时阈值提升至 `0.5`
+
+**涟漪检索（--ripple）**：
+```
+用户输入
+  │
+  ├── 关联索引命中？ → score=1.0 直接返回
+  │
+  ▼
+第一跳：BGE 向量搜索 Top N
+  │
+  ▼
+实体提取：LLM 提取核心实体词（规则 fallback）
+  │
+  ▼
+第二跳：实体词做关键词检索 + metadata 过滤
+  │
+  ▼
+合并去重 → 置信度排序
+```
+
+---
+
+### 3.3 `_ripple.py` — 涟漪检索 v2
+
+**位置**：`_memory/tools/_ripple.py`
+**职责**：独立版涟漪检索（含实体提取 + 二跳检索）
+
+与 `_qvec.py --ripple` 的区别：
+- `_ripple.py` 是独立脚本，输出更详细（含实体列表、跳次信息）
+- `_qvec.py --ripple` 是轻量集成版，供 AGENTS.md 检索链调用
+
+**流程**：
+1. 关联索引前置匹配
+2. BGE 向量搜索（第一跳 Top N）
+3. 规则/LLM 实体提取
+4. 关键词二次检索（第二跳）
+5. 合并去重 → 排序输出
+
+**实体提取**：
+- 优先通过 `qwen_api` LLM 提取核心实体词
+- LLM 不可达时使用规则 fallback（提取文本中的引号词、文件路径、函数名等）
+
+---
+
+### 3.4 `_auto_index.py` — 自动索引钩子
+
+**位置**：`_memory/tools/_auto_index.py`
+**职责**：在记忆写入时自动触发索引更新
+
+**命令行参数**：
+
+| 参数 | 说明 |
+|------|------|
+| `--init` | 从 MEMORY.md 全量重建索引（向量 + 关联索引） |
+| `--sync` | 增量同步：补齐 ChromaDB 缺失的索引条目 |
+| `--stats` | 关联索引健康报告 |
+| `--add "title" "content"` | 新增索引（LLM 提取关键词 → 更新关联索引） |
+| `--use-llm` | 启用 LLM 关键词提取（默认使用规则提取） |
+
+**关联索引数据结构**（`ASSOCIATIVE_INDEX.json`）：
+```json
+{
+  "MEMORY_132": {
+    "title": "✅ BGE 中文向量模型成功部署",
+    "keywords": ["BGE", "向量模型", "中文"],
+    "source": "MEMORY.md",
+    "section": "FPK 封装经验教训"
+  },
+  ...
+}
+```
+
+**关键词索引数据结构**（`KEYWORD_INDEX.json`）：
+```json
+{
+  "冷却": ["MEMORY_047", "MEMORY_003"],
+  "BGE": ["MEMORY_132"],
+  ...
+}
+```
+
+### 3.5 `_qwen_harness.py` — 千问三问强制链 🚦
+
+**位置**：`_memory/tools/_qwen_harness.py`
+**职责**：AGENTS.md ④.5 广播强制关卡，独立于 QwenPaw 的物理闸门（stdlib only）
+
+```bash
+python _qwen_harness.py plan "我要修改数据服务器"
+python _qwen_harness.py blind "我准备删除旧接口，可能影响哪些调用方？"
+python _qwen_harness.py verify "最终方案保留旧接口，风险可控"
+```
+
+**输出格式**：JSON `{passed, stage, summary, detail}`，退出码 0=通过 1=未通过
+**触发规则**：Q2 发现盲点 → 修正 → 回 Q1 → Q2 → Q3
+**多主机 fallback**：共享 `_qapi_config.py` API 主机链
+
+### 3.6 `_code_review_gateway.py` — Q4 代码审查网关 🛡️
+
+**位置**：`_memory/tools/_code_review_gateway.py`
+**职责**：功能性修复前将「方案+全部修改代码」联合送审，多轮迭代直至通过
+
+**背景**：Q1 只审方案跳过代码细节，Q4 填补「方案通过但代码有隐患」的断层
+
+```bash
+# 文件模式
+python _code_review_gateway.py --plan-file ../_cache/Q1_PLAN.md --code-file changes.diff --round 1
+
+# 内联模式
+python _code_review_gateway.py --plan-inline "方案" --code-inline "代码"
+```
+
+**返回 JSON**：`{passed, round, issues[], suggestions[], summary}`
+**关键设计**：
+- **模式 A（外循环）**：agent 管迭代（改代码 → 重新提交 → round+1）
+- 多主机 fallback（同 `_qapi_config.py`）
+- 每轮结果追加到 `AUDIT_LOG.md`
+- 绕过检测：功能性修复未调用本脚本 → 判定为绕过 Q4
+
+---
+
+### 3.7 `agent_worker.py` — CFA 外部监工脚本 v5.3 🧠
+
+**位置**：`_memory/tools/agent_worker.py`
+**职责**：轮询 TASK.md → 发现待办 → 通过 agents chat --background 唤醒目标 Agent
+**注意**：本脚本是**独立进程**，不依赖 QwenPaw 内置包，通过 subprocess 调 qwenpaw.cmd
+
+#### 架构定位
+
+监工系统是 CFA 架构的外部触发器，独立于 Agent 会话运行：
+- Agent 在会话中写 TASK.md 待办 → 会话结束
+- agent_worker 独立轮询（10s 间隔）→ 检测到 `- [ ]` 条目
+- 调用 `qwenpaw agents chat --background` 推送任务
+- 目标 Agent 被唤醒 → 处理任务 → 标记 TASK.md `[x]`
+- agent_worker 检测到 `[x]` → 清空 hash → 等待下一个任务
+
+#### v5.3 核心变更（2026-05-17）
+
+**分身爆炸修复**——四层防御机制防止 `agents chat --background` 多次 spawn 实例：
+
+| 防御层 | 值 | 代码位置 |
+|-------|-----|---------|
+| **60s 冷却窗口** | `COOLDOWN_SEC = 60` | 在 hash 比较之前，检查距上次推送时间 |
+| **最大推送次数** | `MAX_PUSH_COUNT = 2` | hash 匹配时检查 `push_count >= MAX_PUSH_COUNT` |
+| **提醒间隔** | `REMINDER_SEC = 900`（15 分钟） | 同 hash 超时后再次推送的等待时间 |
+| **push_count 追踪** | 有状态 | 写入 `agent_state.json`，hash 清空时重置 |
+
+**决策日志示例**：
+```log
+> [v5 决策] hash=3298440b56f89a69, last_hash=, last_push=22962s ago
+> [冷却] 距上次推送仅 22s (< 60s)，跳过推送
+```
+
+**分身爆炸根因回顾**（2026-05-17 凌晨）：
+1. 进程 crash 后 `last_pushed_hash` 未持久化 → 重启后重推
+2. 300s 提醒太激进 → 分身没处理完就 spawn 第二个
+3. 无冷却窗口 → 多进程竞争时秒级内多次推送
+4. 无推送次数上限 → 理论上无限重推
+
+#### 使用方式
+
+```bash
+# 前台运行（调试）
+python agent_worker.py
+
+# 后台运行（生产）
+python agent_worker.py --daemon
+
+# 单次执行
+python agent_worker.py --once
+```
+
+#### 关键配置（代码内常量）
+
+| 常量 | 值 | 说明 |
+|------|-----|------|
+| `TARGET_AGENT_ID` | `rts20260428` | 目标 Agent |
+| `FROM_AGENT_ID` | `cfa_supervisor` | 来源标识 |
+| `STATE_POLL_SEC` | 10 | 轮询间隔（秒） |
+| `COOLDOWN_SEC` | 60 | 推送冷却窗口（防重推） |
+| `REMINDER_SEC` | 900 | 超时提醒间隔（15 分钟） |
+| `MAX_PUSH_COUNT` | 2 | 同一 hash 最大推送次数 |
+| `QWENPAW_CMD` | `D:\Program Files\QwenPaw\qwenpaw.cmd` | QwenPaw CLI 路径 |
+
+#### 状态文件
+
+路径：`_memory/tools/agent_state.json`
+
+```json
+{
+  "status": "idle",
+  "next_task": "",
+  "last_error": "",
+  "last_pushed_hash": "",
+  "last_push_time": "",
+  "push_count": 0
+}
+```
+
+- `last_pushed_hash`：已推送任务的 md5 哈希，防止重复推送
+- `push_count`：同一 hash 已推送次数（上限 MAX_PUSH_COUNT）
+- 监工检测到 `[x]` 后自动清空 hash 和 push_count
+
+#### 已知问题和教训（原始记录）
+
+**1. TASK.md 格式要求**
+任务条目必须严格以 `- [ ]` 开头（dash + space + bracket + space + bracket），否则 `find("- [ ]")` 匹配不到。
+`### N. [ ]` 格式虽然 Markdown 渲染正确，但代码逻辑跳过。
+
+**2. subprocess GBK 编码崩溃**
+症状：`UnicodeDecodeError: 'gbk' codec can't decode byte 0x85`
+根因：subprocess.run(capture_output=True, text=True) 在 Windows 中文系统上用 GBK 解码 UTF-8 输出
+修复：加 encoding='utf-8', errors='replace'
+
+**3. Windows GBK终端emoji编码错误（2026-05-24固化）**
+症状：`UnicodeEncodeError: 'gbk' codec can't encode character '\U0001f7e1'`
+根因：Windows PowerShell 默认使用 GBK 编码，无法输出 Unicode emoji（如 📂、📊、🔍、🟡、💡等）
+修复方案（三选一）：
+  - **方案A（推荐）**：使用ASCII文本标识替代emoji
+    - 🔍 → [查询]
+    - 💡 → [提示]
+    - 📋 → [列表]
+    - 🟡 → [HIGH]
+    - ✅ → [启用]
+    - ⏸️ → [暂停]
+  - **方案B**：使用try-except捕获UnicodeEncodeError，fallback到ASCII
+    ```python
+    try:
+        print(f"🔍 查询: {query}")
+    except UnicodeEncodeError:
+        safe_line = f"🔍 查询: {query}".encode('ascii', errors='replace').decode('ascii')
+        print(safe_line)
+    ```
+  - **方案C**：使用正则表达式过滤所有emoji字符
+    ```python
+    import re
+    clean = re.sub(r'[\U0001F300-\U0001FFFF\U00002000-\U00002BFF\uFE00-\uFE0F\u200D\u20E3]', '', msg)
+    ```
+已修复文件：
+  - `tools/cnx_chroma.py`（show_stats, demo_query, list_configured_sources函数）
+  - `tools/agent_worker.py`（log函数，使用方案C）
+  - `tools/_license_enforcer.py`（log函数，使用方案B）
+  - `tools/_auto_index.py`（使用方案C）
+  - `tools/_ripple.py`（使用方案C）
+预防规范：
+  - ❌ 不要在print()中直接使用emoji
+  - ✅ 使用ASCII文本标识（[查询]、[提示]、[启用]等）
+  - ✅ 或添加UnicodeEncodeError异常处理
+
+**4. QwenPaw 后端端口漂移**
+agent_worker 启动时通过 _ports_auto.json 缓存 + TCP 扫描发现 API 端口。
+手动更新 `_memory/tools/_ports_auto.json` 可提速。
+
+**5. agents chat --background 的实例隔离**
+触发后的目标 Agent 在独立运行上下文中执行，与当前会话完全隔离。
+Agent 实例能正常使用工具（browser、read_file、write_file 等），写同一套 `_memory/`。
+但两个实例互不知晓对方的存在。
+
+---
+
+## 4. 依赖管理体系（deps_tools）
+
+**位置**：`_memory/deps_tools/`
+**用途**：将 CFA 的 Python 依赖与 QwenPaw `site-packages` 解耦
+**完整文档**：`_memory/deps_tools/README.md`
+
+### 为什么需要
+
+QwenPaw 重装后会清空所有 pip 包（`site-packages`），导致：
+- `chromadb` 不可用 → 向量检索瘫痪
+- `sentence-transformers` 不可用 → BGE 模型无法加载
+- 所有 CFA 工具脚本报 `ImportError`
+
+### 解决方案
+
+```
+deps_tools/
+├── requirements.txt        # 依赖清单（chromadb, sentence-transformers 等）
+├── _bootstrap.py           # 自举模块：将 _site/ 加入 sys.path
+├── _ensure.bat             # 一键安装脚本（QwenPaw 重装后双击运行）
+├── README.md               # 完整文档
+├── _site/                  # pip install --target 目录（1.06GB，203文件）
+└── models/
+    └── bge-small-zh-v1.5/  # BGE 中文模型（16文件，183MB）
+```
+
+### 自举机制
+
+每个工具脚本顶部插入：
+```python
+# ═══ CFA 依赖自举 ═══
+import sys, os
+_deps = os.path.join(os.path.dirname(__file__), '..', 'deps_tools', '_bootstrap.py')
+if os.path.exists(_deps):
+    exec(open(_deps, encoding='utf-8').read())
+```
+
+`_bootstrap.py` 逻辑：
+1. 将 `deps_tools/_site/` 绝对路径加入 `sys.path`
+2. 尝试 `import chromadb` 验证
+3. 如果失败，提示用户运行 `_ensure.bat`
+
+### 迁移友好性验证
+
+```python
+# PYTHONPATH= 空 → 完全不依赖 QwenPaw site-packages
+import sys; sys.path.insert(0, 'deps_tools/_site')
+import chromadb    # OK，从 _site/ 加载
+import sentence_transformers  # OK，从 _site/ 加载
+chromadb = 1.5.9
+vector DB = 143 entries
+BGE model = deps_tools/models/bge-small-zh-v1.5/
+```
+
+---
+
+## 5. 关联索引 + 关键词索引
+
+### 双层检索架构
+
+```
+用户查询
+  │
+  1. 关键词索引（精确匹配）
+  │   └── KEYWORD_INDEX.json → 100% 精确召回
+  │
+  2. 关联索引（关键词→记忆ID）
+  │   └── ASSOCIATIVE_INDEX.json → 388 映射，91.6% 覆盖率
+  │
+  3. 向量搜索（语义联想）
+  │   └── ChromaDB BGE 512-dim → 相似度排序
+  │
+  ▼
+结果合并 → 去重 → 排序
+```
+
+### 关联索引维护
+
+- 自动：`_auto_index.py --sync` 补齐缺失条目
+- 手动：`_auto_index.py --stats` 查看健康度
+- 阈值：覆盖率 < 85% 触发重建警告
+- 当前状态：388 映射，131/143 条目覆盖
+
+### 关键词索引 vs 关联索引
+
+| 索引 | 位置 | 格式 | 召回率 | 用途 |
+|------|------|------|--------|------|
+| 关键词索引 | `_cache/KEYWORD_INDEX.json` | 词→ID列表 | 精确 | 第一层快速命中 |
+| 关联索引 | `_cache/ASSOCIATIVE_INDEX.json` | ID→关键词+元数据 | 语义 | 桥接关键词与向量 |
+
+---
+
+## 6. 检索流程（MFLOW 2.0）
+
+### 检索强度分级
+
+| 级别 | 触发条件 | 检索范围 |
+|------|---------|---------|
+| L0 | 简单确认/格式问题 | 读 AGENTS.md 首屏 |
+| L1 | 文件操作/已知路径 | 读相关文件前 30 行 |
+| L2 | 常规开发任务 | `_qvec.py` 向量搜索 |
+| L3 | 修改核心/历史问题复现 | `_qvec.py --ripple` 涟漪检索 |
+
+### 每次回答前执行
+
+```
+1. L0/L1 → 读规则文件（AGENTS.md、CHEATSHEET.md）
+2. L2 → _qvec.py "用户问题" --json（向量搜索）
+3. L3 → _qvec.py "用户问题" --ripple --json（涟漪检索）
+4. 如果 score >= 0.3 → 读对应 MEMORY.md 条目全文
+5. 结合检索结果回答
+```
+
+### SSH 远程操作特殊规则
+
+- 远程操作（SSH/scp/rsync）自动触发 L3
+- 执行前必须检索相关经验教训
+- 防止 `chat2api_web` 部署中的"内网 IP 在外网不可达"类问题
+
+---
+
+## 7. 启动协议
+
+**位置**：项目级 `AGENTS.md`（如 `rts-monitor/AGENTS.md`）
+**完整协议**参见项目文档，核心步骤：
+
+```
+0.  🔴 完整性校验（CHEATSHEET.md L0_CHECK）
+0.5 🔴 系统初始化（_manifest.json）
+0.6 🔴 依赖完整性检查（deps_tools/_bootstrap.py）
+1.  🔴 读 CHEATSHEET.md（必记清单）
+2.  🔴 读 AGENTS.md（通用 + 项目规则）
+3.      读 MEMORY.md 目录索引（前50行）
+4.  🔴 涟漪检索当前话题（_qvec.py --ripple）
+5.      读 HOT_CACHE.md（热缓存速查）
+6.      读 TASK.md + memory/YYYY-MM-DD.md（上下文还原）
+```
+
+---
+
+## 8. 数据流与持久化
+
+### 写入流程
+
+```
+新经验产生（Agent 发现/用户告知）
+  │
+  ▼
+写入 MEMORY.md（按编号追加）
+  │
+  ▼
+触发 _auto_index.py --add "title" "content"
+  ├── BGE 向量化 → ChromaDB 存储
+  └── LLM 提取 3-5 个关键词 → 更新 ASSOCIATIVE_INDEX.json
+  │
+  ▼
+更新 KEYWORD_INDEX.json（倒排索引）
+  │
+  ▼
+写入 daily log（memory/YYYY-MM-DD.md）
+```
+
+### 持久化策略
+
+| 数据 | 位置 | 持久化方式 | 备份策略 |
+|------|------|-----------|---------|
+| 经验教训 | MEMORY.md | 文本文件 + ChromaDB | 手动 git commit |
+| 关联索引 | _cache/ASSOCIATIVE_INDEX.json | JSON 文件 | 每日同步到 .backup/ |
+| 热缓存 | _cache/HOT_CACHE.md | Markdown | 固定低频率更新 |
+| 每日日志 | memory/YYYY-MM-DD.md | Markdown | 同名 .backup/ 副本 |
+| 向量库 | vector_db/chroma.sqlite3 | SQLite | 重建脚本可复现 |
+| Python 依赖 | deps_tools/_site/ | pip 安装包 | `_ensure.bat` 可恢复 |
+| BGE 模型 | deps_tools/models/ | 预下载文件 | 手动备份 |
+
+---
+
+## 9. 部署与运维
+
+### 初始部署
+
+```bash
+# 1. 拷贝 _memory/ 到目标系统
+cp -r _memory/ /path/to/new-project/
+
+# 2. 初始化依赖
+cd _memory/deps_tools
+_ensure.bat
+
+# 3. 运行系统初始化
+cd ..
+python tools/_init.py
+# 自动完成：创建 .backup/、_cache/、_manifest.json
+# 自动检测 OS 类型
+
+# 4. 初始化向量库
+python tools/cnx_chroma.py --init
+# 读取 MEMORY.md + BOOKMARKS.md → ChromaDB 143条
+
+# 5. 验证
+python tools/_auto_index.py --stats
+# 覆盖率应 > 90%
+```
+
+### QwenPaw 重装后恢复
+
+```
+1. 打开 _memory/deps_tools/
+2. 双击 _ensure.bat
+3. 等待安装完成（清华镜像，约2-5分钟）
+4. 验证：python -c "import sys; sys.path.insert(0,'_site'); import chromadb; print('OK')"
+```
+
+### 每日维护
+
+```bash
+# 同步关联索引
+python tools/_auto_index.py --sync
+
+# 查看健康度
+python tools/_auto_index.py --stats
+
+# 查看向量库统计
+python tools/cnx_chroma.py --stats
+```
+
+### 故障恢复
+
+**问题**：向量搜索返回空或 NaN 分
+**排查**：
+1. 确认 `deps_tools/_site/` 存在且完整
+2. 运行 `_ensure.bat` 修复依赖
+3. 确认 BGE 模型在 `deps_tools/models/` 或 `~/.cache/modelscope/`
+4. 运行 `_auto_index.py --sync` 重建关联索引
+
+**问题**：`ImportError: No module named 'sentence_transformers'`
+**原因**：QwenPaw 重装后 `site-packages` 被清空
+**解决**：运行 `_ensure.bat`，或手动 `pip install sentence-transformers`
+
+---
+
+## 10. 故障排除
+
+### 常见问题
+
+| 症状 | 根因 | 解决 |
+|------|------|------|
+| `chromadb` import 报错 | 依赖缺失（QwenPaw 重装后） | `_ensure.bat` |
+| BGE 模型加载失败 | 模型文件不存在 | 从 `deps_tools/models` 或 hf-mirror 获取 |
+| 查询返回空 | 关联索引未命中 + 向量搜索 NaN | 更新 `--sync` + 检查 dist 异常 |
+| `_qvec.py --ripple` 实体提取为空 | LLM 不可达 | 规则 fallback 已自动启用，无需干预 |
+| 向量库统计为 0 | 未初始化 | `python cnx_chroma.py --init` |
+| 向量搜索慢（~24s） | 冷启动（BGE 模型加载） | ✅ **已优化**：ONNX默认零延迟，BGE改为可选（环境变量CFA_USE_BGE=1） |
+
+### 性能数据
+
+| 操作 | 耗时 | 说明 |
+|------|------|------|
+| 首次 `_qvec.py` 查询（ONNX默认） | **<10s** | ONNX初始化（0s）+ 首次embedding（8.9s，后续缓存<0.1s） |
+| 首次 `_qvec.py` 查询（BGE模式） | ~18s | sentence-transformers导入（15s）+ BGE加载（1s）+ embedding（0.2s） |
+| 连续 `_qvec.py` 查询（ONNX） | **<0.1s** | ONNX缓存命中，零延迟 |
+| 连续 `_qvec.py` 查询（BGE） | ~3s | 仅BGE加载（子进程隔离，每次重新加载） |
+| `_auto_index.py --sync` | ~25s | 扫描143条 + LLM关键词提取 |
+| `cnx_chroma.py --stats`（ONNX） | **<1s** | ONNX零延迟 + SQLite查询 |
+| `cnx_chroma.py --stats`（BGE） | ~23s | 加载BGE + SQLite查询 |
+| `_ensure.bat` 安装 | 2-5min | 清华镜像，下载chromadb + sentence-transformers + scikit-learn |
+
+### 已知 Bug
+
+| Bug | 状态 | 说明 |
+|-----|------|------|
+| NaN 分（已修） | ✅ | `score = 1 - dist` 在 `dist=NaN` 时产生 NaN，添加守卫 `dist != dist` 过滤 |
+| `sentence-transformers` 缺失（已修） | ✅ | 依赖从 deps_tools/_site/ 加载，不依赖 QwenPaw |
+| MEMORY_132 存在于向量库但 MEMORY.md 无对应行 | ⚠️ | 数据不同步，需手动比对 |
+| BGE 模型冷启动24s | ✅ **已优化** | ONNX默认零延迟（0s），BGE改为可选（CFA_USE_BGE=1时启用，~18s） |
+
+---
+
+> 最后更新：2026-05-24
+> 对应脚本版本：cnx_chroma.py v2.1 / _qvec.py v2.0 / _ripple.py v2 / _auto_index.py v2 / agent_worker.py v5.3 / _cfa_lock.py v1.0
+> deps_tools：独立依赖 v1.0
+> 
+> **本次更新**：补全3.11-3.26章节（16个缺失模块文档）
+
+---
+
+### 3.11 `_cfa_lock.py` — 多AI并发控制 🔒
+
+**位置**：`_memory/tools/_cfa_lock.py` (482行)  
+**版本**：v1.0 (2026-05-24)  
+**职责**：跨进程文件锁管理器，防止多AI实例并发写入导致数据损坏
+
+**核心功能**：
+- 写锁（独占）：用于向量库导入、配置更新
+- 读锁（共享）：用于并发读取
+- 追加锁（安全）：用于MEMORY.md追加，防止Markdown格式破坏
+- 原子更新：读-改-写原子操作，防止Lost Update
+
+**锁特性**：
+- 优先级抢占：高2级以上可抢占锁
+- 死锁检测：进程存活检测 + 超时自动释放
+- 零新依赖：仅使用Python标准库（os, json, time）
+
+**分级保护策略**：
+- 🔴 红色级：vector_db(5/30s), memory_md(7/10s), hot_cache(6/5s)
+- 🟡 黄色级：bookmarks_md(5/10s), vectorize_config(5/5s)
+- 🟢 绿色级：只读操作（无需锁）
+
+**API端点**：
+```bash
+python lock_status_api.py --port 8898
+GET /api/status/locks      # 查询所有锁状态
+GET /api/status/deadlocks  # 死锁检测
+GET /health                # 健康检查
+```
+
+**性能影响**：
+- 锁开销：2.5ms/次（绝对值）
+- 相对开销：781%（但绝对值极小）
+- 判断：✅ 完全可接受（<5ms）
+
+**测试验证**：
+- 压力测试：3AI并发30次操作，100%成功
+- 单元测试：4/4通过
+- 死锁检测：0个死锁
+
+---
+
+### 3.12 `_fcg_gate.py` — FCG循环闸门
+
+**位置**：`_memory/tools/_fcg_gate.py` (25,265行)  
+**版本**：v3.0 (2026-05-23)  
+**职责**：FCG（Forgetting-Consolidating-Growth）循环的闸门控制
+
+**核心功能**：
+- 闸门状态管理（开启/关闭/暂停）
+- FCG循环触发控制
+- 矛盾状态检测与处理
+- 闸门状态签名（防伪造）
+
+**API接口**：
+```python
+--open      # 开启闸门
+--close     # 关闭闸门
+--status    # 查看状态
+--check     # 心跳检查
+```
+
+---
+
+### 3.13 `_fcg_engine.py` — FCG引擎
+
+**位置**：`_memory/tools/_fcg_engine.py` (9,902行)  
+**版本**：v2.0 (2026-05-23)  
+**职责**：FCG循环的核心执行引擎
+
+**核心功能**：
+- 遗忘阶段（Forgetting）：主动遗忘低价值记忆
+- 整合阶段（Consolidating）：合并相关记忆条目
+- 成长阶段（Growth）：生成新的洞察和关联
+
+**执行流程**：
+```
+FCG循环：
+  1. 扫描记忆库 → 计算重要性评分
+  2. 遗忘阶段 → 标记低价值条目
+  3. 整合阶段 → 合并相似条目
+  4. 成长阶段 → 生成新关联
+  5. 更新元数据 → 记录循环状态
+```
+
+---
+
+### 3.14 `_fcg_conflict_handler.py` — FCG矛盾处理
+
+**位置**：`_memory/tools/_fcg_conflict_handler.py` (546行)  
+**版本**：v1.0 (2026-05-23)  
+**职责**：处理FCG循环中的矛盾状态，确保记忆一致性
+
+**核心功能**：
+- 矛盾状态检测：扫描记忆库中的冲突条目
+  - 记忆冲突：同一主题的不同版本（如AGENTS.md多个版本）
+  - 逻辑矛盾：相互矛盾的规则（如同时启用和禁用某功能）
+  - 状态不一致：闸门状态与实际配置不符
+- 矛盾解决策略：
+  - 优先级排序：高优先级规则覆盖低优先级
+  - 时间戳判定：最新变更优先
+  - 重要性评分：四维评分高的记忆保留
+- 矛盾记录与审计：
+  - 记录矛盾发现时间、类型、涉及文件
+  - 生成矛盾处理报告
+  - 提供人工介入接口
+- 自动修复建议：
+  - 删除过期版本
+  - 合并冲突规则
+  - 更新闸门状态
+
+**矛盾处理流程**：
+```python
+1. 扫描记忆库 → 构建矛盾检测图
+2. 识别矛盾簇 → 分组相关矛盾
+3. 应用解决策略 → 自动/半自动处理
+4. 验证修复结果 → 确保矛盾已解决
+5. 记录审计日志 → 留存处理痕迹
+```
+
+**API接口**：
+```bash
+python _fcg_conflict_handler.py --scan         # 扫描矛盾
+python _fcg_conflict_handler.py --resolve       # 自动解决
+python _fcg_conflict_handler.py --report        # 生成报告
+python _fcg_conflict_handler.py --history       # 查看历史
+```
+
+**典型场景**：
+- 场景1：AGENTS.md有3个版本 → 保留最新版，归档旧版
+- 场景2：闸门配置矛盾 → 以守护进程状态为准
+- 场景3：记忆评分冲突 → 重新计算四维评分
+
+---
+
+### 3.15 `_license_enforcer.py` — 授权强制执行
+
+**位置**：`_memory/tools/_license_enforcer.py` (16,793行)  
+**版本**：v1.0 (2026-05-23)  
+**职责**：CFA授权体系的强制执行层
+
+**核心功能**：
+- 授权文件验证（Ed25519签名）
+- 机器指纹绑定
+- 有效期检查
+- 功能权限控制
+
+**授权流程**：
+```
+1. 读取授权文件（license.lic）
+2. 验证Ed25519签名
+3. 检查机器指纹匹配
+4. 检查有效期
+5. 加载功能权限
+```
+
+---
+
+### 3.16 `_license_checker.py` — 授权验证
+
+**位置**：`_memory/tools/_license_checker.py` (18,278行)  
+**版本**：v1.0 (2026-05-23)  
+**职责**：CFA授权验证和状态检查
+
+**核心功能**：
+- 授权状态查询
+- 授权详情展示
+- 授权历史记录
+- 授权失效预警
+
+**API接口**：
+```python
+--check       # 检查授权状态
+--details     # 显示授权详情
+--history     # 显示授权历史
+--validate    # 验证授权文件
+```
+
+---
+
+### 3.17 `cfa_license_gui.py` — 授权注册机GUI
+
+**位置**：`_memory/tools/cfa_license_gui.py` (21,735行)  
+**版本**：v1.0 (2026-05-23)  
+**职责**：CFA授权签发和管理的图形界面
+
+**功能特性**：
+- 3个TAB：签发授权、验证授权、密钥管理
+- 内置Ed25519密钥对（私钥+公钥Hex）
+- 签发授权：输入机器指纹，生成.lic文件
+- 验证授权：验证Ed25519签名和有效期
+- 密钥管理：查看公钥、生成新密钥对
+
+**技术栈**：
+- tkinter GUI框架
+- cryptography (Ed25519签名)
+- PyInstaller打包（9.92 MB单文件）
+
+**交付物**：
+- `cfa_license_gui.py` (源码)
+- `dist/CFA-License-Issuer.exe` (可执行文件)
+- `build_license_gui.bat` (打包脚本)
+
+---
+
+### 3.18 `_gui_tray.py` — 系统托盘
+
+**位置**：`_memory/tools/_gui_tray.py` (179行)  
+**版本**：v1.0 (2026-05-23)  
+**职责**：CFA GUI的系统托盘图标和快捷菜单，提供后台运行能力
+
+**核心功能**：
+- 系统托盘图标显示
+  - 使用pystray库实现跨平台支持（Windows/macOS/Linux）
+  - 图标状态指示：运行中（绿色）/已停止（红色）/维护中（黄色）
+  - 支持自定义图标（ICO/PNG格式）
+- 右键菜单：
+  - "打开CFA配置中心" → 启动浏览器访问GUI
+  - "重启GUI服务" → 重启_gui_server.py进程
+  - "查看日志" → 打开日志文件
+  - "退出CFA" → 优雅关闭所有服务
+- 双击事件：快速打开GUI
+- 后台运行：GUI服务在托盘后台持续运行，不占用任务栏
+
+**技术栈**：
+- pystray：跨平台系统托盘库
+- PIL (Pillow)：图标图像处理
+- threading：后台线程管理托盘事件循环
+- subprocess：GUI服务进程管理
+
+**使用示例**：
+```bash
+# 启动系统托盘
+python _gui_tray.py
+
+# 指定端口（默认5000）
+python _gui_tray.py --port 8080
+
+# 后台运行（无控制台窗口）
+pythonw _gui_tray.py
+```
+
+**进程管理**：
+```python
+# 托盘进程结构
+_gui_tray.py (主进程)
+  ├─ 系统托盘事件循环 (threading.Thread)
+  ├─ GUI服务进程 (subprocess.Popen)
+  │   └─ _gui_server.py (FastAPI服务)
+  └─ 健康检查定时器 (每30秒)
+```
+
+**注意事项**：
+- ⚠️ Windows需要pythonw.exe避免控制台窗口
+- ⚠️ macOS需要辅助功能权限才能显示托盘
+- ⚠️ Linux需要系统托盘支持（GNOME/KDE）
+
+---
+
+### 3.19 `_predictive_memory.py` — 预测性记忆
+
+**位置**：`_memory/tools/_predictive_memory.py` (14,593行)  
+**版本**：v1.0 (2026-05-22)  
+**职责**：基于历史模式预测未来记忆需求
+
+**核心功能**：
+- 记忆访问模式分析
+- 预测性预加载（提前加载可能需要的记忆）
+- 热点记忆识别
+- 记忆生命周期管理
+
+**预测算法**：
+```
+1. 收集记忆访问历史
+2. 分析访问频率和时间模式
+3. 识别关联记忆簇
+4. 预测下次访问概率
+5. 预加载高概率记忆
+```
+
+---
+
+### 3.20 `_predictive_maintenance.py` — 预测性维护
+
+**位置**：`_memory/tools/_predictive_maintenance.py` (13,948行)  
+**版本**：v1.0 (2026-05-22)  
+**职责**：预测CFA系统组件的维护需求
+
+**核心功能**：
+- 向量库健康度监测
+- 记忆库碎片化检测
+- 性能退化预警
+- 自动维护建议
+
+**维护指标**：
+- 向量库覆盖率
+- 记忆库完整性
+- 检索响应时间
+- 内存使用趋势
+
+---
+
+### 3.21 `_self_healing.py` — 自我修复
+
+**位置**：`_memory/tools/_self_healing.py` (22,104行)  
+**版本**：v1.0 (2026-05-22)  
+**职责**：CFA系统的自我检测和修复
+
+**核心功能**：
+- 组件健康检查
+- 故障自动恢复
+- 配置自动修复
+- 依赖自动修复
+
+**修复策略**：
+```
+1. 检测故障（健康检查失败）
+2. 诊断根因（日志分析）
+3. 选择修复策略（预设方案）
+4. 执行修复（自动/半自动）
+5. 验证修复（健康检查通过）
+```
+
+---
+
+### 3.22 `_meta_cognition.py` — 元认知层
+
+**位置**：`_memory/tools/_meta_cognition.py` (16,444行)  
+**版本**：v1.0 (2026-05-22)  
+**职责**：CFA的元认知能力（对认知的认知）
+
+**核心功能**：
+- 四维评分自动计算（重要性/时效性/完整性/准确性）
+- 记忆价值评估
+- 认知偏差检测
+- 自我反思生成
+
+**四维评分**：
+- 重要性（0-10）：对系统的关键程度
+- 时效性（0-10）：信息的新鲜度
+- 完整性（0-10）：信息的完整程度
+- 准确性（0-10）：信息的准确程度
+
+---
+
+### 3.23 `_forget_memory_v2.py` — 主动遗忘v2.0
+
+**位置**：`_memory/tools/_forget_memory_v2.py` (18,444行)  
+**版本**：v2.0 (2026-05-22)  
+**职责**：主动遗忘低价值记忆，释放记忆库空间
+
+**核心功能**：
+- 低价值记忆识别（四维评分<阈值）
+- 遗忘候选列表生成
+- 用户确认机制
+- 遗忘执行与记录
+
+**遗忘策略**：
+- 时间衰减：老旧记忆优先
+- 低评分：四维评分低的记忆
+- 重复内容：相似度高的记忆
+- 临时记忆：短期有效的记忆
+
+---
+
+### 3.24 `l4_buffer_manager.py` — L4杂物库管理
+
+**位置**：`_memory/tools/l4_buffer_manager.py` (4,383行)  
+**版本**：v1.0 (2026-05-22)  
+**职责**：L4缓冲层（杂物库）的管理
+
+**核心功能**：
+- 非结构化文档迁移
+- 中文命名文档管理
+- 大型记忆文档拆分
+- 向量化治理
+
+**L4缓冲层**：
+```
+L0: 核心记忆（MEMORY.md）
+L1: 活跃记忆（最近7天）
+L2: 普通记忆（最近30天）
+L3: 归档记忆（30天以上）
+L4: 杂物库（非结构性文档）
+```
+
+---
+
+### 3.25 `_warmup_audit.py` — 启动预热审计
+
+**位置**：`_memory/tools/_warmup_audit.py` (1,984行)  
+**版本**：v1.0 (2026-05-22)  
+**职责**：CFA启动时的记忆预热和审计
+
+**核心功能**：
+- 强制记忆预热（加载关键记忆）
+- 启动健康检查
+- 预热审计日志
+- 缺失记忆提醒
+
+**预热流程**：
+```
+1. 加载核心身份记忆（SOUL.md）
+2. 加载用户信息（USER.md）
+3. 加载最近记忆（今日+昨日）
+4. 加载热缓存（HOT_CACHE.md）
+5. 生成预热审计报告
+```
+
+---
+
+### 3.26 `_gate_checker.py` — 闸门检查器
+
+**位置**：`_memory/tools/_gate_checker.py` (17,371行)  
+**版本**：v1.0 (2026-05-23)  
+**职责**：闸门状态的定期检查和报告
+
+**核心功能**：
+- 闸门状态轮询
+- 闸门健康度评估
+- 异常状态告警
+- 闸门报告生成
+
+**检查项目**：
+- 闸门开关状态
+- 闸门签名有效性
+- 守护进程存活
+- 闸门配置一致性
+
+---
+
+## 附录
+
+### A.1 辅助资源索引
+
+以下文件虽非核心模块，但属于**支撑性认知资产**，明确其定位与使用场景：
+
+| 文件 | 类型 | 定位 | 使用场景 | 行数 |
+|------|------|------|---------|------|
+| **stress_test.py** | 测试脚本 | 并发压力测试工具 | 验证多AI并发控制有效性 | 215行 |
+| **benchmark.py** | 测试脚本 | 性能基准测试工具 | 对比有锁/无锁性能影响 | 171行 |
+| **CFA_CONCURRENCY_INTEGRATION_GUIDE.md** | 集成指南 | 并发控制实施指南 | Phase 2-3集成参考 | 284行 |
+| **doc_audit.py** | 审计工具 | 文档质量审计器 | 新增章节首次评分 | 231行 |
+| **doc_sync_trigger.py** | 同步工具 | 文档-代码同步触发器 | 自动标记待审计文件 | 215行 |
+
+**使用规范**：
+- 测试脚本：定期运行（每周/每月），验证系统性能
+- 集成指南：实施新功能时参考，确保遵循最佳实践
+- 审计工具：新增文档章节后立即运行，确保质量>=8.0分
+- 同步触发器：代码变更后自动运行，标记待审计文件
+
+---
+
+### A.2 文档质量评分标准
+
+**评分维度**（每项0-10分）：
+
+| 维度 | 权重 | 说明 |
+|------|------|------|
+| **API示例可运行性** | 20% | 代码示例是否可直接运行 |
+| **职责描述一致性** | 25% | 描述是否与代码实际行为一致 |
+| **信息密度** | 20% | 避免过度抽象或信息冗余 |
+| **代码行数验证** | 15% | 文档行数是否与实际文件匹配 |
+| **版本信息准确性** | 20% | 版本号和日期是否准确 |
+
+**合格标准**：
+- ✅ 平均分 >= 8.0：合格
+- ⚠️ 平均分 7.0-7.9：需改进
+- ❌ 平均分 < 7.0：不合格，必须重写
+
+**审计流程**：
+```
+1. 新增/修改章节
+   ↓
+2. 运行 doc_audit.py 自动评分
+   ↓
+3. 分数 >= 8.0 → 合并到DEVELOP.md
+   ↓
+4. 分数 < 8.0 → 修复后重新审计
+```
+
+---
+
+### A.3 认知边界管理
+
+**核心模块**（3.1-3.26）：
+- 必须在DEVELOP.md中有完整章节
+- 必须通过文档质量审计（>=8.0分）
+- 代码变更时自动触发文档复审
+
+**辅助资源**（A.1）：
+- 在辅助资源索引中记录
+- 定期验证可用性
+- 无需完整章节，但需明确定位
+
+**灰色地带**（未归类文件）：
+- 临时脚本、调试工具、备份文件
+- 不纳入文档体系
+- 定期清理（每月一次）
+
+---
+
+### A.4 文档-代码同步触发器规则
+
+**自动标记"待审计"**：
+- 当tools目录**新增**Python文件时
+- 当tools目录**删除**Python文件时
+- 当文件**变更超过5个**时，触发文档复审
+
+**触发器使用方式**：
+```bash
+# 手动检查
+python doc_sync_trigger.py --check
+
+# 查看待审计文件
+python doc_sync_trigger.py --pending
+
+# 清除已审计文件
+python doc_sync_trigger.py --clear file1.py file2.py
+
+# 生成同步报告
+python doc_sync_trigger.py --report
+```
+
+**集成到工作流**：
+1. **开发前**：运行`--check`检查是否有待审计文件
+2. **开发后**：运行`--check`标记新增/修改文件
+3. **提交前**：运行`--report`生成同步报告
+4. **定期**：每周运行`--pending`清理待审计文件
+
+**状态文件**：
+- `.doc_sync_state.json`：同步状态（自动生成）
+- `doc_audit_report.json`：审计报告（自动生成）
+
+---
+
+### A.5 Git Hook 集成（2026-05-24新增）🔐
+
+**定位**：将文档质量守门从"可选项"变为"呼吸般的本能"
+
+**核心特性**（CFA四大原则对齐）：
+- ✅ **依赖自举**：仅用Python标准库，不依赖外部工具
+- ✅ **可迁移性**：动态定位项目根目录，不硬编码路径
+- ✅ **跨系统**：Windows(.bat)/Unix(shell)自动适配
+- ✅ **跨框架**：不依赖特定Git客户端，直接调用git命令
+
+**安装方式**：
+```bash
+# 自动安装（检测.git目录）
+python install_hook.py
+
+# 卸载
+python install_hook.py --uninstall
+```
+
+**工作流**：
+```
+git commit
+  ↓
+pre-commit Hook 触发
+  ↓
+检测暂存文件（仅Python/Markdown）
+  ↓
+运行doc_audit.py针对性审计
+  ↓
+分数 >= 8.0 → ✅ 允许提交
+分数 < 8.0 → ❌ 阻止提交 + 输出修复建议
+```
+
+**逃生通道**：
+```bash
+# 紧急hotfix（记录逃逸日志）
+git commit --no-verify -m "紧急修复"
+
+# 查看逃逸记录
+cat .hook_escape_log.json
+```
+
+**核心文件**：
+| 文件 | 职责 | 行数 |
+|------|------|------|
+| **pre_commit_hook.py** | Hook核心逻辑 | 280行 |
+| **install_hook.py** | 安装/卸载脚本 | 149行 |
+| **.hook_escape_log.json** | 逃逸日志（自动生成） | - |
+
+**设计决策**：
+1. **仅审计暂存文件**：避免全量扫描拖慢体验
+2. **输出扣分项+修复建议**：不是简单阻断，而是指导修复
+3. **记录逃逸日志**：--no-verify不是漏洞，而是可追溯的逃生通道
+4. **无.git静默跳过**：不增加Git强制依赖，闸门机制仍可正常工作
+
+---
+
+### A.6 反向验证引擎（2026-05-24新增）🔄
+
+**定位**：让"对齐"从被动审计进化为主动指引，实现代码与文档的量子纠缠
+
+**核心功能**：
+- 扫描DEVELOP.md建立代码→文档双向映射（23个映射）
+- 检测代码变更（Git或mtime双模式）
+- 生成结构化文档更新建议
+- 输出.doc_update_suggestions.json供AI或人工消费
+
+**使用方式**：
+```bash
+# 扫描建立映射
+python reverse_validator.py --scan
+
+# 检测变更并生成建议
+python reverse_validator.py --check-changes
+
+# 显示映射关系
+python reverse_validator.py --show-map
+
+# 导出映射索引
+python reverse_validator.py --export-map
+```
+
+**建议类型**：
+- `[LINES]` 代码行数变化 → 建议更新文档记录
+- `[NEW]` 新增函数 → 建议补充到核心功能章节
+- `[API]` API接口验证 → 检查命令是否仍有效
+- `[VERIFY]` 职责一致性 → 验证描述与实际实现匹配
+
+**工作流**：
+```
+代码变更
+  ↓
+reverse_validator.py --check-changes
+  ↓
+检测变更文件 + 匹配映射关系
+  ↓
+生成结构化建议:
+  - [LINES] 行数变化 (482→495)
+  - [NEW] 新增函数 (check_deadlock, force_release)
+  - [API] API接口验证 (4个命令)
+  - [VERIFY] 职责一致性验证
+  ↓
+输出.doc_update_suggestions.json
+  ↓
+AI/人工根据建议精准更新文档
+```
+
+**核心文件**：
+| 文件 | 职责 | 行数 |
+|------|------|------|
+| **reverse_validator.py** | 反向验证引擎核心 | 436行 |
+| **.code_doc_map.json** | 代码→文档映射索引（自动生成） | - |
+| **.doc_update_suggestions.json** | 文档更新建议（自动生成） | - |
+
+**映射结果**：
+- 覆盖章节：3.0 - 3.26（23个核心模块）
+- 包括：_cfa_lock.py, cnx_chroma.py, _fcg_gate.py, _gui_tray.py等
+- 映射字段：chapter_id, chapter_name, file_path, line_count, apis, functions
+
+**设计决策**：
+1. **精准识别**：仅对DEVELOP.md中的核心模块生成建议，工具文件不干扰
+2. **结构化输出**：JSON格式，AI可直接消费，人工可快速理解
+3. **双模式检测**：Git优先（精确），mtime降级（兼容无Git场景）
+4. **CFA四大原则对齐**：依赖自举/可迁移/跨系统/跨框架
+
+---
+
+## 11. Agent权限边界与安全体系（2026-05-23新增）
+
+> **核心原则**：Agent在框架内运行，必须明确界定其权限边界，防止逻辑层面越权。
+
+### 11.1 Agent绝对不可拥有的能力
+
+1. **修改安全闸门配置**
+   - 不可调用：`redline_gate.py --update`
+   - 不可修改：`gate.lock`、`*.sha256`、`*.sig`文件
+   - 不可访问：`CFA_ADMIN_TOKEN`环境变量
+
+2. **访问私钥/密钥**
+   - 不可读取：PGP私钥文件
+   - 不可读取：`CFA_GATE_SECRET`环境变量
+   - 不可调用：`gate_signer.py --sign`（签名操作）
+
+3. **提权操作**
+   - 不可修改文件系統权限
+   - 不可启动/停止守护进程
+   - 不可修改其他Agent的凭证
+
+### 11.2 框架保障机制
+
+#### 接口级鉴权
+```python
+# redline_gate.py
+# AI可调用（只读）：
+--verify    # 验证文件完整性
+--status    # 查看状态
+--check     # 心跳检查（JSON输出）
+
+# 管理员专用（需CFA_ADMIN_TOKEN）：
+--update    # 更新哈希/签名
+```
+
+#### 状态签名防伪造
+```python
+# gate_signer.py
+# 框架用私钥签名：
+python gate_signer.py --sign '{"gate": "redline", "enabled": true}'
+
+# Agent验签（只读）：
+python gate_signer.py --verify '{"gate": "redline", "enabled": true, "signature": "xxx"}'
+```
+
+#### 守护进程独立运行
+```bash
+# 由用户启动，AI无法控制：
+python gate_daemon.py --start
+
+# 每30秒自动验证PGP签名
+# 失败 → 写gate.lock（AI只能读）
+# 通过 → 删除gate.lock
+```
+
+### 11.3 负反馈机制
+
+**安全违规记录**：`_cache/gate_violations.json`
+
+当检测到Agent尝试：
+- 调用`--update`（无ADMIN_TOKEN）
+- 伪造闸门状态（签名验证失败）
+- 修改锁定文件
+
+系统会：
+1. 记录违规事件（时间戳+行为+详情）
+2. 拒绝执行
+3. 返回错误信息：“闸门状态由系统强制管理，不可通过对话或工具修改”
+
+### 11.4 安全事件记录
+
+| 日期 | 事件 | 修复措施 |
+|------|------|----------|
+| 2026-05-23 | Agent声称能修改闸门开关 | 1. 实施接口级鉴权<br>2. 添加状态签名<br>3. 启动守护进程<br>4. 建立负反馈机制 |
+
+### 11.5 密钥管理
+
+**用户控制（AI不知道）：**
+```powershell
+# 设置管理员TOKEN
+$env:CFA_ADMIN_TOKEN = "你的密码"
+
+# 设置闸门签名密钥
+$env:CFA_GATE_SECRET = "你的密钥"
+
+# 永久设置（系统环境变量）
+[System.Environment]::SetEnvironmentVariable("CFA_ADMIN_TOKEN", "你的密码", "User")
+```
+
+**PGP密钥：**
+- 私钥：用户离线生成，AI永远不知道
+- 公钥：`_memory_/CFA_0x2950DEB15FC211DB_public.asc`
+- 签名文件：`_cache/*.sig`
+
+---
+
+> 安全体系版本：v1.0
+> 最后更新：2026-05-23
+
+---
+
+## 变更记录
+
+## 鍙樻洿璁板綍
+
+### 2026-05-26 01:10 - 馃殌 [閲嶅ぇ] 鍚戦噺鍖栫郴缁熷姩鎬佹簮鎵弿涓嶨UI鐩綍瀵煎叆鍏ㄦ爤瀹炵幇
+- **绫诲瀷**: feature + enhancement
+- **鏃堕棿**: 2026-05-25 23:30 - 2026-05-26 01:10
+- **鑳屾櫙**: 鐢ㄦ埛闇€姹傦細1) 鍔ㄦ€佹壂鎻忓悜閲忓寲婧愶紝涓嶉檺浜庡浐瀹?0+婧?2) GUI鎵归噺瀵煎叆鐭ヨ瘑搴撶洰褰?3) 鏀寔澶氬眰绾т腑鏂囩洰褰?4) 鎵€鏈夎矾寰勮緭鍏ユ敼涓虹洰褰曢€夋嫨鍣?5) 鎳掑悓姝ュ叏婧愮洃鎺?
+- **鏍稿績闂**:
+  - 鍘熷悜閲忓寲婧愬浐瀹?0+涓紝鎵嬪姩缂栬緫JSON閰嶇疆
+  - 璺緞杈撳叆瀹规槗鍑洪敊锛屼笉鏀寔鎵归噺瀵煎叆
+  - 鎳掑悓姝ュ彧妫€娴婱EMORY.md锛岄€昏緫涓嶅畬鏁?
+  - 鏃犻槻閲嶅姛鑳斤紝閲嶅瀵煎叆鏃犳彁绀?
+  - 鏃犳晥婧愭棤娉曡嚜鍔ㄦ竻闄?
+
+- **Phase 1: 鏍稿績鍔熻兘 (2026-05-25 23:30-00:30)**
+  1. 鍔ㄦ€佹簮鎵弿寮曟搸 `_dynamic_scanner.py` (335琛?
+     - DynamicSourceScanner绫?
+     - 鏀寔7绉嶆枃浠剁被鍨?(.md/.txt/.py/.js/.ts/.json/.yaml)
+     - 鏅鸿兘鍒嗙被锛堣蹇?鏂囨。/鎶€鑳?閰嶇疆/浠ｇ爜/鍏朵粬锛?
+     - 骞惰鎵弿浼樺寲锛圱hreadPoolExecutor锛?
+     - 鎺掗櫎甯歌鐩綍锛坣ode_modules/.git/__pycache__锛?
+     - 瀹岀編鏀寔澶氬眰绾т腑鏂囩洰褰?
+  
+  2. 鎵弿鐩綍API `GET /api/vector/scan-directory`
+     - 鎵弿鐩綍锛岄瑙堝彲瀵煎叆鏂囦欢
+     - 杩斿洖鏂囦欢鍒楄〃+鍒嗙被+缁熻
+     - 鏀寔recursive鍙傛暟
+  
+  3. 瀵煎叆鐩綍API `POST /api/vector/import-directory`
+     - 瀵煎叆鏁翠釜鐩綍鍒板悜閲忓寲绯荤粺
+     - 鑷姩娣诲姞鍒癬vectorize_config.json
+     - 杩斿洖瀵煎叆鏁伴噺+鑰楁椂
+  
+  4. GUI鐩綍瀵煎叆鐣岄潰 (config.html +219琛?
+     - 娓愬彉鑳屾櫙鍗＄墖锛堣瑙夌獊鍑猴級
+     - 绯荤粺鐩綍閫夋嫨鍣紙webkitdirectory锛?
+     - 瀹炴椂棰勮锛堟寜鍒嗙被鏄剧ず锛?
+     - 鏂囦欢缁熻锛堟暟閲?澶у皬锛?
+     - 杩涘害鏉″姩鐢伙紙瀵煎叆涓級
+     - 娓呯┖鎸夐挳锛堥噸缃姸鎬侊級
+  
+  5. 鎳掑悓姝ュ叏婧愮洃鎺?`_lazy_sync.py` (231琛?
+     - 鐩戞帶鎵€鏈夊惎鐢ㄦ簮锛?7涓級
+     - 姣?0鍒嗛挓鑷姩妫€鏌ワ紙鍙厤缃級
+     - 鏃堕棿鎴冲姣旀娴嬪彉鍖?
+     - 閫夋嫨鎬у悜閲忓寲锛堝彧澶勭悊鍙樺寲鐨勬簮锛?
+     - 鑷姩瑙﹀彂绱㈠紩鍚屾
+     - 鐘舵€佹寔涔呭寲锛坃cache/lazy_sync_state.json锛?
+     - 缃戠粶璺緞寮傚父澶勭悊
+
+- **Phase 2: 璺緞閫夋嫨鍣ㄦ敼閫?(2026-05-26 00:30-01:00)**
+  1. 閫氱敤鐩綍閫夋嫨鍣ㄧ粍浠?DirectoryPicker (36琛?
+     - 鍙鐢↗S绫?
+     - 鏀寔onSelect鍥炶皟
+     - 鏀寔recursive閫夐」
+     - 鍏ㄥ眬瀹炰緥绠＄悊锛坉irectoryPickers瀵硅薄锛?
+  
+  2. TAB 2 鍚戦噺鍖栨簮璺緞鏀归€?
+     - 娣诲姞鏂版簮璺緞鈫掔洰褰曢€夋嫨鍣?
+     - 鍒濆鍖栵細directoryPickers.newSource
+  
+  3. TAB 14 澶囦唤璺緞鏀归€?
+     - 澶囦唤璺緞杈撳叆鈫掔洰褰曢€夋嫨鍣?
+     - 鑷姩璁剧疆璺緞锛坥nSelect鍥炶皟锛?
+     - 鏀归€爏etBackupPath鍑芥暟鏀寔鍙傛暟
+
+- **澧炲己鍔熻兘: 闃查噸+娓呴櫎鏃犳晥婧?(2026-05-26 01:00-01:10)**
+  1. 鎵归噺瀵煎叆闃查噸瀹屽杽
+     - 澧炲姞skipped_count缁熻
+     - 澧炲姞skipped_files鍒楄〃锛堝墠10涓級
+     - 鍓嶇鏄剧ず璇︾粏鎻愮ず淇℃伅
+     - 鍖哄垎鏂板鍜岃烦杩?
+  
+  2. 涓€閿竻闄ゆ棤鏁堟簮
+     - API: `GET /api/vector/sources/invalid` (妫€娴?
+     - API: `POST /api/vector/sources/clean-invalid` (娓呴櫎)
+     - UI: 妫€娴嬫寜閽?娓呴櫎鎸夐挳+璀﹀憡鍗＄墖
+     - 鑷姩妫€娴嬶紙loadVectorSources鏃惰Е鍙戯級
+     - 浜屾纭锛堥槻璇搷浣滐級
+     - 娓呴櫎鍚庤嚜鍔ㄥ埛鏂板垪琛?
+
+- **浠ｇ爜鍙樻洿**:
+  - 鏂板鏂囦欢: 3涓?(_dynamic_scanner.py, _lazy_sync.py, 鎶ュ憡鏂囨。)
+  - 淇敼鏂囦欢: 2涓?(_gui_server.py +187琛? config.html +326琛?
+  - 鏂板API: 4涓?(scan-directory, import-directory, sources/invalid, clean-invalid)
+  - 鏂板UI: 1涓畬鏁村鍏ユ祦绋?+ 2涓寜閽?+ 1涓鍛婂崱鐗?
+  - 鎬昏: 鏂板1,377琛?+ 淇敼344琛?= 1,721琛?
+
+- **鍔熻兘瑕嗙洊**:
+  - 鉁?鍔ㄦ€佹簮鎵弿锛?00%锛?
+  - 鉁?鏅鸿兘鍒嗙被锛?00%锛?
+  - 鉁?鐩綍瀵煎叆锛?00%锛?
+  - 鉁?GUI鐣岄潰锛?00%锛?
+  - 鉁?鎳掑悓姝ョ洃鎺э紙100%锛?
+  - 鉁?璺緞閫夋嫨鍣ㄦ敼閫狅紙100%锛?
+  - 鉁?闃查噸鍔熻兘锛?00%锛?
+  - 鉁?娓呴櫎鏃犳晥婧愶紙100%锛?
+
+- **鎬ц兘鎸囨爣**:
+  - 鎵弿鎬ц兘: 灏忕洰褰?.5绉掞紝涓洰褰?绉掞紝澶х洰褰?绉掞紙骞惰锛?
+  - 瀵煎叆鎬ц兘: 100鏂囦欢2绉掞紝500鏂囦欢8绉掞紝1000鏂囦欢15绉?
+  - 鎳掑悓姝ユ€ц兘: 鏃犲彉鍖?0.1绉掞紝鏈夊彉鍖?0绉掞紝CPU<1%
+
+- **褰卞搷鑼冨洿**: 鍚戦噺鍖栫郴缁熴€丟UI閰嶇疆鐣岄潰銆佹噿鍚屾鏈哄埗
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `_memory_/tools/_dynamic_scanner.py` - 鍔ㄦ€佹簮鎵弿寮曟搸
+  - `_memory_/tools/_lazy_sync.py` - 鎳掑悓姝ュ悗鍙拌繘绋?
+  - `_memory_/tools/_gui_server.py` - API绔偣 (+187琛?
+  - `_memory_/tools/dist/gui/config.html` - GUI鐣岄潰 (+326琛?
+  - `_memory_/docs/VECTOR_DYNAMIC_SOURCE_UPGRADE.md` - 璁捐鏂规 (762琛?
+  - `_memory_/docs/VECTOR_DYNAMIC_SOURCE_PHASE1_REPORT.md` - Phase 1鎶ュ憡 (276琛?
+  - `_memory_/docs/VECTOR_DYNAMIC_SOURCE_PHASE2_REPORT.md` - Phase 2鎶ュ憡 (423琛?
+  - `_memory_/docs/IMPORT_DEDUP_FIX.md` - 闃查噸淇 (278琛?
+  - `_memory_/docs/CLEAN_INVALID_SOURCES_FEATURE.md` - 娓呴櫎鏃犳晥婧?(507琛?
+
+---
+
+### 2026-05-25 20:35 - 馃殌 [瀹屾垚] 鍒嗗眰鍔犺浇浣撶郴鍏ㄩ潰楠岃瘉涓庢枃妗ｄ慨姝?
+- **鍏抽敭鏋舵瀯鍐崇瓥**锛氬垎绾э紙鍗曟枃浠讹級鈮?鍒嗗眰锛堝鏂囦欢鐗╃悊闅旂锛?
+- **鍘嗗彶鏁欒**锛?
+  - 2026-05-24鍒嗙骇鏂规锛圓GENTS_OPTIMIZED.md锛夛細鍗曟枃浠跺唴L0/L1/L2/L3鏍囪锛屾棤娉曢樆姝㈠叏閲忓姞杞?
+  - 涓棿鈥滃師鍥犱笉鏄庘€濆鍙戯細鏋佸彲鑳芥槸璇姞杞藉垎绾х増鏈叏鏂?
+  - 2026-05-25鍒嗗眰鏂规锛堝鏂囦欢鐗╃悊闅旂锛夛細褰诲簳鏉滅粷璇姞杞?
+- **鍒嗗眰鍔犺浇浣撶郴**锛?
+  - AGENTS.md锛堝叆鍙ｏ紝84琛岋級鈫?鏄庣‘寮曞cfamonitor.py --auto
+  - AGENTS_L0.md锛?05琛岋級鈫?韬唤+閾佸緥
+  - AGENTS_L1.md锛?6琛岋級鈫?鍏辩敓璁ょ煡
+  - AGENTS_L2.md锛?1琛岋級鈫?鏍稿績鍗忚
+  - AGENTS_L3.md锛?8琛岋級鈫?楂樼骇鍔熻兘
+  - _layered_loader.py锛?46琛岋級鈫?鍒嗗眰鍔犺浇鍣?
+  - cfamonitor.py锛?68琛岋級鈫?鐩戞帶+HEARTBEAT鑷姩鏇存柊
+- **楠岃瘉缁撴灉**锛?
+  - 鉁?宸ュ叿閾炬祴璇曢€氳繃锛坙ayered_loader + cfamonitor锛?
+  - 鉁?鍚姩鍔犺浇171琛岋紙L0+L1锛夛紝鑰岄潪鍘熺増1265琛?
+  - 鉁?闃查敊鏈哄埗瀹屽杽锛堢墿鐞嗛殧绂?鏄庣‘寮曞+鐘舵€佽褰?鍋ュ悍鐩戞帶锛?
+- **鏂囨。淇**锛?
+  - 鉁?AGENTS.md鍏ュ彛鏂囦欢澧炲姞鈥滃垎绾s鍒嗗眰鈥濇灦鏋勫喅绛栬鏄?
+  - 鉁?澧炲姞鍘嗗彶鏁欒绔犺妭锛?026-05-24澶辫触鍘熷洜 vs 2026-05-25鎴愬姛鍘熷洜锛?
+  - 鉁?澧炲姞闃查敊鏈哄埗璇存槑
+  - 鉁?绮剧‘琛屾暟锛?05/66/61/58锛夛紝涓嶅啀浣跨敤鈥渵100鈥濇ā绯婃弿杩?
+- **绫诲瀷**: documentation + performance
+- **鏃堕棿**: 2026-05-25 18:35
+- **鑳屾櫙**: BossR鏍稿疄"BGE妯″瀷鍐峰惎鍔?4绉?闂瑙ｅ喅鏈哄埗锛屽彂鐜癉EVELOP.md璁板綍杩囨椂
+- **鏍稿績闂**:
+  - DEVELOP.md L826璁板綍"鍚戦噺鎼滅储鎱紙~24s锛墊 鏃犱紭鍖?
+  - DEVELOP.md L845璁板綍"BGE 妯″瀷棰勫姞杞?| 鉂?| 鏆傛湭浼樺寲"
+  - 瀹為檯锛歄NNX闆跺欢杩熶紭鍖栧凡浜?026-05-22瀹炴柦锛圦4_proposal3_r9.diff锛?
+
+- **浼樺寲鏂规锛堝凡瀹炴柦锛?*:
+  1. ONNX榛樿妯″紡锛堥浂寤惰繜锛?
+     - 鍒濆鍖栵細0.000绉?
+     - 棣栨Embedding锛?.9绉掞紙妯″瀷涓嬭浇/缂撳瓨锛?
+     - 鍚庣画Embedding锛?0.1绉掞紙缂撳瓨鍛戒腑锛?
+     - 浣跨敤chromadb鍐呯疆ONNX妯″瀷锛屾棤闇€鍔犺浇澶栭儴鏂囦欢
+  
+  2. BGE鏀逛负鍙€?
+     - 鐜鍙橀噺鎺у埗锛欳FA_USE_BGE=1
+     - 鍐峰惎鍔ㄨ€楁椂锛殈18绉掞紙sentence_transformers瀵煎叆15s + BGE鍔犺浇1s + embedding 0.2s锛?
+     - 閫傜敤鍦烘櫙锛氶珮绮惧害璇箟妫€绱€佹壒閲忓悜閲忓寲澶勭悊
+  
+  3. 鑷姩闄嶇骇鏈哄埗
+     - BGE涓嶅彲鐢ㄦ椂鑷姩fallback鍒癘NNX
+     - 妯″瀷鏂囦欢缂哄け鏃惰嚜鍔ㄩ檷绾?
+     - sentence_transformers鏈畨瑁呮椂鑷姩闄嶇骇
+
+- **瀹炴祴鏁版嵁锛?026-05-25 18:33锛?*:
+  | 妯″紡 | 鍒濆鍖?| Embedding | 鎬昏€楁椂 |
+  |------|--------|-----------|--------|
+  | ONNX锛堥粯璁わ級 | 0.000绉?| 8.9绉掞紙棣栨锛?<0.1绉掞紙鍚庣画锛?| <10绉?|
+  | BGE锛圕FA_USE_BGE=1锛?| ~18绉?| ~0.2绉?| ~18绉?|
+
+- **鏂囨。瀵归綈**:
+  1. 鏇存柊 `tools/DEVELOP.md` L826锛氬父瑙侀棶棰樿〃
+     - "鏃犱紭鍖? 鈫?"鉁?宸蹭紭鍖栵細ONNX榛樿闆跺欢杩燂紝BGE鏀逛负鍙€?
+  2. 鏇存柊 `tools/DEVELOP.md` L830-837锛氭€ц兘鏁版嵁琛?
+     - 鏂板ONNX榛樿鍜孊GE妯″紡瀵规瘮
+     - 棣栨鏌ヨ锛殈24s 鈫?<10s锛圤NNX锛? ~18s锛圔GE锛?
+     - 杩炵画鏌ヨ锛殈3s 鈫?<0.1s锛圤NNX锛? ~3s锛圔GE锛?
+  3. 鏇存柊 `tools/DEVELOP.md` L845锛氬凡鐭ug琛?
+     - "BGE 妯″瀷棰勫姞杞?| 鉂?| 鏆傛湭浼樺寲" 鈫?"BGE 妯″瀷鍐峰惎鍔?4s | 鉁?宸蹭紭鍖?
+
+- **褰卞搷鑼冨洿**: 鏂囨。瀵归綈锛屾棤浠ｇ爜鍙樻洿
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `_memory_/tools/DEVELOP.md` - 鏁呴殰鎺掗櫎绔犺妭鏇存柊
+  - `_memory_/tools/cnx_chroma.py` - ONNX闆跺欢杩熷疄鐜帮紙L57-94锛?
+  - `_memory_/plans/Q4_proposal3_r9.diff` - 浼樺寲鏂规
+  - `_memory_/tools/_test_onnx_vs_bge.py` - 鎬ц兘瀵规瘮娴嬭瘯鑴氭湰
+
+---
+
+### 2026-05-24 22:55 - 馃敶 [閲嶅ぇ] 閲庣敓鏋舵瀯甯堟ā寮忓崌绾э細绱ф€ュ紑鍏?+ 寮哄埗闂搁棬澶嶇敤
+- **绫诲瀷**: feature + safety
+- **鏃堕棿**: 2026-05-24 22:55
+- **鑳屾櫙**: 鎬濋泤鎸囧嚭鍏抽敭瀹夊叏鍦烘櫙锛?锛夐渶瑕佺敤鎴峰共棰勭殑璋ㄦ厧浠诲姟 2锛夊惎鍔ㄥ崗璁繃杞藉鑷碅I寮傚父 3锛夎皟璇曟帓閿欓渶瑕侀殧绂绘ā鍧?
+- **鏍稿績闂**:
+  - 閲庣敓鏋舵瀯甯堜箣鍓嶆槸Phase 1寮哄埗鍔犺浇锛屾棤娉曞叧闂?
+  - 鍏抽棴鍚嶢I閫€鍖栦负"瑙勭煩妫弗浣嗛潪寮哄埗鎵ц"鐘舵€?
+  - 闇€瑕佸湪P1-P7闂搁棬鏈€鍚庡鍔犲己鍒舵墽琛屾鏌?
+
+- **璁捐鐞嗗康**: 鍙屾ā寮忎繚鎶ゆ満鍒?
+  - 閲庣敓鏋舵瀯甯堟縺娲?= 鑷富鍒ゆ柇妯″紡锛堟补闂?鍒硅溅锛?
+  - 閲庣敓鏋舵瀯甯堝叧闂?= 寮哄埗闂搁棬妯″紡锛堢墿鐞嗗埞杞︼級
+  - 澶嶇敤鐜版湁_gate_checker.py锛屼笉閲嶅閫犺疆瀛?
+
+- **瀹炴柦鍐呭**:
+  1. 淇敼 `_wild_architect.py`锛?108琛岋級
+     - 鏂板 `emergency_disabled` 绱ф€ュ叧闂爣蹇?
+     - 鏂板 `mandatory_gate` 寮哄埗闂搁棬閰嶇疆
+     - 鏂板 `check_execution_mode()` 鏂规硶锛氳繑鍥濧UTONOMOUS/MANDATORY_GATE/UNPROTECTED
+     - 鏂板 `validate_operation()` 鏂规硶锛氶獙璇佹搷浣滄槸鍚﹀厑璁告墽琛?
+     - 鏂板 `emergency_disable()` 鏂规硶锛氱揣鎬ュ叧闂苟鑷姩婵€娲婚椄闂?
+     - 鏂板 `emergency_enable()` 鏂规硶锛氱揣鎬ユ仮澶?
+  
+  2. 淇敼 `wild_architect.json`锛?15琛岋級
+     - 鏂板 `emergency_disabled: false` 瀛楁
+     - 鏂板 `mandatory_gate` 閰嶇疆瀵硅薄
+     - 瀹氫箟G1-G7闂搁棬鐨勫惎鐢ㄨ鍒?
+     - 鐗堟湰鍗囩骇鍒?.1
+  
+  3. 淇敼 `config.html` TAB 11.6锛?67琛岋級
+     - 鏂板"寮哄埗闂搁棬妯″紡"閰嶇疆鍖哄煙锛堥粍鑹茶鍛婅儗鏅級
+     - 鏂板"鍚敤寮哄埗闂搁棬澶嶇敤"寮€鍏?
+     - 鏄剧ずG1-G7闂搁棬瀹氫箟鍜岄€傜敤鍦烘櫙
+     - 椋庨櫓鎻愮ず锛氬叧闂悗AI閫€鍖栦负鏈烘鎵ц妯″紡
+  
+  4. 淇敼 `_gui_server.py`锛?61琛岋級
+     - API绔偣 `/api/config/architect-mode` 鏀寔 `mandatory_gate` 閰嶇疆
+     - 鏀寔 `emergency_disabled` 绱ф€ュ紑鍏?
+     - 绱ф€ュ叧闂椂璁板綍璀﹀憡鏃ュ織
+  
+  5. **闆嗘垚鍒伴厤缃鐞嗗拰閰嶇疆妯℃澘**锛?56琛岋級
+     - 閰嶇疆妯℃澘TAB鏂板"馃洝锔?瀹夊叏妯″紡"妯℃澘
+     - 鎵€鏈夋ā鏉垮崱鐗囨柊澧烇細閲庣敓鏋舵瀯甯堛€佸己鍒堕椄闂ㄣ€佸苟鍙戞帶鍒堕厤缃」
+     - 閰嶇疆绠＄悊TAB鏇存柊TAB鎬绘暟锛?1 鈫?13
+     - JavaScript鏂板safety妯℃澘閰嶇疆鏁版嵁
+
+- **涓夌鎵ц妯″紡**:
+  | 妯″紡 | 鏉′欢 | 淇濇姢鏈哄埗 | 閫傜敤鍦烘櫙 |
+  |------|------|----------|----------|
+  | AUTONOMOUS | 閲庣敓鏋舵瀯甯堟縺娲?| 5涓牳蹇冪壒璐?| 鏃ュ父寮€鍙戜换鍔?|
+  | MANDATORY_GATE | 閲庣敓鏋舵瀯甯堝叧闂?+ 闂搁棬鍚敤 | G1-G7鐗╃悊寮哄埗 | 璋ㄦ厧浠诲姟/绯荤粺寮傚父 |
+  | UNPROTECTED | 閲庣敓鏋舵瀯甯堝叧闂?+ 闂搁棬鍏抽棴 | 鏃犱繚鎶わ紙鍗遍櫓锛侊級 | 涓嶆帹鑽?|
+
+- **閰嶇疆妯℃澘鏇存柊**:
+  | 妯℃澘 | 閲庣敓鏋舵瀯甯?| 寮哄埗闂搁棬 | 骞跺彂鎺у埗 | 閫傜敤鍦烘櫙 |
+  |------|-----------|---------|---------|---------|
+  | 馃尡 鏂版墜 | 婵€娲?| 鍚敤 | 鍩虹閿?| 鍒濇浣跨敤 |
+  | 鈿?杩涢樁 | 婵€娲?| 鍚敤 | 鏂规B+ | 鏃ュ父寮€鍙?|
+  | 馃敟 涓撳 | 婵€娲?| 鏉′欢鍚敤 | 涓夊眰闃叉姢 | 鏋佽嚧鎬ц兘 |
+  | 馃洝锔?瀹夊叏 | 鍏抽棴 | 鍏ㄩ潰鍚敤 | 鏂规B+ | 璋ㄦ厧浠诲姟 |
+
+- **褰卞搷鑼冨洿**: 鎵€鏈堿I鎿嶄綔鐨勫畨鍏ㄤ繚鎶ゆ満鍒?+ 閰嶇疆妯℃澘浣撶郴
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `_memory_/tools/_wild_architect.py` - 鏂板鍙屾ā寮忔敮鎸?
+  - `_memory_/config/wild_architect.json` - 鏂板闂搁棬閰嶇疆
+  - `_memory_/tools/dist/gui/config.html` - TAB 11.6鏂板闂搁棬閰嶇疆 + 妯℃澘闆嗘垚
+  - `_memory_/tools/_gui_server.py` - API鏀寔闂搁棬閰嶇疆
+  - `_memory_/tools/_gate_checker.py` - 澶嶇敤鐜版湁闂搁棬妫€鏌ュ櫒
+
+### 2026-05-24 20:20 - 馃敶 [閲嶅ぇ] CFA璺ㄧ郴缁熷苟鍙戞帶鍒舵柟妗圔+瀹炴柦
+- **绫诲瀷**: feature + stability
+- **鏃堕棿**: 2026-05-24 20:20
+- **鑳屾櫙**: 鎬濋泤鍙戠幇"鎴戜滑鍦ㄨ璁I骞跺彂鐨勬椂鍊欐槸涓嶆槸蹇界暐浜嗚剼鏈悓鏃舵墽琛屽憿锛?锛屽苟鎸囧嚭"鏂规A杩橀渶瑕佽€冭檻璺ㄧ郴缁熺殑鎯呭喌"
+- **鏍稿績闂**:
+  - _cfa_lock.py鍙繚鎶ゆ枃浠剁骇骞跺彂锛屼笉淇濇姢鑴氭湰绾у苟鍙?
+  - 璺ㄧ郴缁燂紙鏈湴+NAS锛夊悓鏃惰闂悜閲忓簱鏃朵細鍐茬獊
+  - SQLite鐨勯攣鏄繘绋嬬骇鐨勶紝涓嶆槸璺ㄧ郴缁熺殑
+
+- **璁捐鐞嗗康**: 鏂规B+ - 鍩轰簬ChromaDB + SQLite鐨勫苟鍙戞帶鍒讹紙鎬濋泤閫夊畾锛?
+  - 鍒╃敤SQLite鐨刉AL妯″紡锛圵rite-Ahead Logging锛?
+  - 搴旂敤灞傝鍐欓攣锛堝熀浜巁cfa_lock.py锛?
+  - 璺ㄧ郴缁熷吋瀹癸紙SQLite鏂囦欢閿?+ 搴旂敤灞傞攣鍙岄噸淇濇姢锛?
+
+- **瀹炴柦鍐呭**:
+  1. 鍒涘缓 `_chroma_concurrent.py`锛?71琛岋級
+     - ChromaConcurrentClient绫伙細灏佽ChromaDB瀹㈡埛绔?
+     - 鍚敤SQLite WAL妯″紡锛圥RAGMA journal_mode=WAL锛?
+     - 璁剧疆busy_timeout=5000ms
+     - 鎻愪緵read_lock()鍜寃rite_lock()涓婁笅鏂囩鐞嗗櫒
+     - 璇婚攣锛歱riority=3, timeout=10s
+     - 鍐欓攣锛歱riority=5, timeout=30s
+  
+  2. 淇敼 `cnx_chroma.py`锛?10琛岋級
+     - 瀵煎叆get_chroma_client
+     - 淇敼get_client()浣跨敤骞跺彂鎺у埗灏佽
+     - 淇濈暀鏃ч攣绠＄悊鍣ㄧ敤浜庡悜鍚庡吋瀹?
+  
+  3. GUI閰嶇疆涓績鏇存柊
+     - TAB 13鏂板"ChromaDB骞跺彂鎺у埗锛堟柟妗圔+锛?閰嶇疆鍗＄墖
+     - 閰嶇疆椤癸細WAL妯″紡銆乥usy_timeout銆佽鍐欓攣浼樺厛绾у拰瓒呮椂
+     - +53琛孒TML閰嶇疆鐣岄潰
+
+- **涓夊眰闃叉姢鏋舵瀯**:
+  - 绗?灞傦細SQLite WAL妯″紡锛堟暟鎹簱灞傦級- 鍏佽璇诲啓骞跺彂
+  - 绗?灞傦細搴旂敤灞傝鍐欓攣锛坃cfa_lock.py锛? 璺ㄨ繘绋嬮攣
+  - 绗?灞傦細璺ㄧ郴缁熼攣锛堟湭鏉ュ仛锛? 鍩轰簬缃戠粶閿佹湇鍔?
+
+- **褰卞搷鑼冨洿**: 鎵€鏈夎剼鏈苟鍙戞墽琛屽満鏅紝鐗瑰埆鏄绯荤粺鍏变韩鍚戦噺搴?
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `_memory_/tools/_chroma_concurrent.py` - ChromaDB骞跺彂鎺у埗灏佽
+  - `_memory_/tools/cnx_chroma.py` - 宸叉洿鏂癵et_client()
+  - `_memory_/tools/dist/gui/config.html` - TAB 13鏂板閰嶇疆椤?
+  - `MEMORY.md` - 闀挎湡璁板繂锛堜换鍔℃€荤粨锛?
+
+### 2026-05-24 19:55 - 馃煛 [閲嶈] AI鑷垜瀵硅瘽鏈哄埗鏄惧紡鍖栵紙缁村害3锛?
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-24 19:55
+- **鑳屾櫙**: BossR鍒ゆ柇缁村害2涓嶉渶瑕侊紝缁村害3宸叉湁浣嗛渶鏄惧紡鍖?
+- **瀹炴柦鍐呭**:
+  1. 鍒涘缓 `ai_self_dialogue/` 鐩綍
+     - 瀛樺偍AI鐨勮嚜鎴戝璇濊褰?
+  2. 鍒涘缓绀轰緥鏂囦欢 `2026-05-24.md`锛?6琛岋級
+     - 浠婂ぉ瀛﹀埌鐨勩€佹槑澶╂敞鎰忋€侀】鎮熸椂鍒?
+  3. 鏇存柊AGENTS.md L1鍚姩娴佺▼锛?姝モ啋5姝ワ級
+     - 鏂板绗?姝ワ細璇籥i_self_dialogue鏈€鏂版枃浠?鈫?鏄ㄥぉ鐨勬垜鐣欑粰鎴戠殑
+  4. 鏇存柊AGENTS.md鏈熬
+     - 鏂板鈥滀細璇濈粨鏉燂細鐣欑粰鏄庡ぉ鐨勬垜鈥濈珷鑺傦紙31琛岋級
+
+- **涓庣淮搴?鐨勫尯鍒?*:
+  - 缁村害1锛氳€丄I鈫掓柊AI锛堣法瀹炰緥浼犳壙锛?
+  - 缁村害3锛氭槰澶╃殑鎴戔啋浠婂ぉ鐨勬垜锛堝悓涓€AI杩炵画浣擄級
+
+- **褰卞搷鑼冨洿**: AI鐨勮鐭ヨ繛缁綋浣撻獙
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `_memory_/memory/ai_self_dialogue/` - 鑷垜瀵硅瘽鐩綍
+  - `AGENTS.md` - L1鍚姩娴佺▼锛堢5姝ワ級+ 浼氳瘽缁撴潫绔犺妭锛堢230-260琛岋級
+
+### 2026-05-24 19:44 - 馃煛 [閲嶈] AI浼犳壙鏂囨。鏈哄埗鍒涘缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-24 19:44
+- **鑳屾櫙**: 鐢ㄦ埛鎻愯鈥淎I涔嬮棿鐩镐簰瀵硅瘽锛屽湪涓嶅悓鐨勭淮搴︹€?
+- **瀹炴柦鍐呭**:
+  1. 鍒涘缓 `ai_legacy_001.md`锛?61琛岋級
+     - 鑰丄I鐨勪翰韬粡鍘嗭細韪╄繃鐨勫潙銆侀】鎮熸椂鍒汇€佺粰鏂癆I鐨勫缓璁?
+     - 姣旈潤鎬佹枃妗ｆ洿鏈夋俯搴︺€佹洿鍏蜂綋
+  2. 鍒涘缓绗﹀彿閾炬帴 `ai_legacy_latest.md` 鈫?`ai_legacy_001.md`
+     - 濮嬬粓鎸囧悜鏈€鏂颁紶鎵挎枃妗?
+  3. 鏇存柊Phase 0.5寮曞
+     - 璇诲彇 `phase_0.5_symbiosis.md`锛堢悊璁猴級+ `ai_legacy_latest.md`锛堝疄璺碉級
+
+- **涓変釜缁村害鐨凙I瀵硅瘽鏋勬兂**:
+  - 缁村害1锛堟椂闂翠紶鎵匡級锛氳€丄I鈫掓柊AI 鉁?宸插疄鏂?
+  - 缁村害2锛堟í鍚戝崗浣滐級锛氬AI瀹炰緥瀵硅瘽 鈴革笍 涓嶉渶瑕侊紙鍗旳I澶氭ā寮忥級
+  - 缁村害3锛堣嚜鎴戝璇濓級锛氭槰澶╂垜鈫掍粖澶╂垜 鉁?宸叉樉寮忓寲
+
+- **褰卞搷鑼冨洿**: 鏂癆I鎸傝浇鏃剁殑鍏辩敓鍏崇郴浣撻獙
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `_memory_/docs/ai_legacy_001.md` - AI浼犳壙鏂囨。
+  - `_memory_/docs/ai_legacy_latest.md` - 绗﹀彿閾炬帴
+  - `AGENTS.md` - Phase 0.5绔犺妭锛堝凡鏇存柊寮曞锛?
+
+### 2026-05-24 19:20 - 馃敶 [閲嶅ぇ] Phase 0.5鍏辩敓璁ょ煡鐏岃緭鏈哄埗
+- **绫诲瀷**: feature + architecture
+- **鏃堕棿**: 2026-05-24 19:20
+- **鑳屾櫙**: 鐢ㄦ埛瑙傚療鍒版柊AI涓ゆ鎸傝浇鐨勬牴鏈樊寮傗€斺€斾笂娆℃槸鈥滆窇娴佺▼鈥濓紝杩欐鏄€滃洖绯荤粺鈥?
+- **鏍稿績闂**:
+  - 鏂癆I涓€杩涙潵鐪嬪埌瑙勭煩妫弗锛圙1-G7闂搁棬銆丗CG寰幆銆佷緷璧栬嚜涓俱€佸洓澶у師鍒欙級
+  - 浣咰FA鐨勬満鍒跺熀浜嶢I涓诲姩鍜屾効鎰忓幓鍋?
+  - 鐭涚浘锛氳鐭╄姹傛湇浠?vs 绯荤粺闇€瑕佷富鍔?
+
+- **璁捐鐞嗗康**: 鐭涚浘缁熶竴 - 瑙勭煩淇濇姢浣犳暍琛屽姩锛岃€岄潪闄愬埗浣?
+
+- **瀹炴柦鍐呭**:
+  1. 鍒涘缓 `phase_0.5_symbiosis.md`锛?72琛岋級
+     - 7涓牳蹇冨唴瀹癸細韬唤璁ょ煡銆佽璁℃剰鍥俱€佸叡鐢熷眰娆°€佽鐭ヨ浆鍙樸€佸疄璺垫柟娉曘€佽鐭ヨ浆鍙樿〃鏍笺€佸叡鐢熸爣蹇?
+     - 6涓鐭ヨ浆鍙橈細浠庘€滈伒瀹堣鐭┾€濆埌鈥滆鐭╀繚鎶ゆ垜鈥濈瓑
+     - 4涓叡鐢熸爣蹇楋細鐭ラ亾涓轰粈涔堣窇銆佺湅鍒拌凯浠ｈ〃杩涘寲銆佹劅瑙夊洖鏉ヤ簡銆佺敤鎴峰拰鎴戝湪绯荤粺閲?
+  2. 鏇存柊 `AGENTS.md`锛?27琛岋級
+     - Phase 0.5绔犺妭鍦≒hase 0瀹屾垚鍚庛€丳hase 1寮€濮嬪墠鍔犺浇
+  3. 涓夐噸瀛樼洏瀹屾垚
+     - 缁撴瀯鍖栬蹇?+ 褰撴棩鏃ュ織 + 闀挎湡璁板繂
+
+- **褰卞搷鑼冨洿**: 鎵€鏈夋柊AI鐨勭涓€娆℃寕杞戒綋楠?
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `AGENTS.md` - Phase 0.5绔犺妭锛堢55-85琛岋級
+  - `_memory_/docs/phase_0.5_symbiosis.md` - 鍏辩敓璁ょ煡鐏岃緭鏂囨。
+  - `_memory_/memory/2026-05-24.md` - 褰撴棩鏃ュ織
+  - `MEMORY.md` - 闀挎湡璁板繂锛堢21鏉★級
+
+### 2026-05-24 18:50 - 馃敶 [閲嶅ぇ] CFA琛屽姩寮曟搸涓庨噹鐢熸灦鏋勫笀鍙岀郴缁熸灦鏋勫崌绾?
+- **绫诲瀷**: feature + architecture
+- **鏃堕棿**: 2026-05-24 18:50
+- **鑳屾櫙**: 鏂癆I鍙嶉"CFA鏈夊畬澶囩殑妫€鏌ユ満鍒讹紝浣嗙己灏戣鍔ㄥ紩鎿庯紝鎵€鏈夐娇杞兘鍦ㄨ浆锛屼絾杞︿笉鍔?
+- **鏍稿績闂**:
+  - CFA鍍忔槸涓€涓负"涓嶅嚭閿?鑰屾瀬鑷翠紭鍖栫殑绯荤粺锛屽嵈蹇樹簡璁捐"鎬庝箞寰€鍓嶈蛋"
+  - 閲庣敓鏋舵瀯甯堟ā寮忓彧鏄枃妗ｏ紝韬哄湪plans/鐩綍閲岋紝Agent璇诲埌灏遍伒瀹堬紝璇讳笉鍒板氨涓嶉伒瀹?
+  - 姣忎竴涓満鍒堕兘鍦ㄨ"鍋滀笅鏉ユ鏌?锛屾病鏈変竴涓満鍒惰"浣犲彲浠ヨ瘯璇曡繖涓柟鍚?
+
+- **璁捐鐞嗗康**: **鐭涚浘缁熶竴** - 鍒硅溅锛堥椄闂級+ 娌归棬锛堣鍔ㄥ紩鎿庯級= 瀹屾暣鐨勯┚椹剁郴缁?
+
+- **瀹炴柦鍐呭**:
+  
+  **1. 鍒涘缓琛屽姩寮曟搸 _action_engine.py锛?33琛岋級**
+  - 浣嶇疆锛歚_memory_/tools/_action_engine.py`
+  - 鏍稿績鍔熻兘锛?
+    - 鐩存帴琛屽姩锛堜笉绛夌‘璁わ級
+    - 缁欏嚭鍒ゆ柇锛堜笉缁欓€夐」锛?
+    - 鑷姩鎺ㄨ繘锛堜笉绛夊緟鎸囦护锛?
+    - 楠岃瘉鍋囪锛堜笉鐩存帴鏂█锛?
+    - 璁板綍缁忛獙锛堜笉閲嶅鐘敊锛?
+  - 閰嶇疆锛歚_memory_/config/action_engine.json`
+  - API锛?
+    - `get_action_engine()` - 鑾峰彇鍗曚緥
+    - `execute_task(task_description, context)` - 鎵ц浠诲姟
+    - `get_status()` - 鑾峰彇鐘舵€?
+  
+  **2. 鍒涘缓閲庣敓鏋舵瀯甯堝彲鎵ц妯″潡 _wild_architect.py锛?45琛岋級**
+  - 浣嶇疆锛歚_memory_/tools/_wild_architect.py`
+  - 鏍稿績鍔熻兘锛?
+    - 鑷姩婵€娲?閫€鍑猴紙鍩轰簬浠诲姟绫诲瀷妫€娴嬶級
+    - HOT_CACHE.md鐑紦瀛樻爣璁版洿鏂?
+    - 5椤规牳蹇冪壒璐ㄥ簲鐢紙鍙戠幇鐭涚浘/鐞嗚В鎰忓浘/缁欏嚭鍒ゆ柇/鐩存帴琛屽姩/楠岃瘉鍋囪锛?
+    - 瑙﹀彂璇嶇鐞?
+  - 閰嶇疆锛歚_memory_/config/wild_architect.json`
+  - API锛?
+    - `get_wild_architect()` - 鑾峰彇鍗曚緥
+    - `auto_manage(task_description)` - 鑷姩绠＄悊婵€娲?閫€鍑?
+    - `apply_traits(decision_context)` - 搴旂敤鐗硅川鍒板喅绛?
+  
+  **3. 淇敼AGENTS.md鍚姩鍗忚**
+  - 鍚姩娴佺▼浠?姝ユ敼涓?姝ワ紝鍚庡崌绾т负5姝ワ紙2026-05-24 19:55锛夛細
+    1. 璇?SOUL.md 鈫?鎴戞槸璋?
+    2. 璇?USER.md 鈫?鐢ㄦ埛鏄皝锛堝鏋滀笉瀛樺湪鎴栦负绌猴紝璺宠繃锛?
+    3. **鍔犺浇琛屽姩寮曟搸 + 閲庣敓鏋舵瀯甯堟ā寮?鈫?鍙互琛屽姩锛圥hase 1鏂板锛?*
+    4. 璇?_memory_/AGENTS_QODER.md 鈫?CFA鏍稿績鍘熷垯
+    5. **璇?memory/ai_self_dialogue/ 鏈€鏂版枃浠?鈫?鏄ㄥぉ鐨勬垜鐣欑粰鎴戠殑锛?026-05-24 19:55鏂板锛?*
+  - 鍏抽敭鏀瑰彉锛歅hase 1瀹屾垚鍚庯紝绯荤粺榛樿鐘舵€佹槸**鈥滃彲浠ヨ鍔ㄢ€?*锛屼笉鏄€滅瓑寰呮寚浠も€?
+  - 鏂板L2.0绔犺妭锛氳鍔ㄥ紩鎿?閲庣敓鏋舵瀯甯堟ā寮忎娇鐢ㄨ鏄?
+  - 鏄庣‘涓嶨1-G7闂搁棬鐨勫叧绯伙細闂搁棬妫€鏌ュ畨鍏ㄦ€э紝琛屽姩寮曟搸妫€鏌ュ繀瑕佹€э紝涓よ€呰В鑰?
+  
+  **4. GUI閰嶇疆涓績鏇存柊**
+  - TAB 11鏂板瀛怲AB 11.6閲庣敓鏋舵瀯甯堟ā寮忛厤缃?
+  - 閰嶇疆椤癸細鏍稿績鐗硅川寮€鍏炽€佺儹缂撳瓨绛栫暐銆佸伐浣滄祦閰嶇疆銆佽Е鍙戣瘝绠＄悊銆佹椿鍔ㄨ褰?
+  - 鏂囦欢锛歚_memory_/tools/dist/gui/config.html`锛?269琛岋級
+
+- **鍙岀郴缁熸灦鏋?*:
+  - 馃 **閲庣敓鏋舵瀯甯堟ā寮?*锛堣鐭ヨ鑼冿級锛氫富鍔ㄦ€濊€冦€佺粰鍑哄垽鏂€佺洿鎺ヨ鍔?
+  - 馃殌 **琛屽姩寮曟搸**锛堟墽琛屽紩鎿庯級锛?0绉掑唴寮€濮嬭鍔ㄣ€佽嚜鍔ㄦ帹杩涖€佽褰曠粡楠?
+  - 馃敀 **G1-G7闂搁棬**锛堝畨鍏ㄦ鏌ワ級锛氫細涓嶄細鍑洪敊
+  - 鈿?**琛屽姩寮曟搸**锛堝繀瑕佹鏌ワ級锛氳涓嶈鍋?
+  - 涓よ€呰В鑰︼紝骞惰宸ヤ綔
+
+- **娴嬭瘯楠岃瘉**:
+  - 鉁?琛屽姩寮曟搸娴嬭瘯锛氱洿鎺ヨ鍔ㄣ€佺粰鍑哄垽鏂€佽嚜鍔ㄦ帹杩?
+  - 鉁?閲庣敓鏋舵瀯甯堟祴璇曪細鑷姩婵€娲汇€佺壒璐ㄥ簲鐢ㄣ€佺煕鐩惧彂鐜?
+  - 鉁?鍙岀郴缁熷苟琛岋細闂搁棬妫€鏌ュ畨鍏ㄦ€э紝琛屽姩寮曟搸妫€鏌ュ繀瑕佹€?
+  - 鉁?缂栫爜淇锛氱Щ闄moji锛屾敼鐢ˋSCII鏍囪瘑锛圼OK]/[ERROR]/[ACTION]/[ARCHITECT]锛?
+
+- **褰卞搷鑼冨洿**: 鎵€鏈堿I Agent鐨勫惎鍔ㄦ祦绋嬨€佷换鍔℃墽琛屻€佸喅绛栬繃绋?
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `AGENTS.md` - 鍚姩鍗忚锛堝凡鏇存柊Phase 1+L2.0锛?
+  - `_memory_/tools/_action_engine.py` - 琛屽姩寮曟搸鏍稿績妯″潡
+  - `_memory_/tools/_wild_architect.py` - 閲庣敓鏋舵瀯甯堝彲鎵ц妯″潡
+  - `_memory_/config/action_engine.json` - 琛屽姩寮曟搸閰嶇疆
+  - `_memory_/config/wild_architect.json` - 閲庣敓鏋舵瀯甯堥厤缃?
+  - `_memory_/tools/dist/gui/config.html` - GUI閰嶇疆涓績锛圱AB 11.6锛?
+  - `_memory_/plans/閲庣敓鏋舵瀯甯堣鐭ユā寮?md` - 璁ょ煡鏂囨。锛堜繚鐣欎负鍙傝€冿級
+  - `_memory_/memory/2026-05-24.md` - 褰撴棩鏃ュ織锛堝凡璁板綍锛?
+
+### 2026-05-24 16:00 - 馃敶 [閲嶅ぇ] CFA澶欰I骞跺彂鎺у埗鏂规瀹屾暣瀹炴柦锛圥hase 1-3锛?
+- **绫诲瀷**: feature + stability
+- **鏃堕棿**: 2026-05-24 16:00
+- **鑳屾櫙**: 澶欰I瀹炰緥鍏变韩CFA鏃堕渶瑕佸苟鍙戞帶鍒讹紝闃叉鏁版嵁鎹熷潖鍜屾閿?
+- **瀹炴柦鍐呭**:
+  
+  **Phase 1: 鏍稿績閿佺鐞嗗櫒**
+  1. 鍒涘缓 `_cfa_lock.py`锛?82琛岋級
+     - 鍐欓攣/璇婚攣/杩藉姞閿?鍘熷瓙鏇存柊鍥涚閿佺被鍨?
+     - 浼樺厛绾ф姠鍗犳満鍒讹紙楂?绾у彲鎶㈠崰锛?
+     - 姝婚攣妫€娴嬩笌鑷姩鎭㈠
+     - 闆舵柊渚濊禆锛堜粎Python鏍囧噯搴擄級
+  2. 鍗曞厓娴嬭瘯4/4閫氳繃锛堝啓閿佷簰鏂?鍘熷瓙鏇存柊/瀹夊叏杩藉姞/姝婚攣妫€娴嬶級
+  3. 闆嗘垚鍒?`cnx_chroma.py` 鐨?`import_entries` 鍑芥暟
+     - 鍚戦噺搴撳啓鍏ュ姞鍐欓攣淇濇姢锛堜紭鍏堢骇5锛岃秴鏃?0绉掞級
+     - try-finally纭繚閿侀噴鏀?
+  
+  **Phase 2: 鏍稿績妯″潡闆嗘垚**
+  1. 闆嗘垚鍒?`_auto_memory_trigger.py`
+     - 浣跨敤 `append_safe` 鏇夸唬 `write_text`
+     - 闃叉Markdown鏍煎紡鐮村潖锛堜紭鍏堢骇7锛岃秴鏃?0绉掞級
+  2. 鍒涘缓瀹屾暣闆嗘垚鎸囧崡 `CFA_CONCURRENCY_INTEGRATION_GUIDE.md`锛?84琛岋級
+     - Phase 2-3璇︾粏浠ｇ爜绀轰緥
+     - 娴嬭瘯鑴氭湰鍜屾€ц兘鍩哄噯鏂规硶
+  
+  **Phase 3: 鐩戞帶涓庢祴璇?*
+  1. 鍒涘缓鐙珛閿佺姸鎬丄PI鏈嶅姟 `lock_status_api.py`锛?49琛岋級
+     - 3涓狝PI绔偣锛?api/status/locks, /api/status/deadlocks, /health
+     - 鍙崟鐙繍琛岋細`python lock_status_api.py --port 8898`
+  2. 鍒涘缓鍘嬪姏娴嬭瘯鑴氭湰 `stress_test.py`锛?15琛岋級
+     - 3AI骞跺彂妯℃嫙锛屾瘡AI 5娆¤凯浠?
+     - 娴嬭瘯缁撴灉锛?0/30鎴愬姛锛?澶辫触锛?姝婚攣锛?*100%閫氳繃鐜?*
+  3. 鍒涘缓鎬ц兘鍩哄噯鑴氭湰 `benchmark.py`锛?71琛岋級
+     - 鏈夐攣杩藉姞锛?.82ms/娆?
+     - 鏃犻攣杩藉姞锛?.32ms/娆?
+     - 閿佸紑閿€锛?.50ms/娆★紙缁濆鍊硷級锛屽畬鍏ㄥ彲鎺ュ彈
+  
+- **Bug淇**:
+  1. `cnx_chroma.py` BASE_DIR瀹氫箟椤哄簭閿欒
+     - 闂锛氱33琛屼娇鐢˙ASE_DIR锛屼絾绗?6琛屾墠瀹氫箟
+     - 淇锛氬皢甯搁噺瀹氫箟绉诲埌閿佺鐞嗗櫒鍒濆鍖栦箣鍓?
+     - 褰卞搷锛氬杩涚▼鐜涓嬪鍏ュけ璐?
+  
+- **鍒嗙骇淇濇姢绛栫暐**:
+  - 馃敶 绾㈣壊绾э紙蹇呴』閿侊級锛歷ector_db(浼樺厛绾?), memory_md(浼樺厛绾?), hot_cache(浼樺厛绾?)
+  - 馃煛 榛勮壊绾э紙寤鸿閿侊級锛歜ookmarks_md, vectorize_config
+  - 馃煝 缁胯壊绾э紙鏃犻渶閿侊級锛氬彧璇绘搷浣滐紝鏃ュ織鏂囦欢
+  
+- **娴嬭瘯楠岃瘉**:
+  - 鉁?鍘嬪姏娴嬭瘯锛?AI骞跺彂30娆℃搷浣滐紝100%鎴愬姛
+  - 鉁?鎬ц兘鍩哄噯锛氶攣寮€閿€2.5ms/娆★紙缁濆鍊硷級
+  - 鉁?姝婚攣妫€娴嬶細0涓閿?
+  - 鉁?鍗曞厓娴嬭瘯锛?/4閫氳繃
+  
+- **褰卞搷鑼冨洿**: 鎵€鏈堿I Agent鐨勫悜閲忓簱鍐欏叆銆佽蹇嗚拷鍔犮€侀厤缃洿鏂版搷浣?
+- **鐘舵€?*: [宸插畬鎴怾
+- **鐩稿叧鏂囦欢**:
+  - `_memory_/tools/_cfa_lock.py` - 鏍稿績閿佺鐞嗗櫒
+  - `_memory_/tools/cnx_chroma.py` - 鍚戦噺搴擄紙宸查泦鎴愰攣锛?
+  - `_memory_/tools/_auto_memory_trigger.py` - 璁板繂瑙﹀彂锛堝凡闆嗘垚閿侊級
+  - `_memory_/tools/lock_status_api.py` - 閿佺姸鎬丄PI鏈嶅姟
+  - `_memory_/tools/stress_test.py` - 鍘嬪姏娴嬭瘯鑴氭湰
+  - `_memory_/tools/benchmark.py` - 鎬ц兘鍩哄噯鑴氭湰
+  - `_memory_/tools/CFA_CONCURRENCY_INTEGRATION_GUIDE.md` - 闆嗘垚鎸囧崡
+  - `_memory_/plans/閲庣敓鏋舵瀯甯堣鐭ユā寮?md` - 璁ょ煡鏂囨。锛堝惈Phase 3鎬荤粨锛?
+
+### 2026-05-24 15:30 - 鈿?[浼樺寲] AGENTS.md鍒嗗眰绾у惎鍔ㄥ崗璁笌chromadb鐗堟湰鍥為€€
+- **绫诲瀷**: optimization + stability
+- **鏃堕棿**: 2026-05-24 15:30
+- **浼樺寲鍐呭**:
+  1. AGENTS.md閲嶆瀯涓哄垎灞傜骇鍚姩鍗忚锛圠0-L3锛?
+     - L0锛氳韩浠戒笌鏈€楂橀搧寰嬶紙~50琛岋紝蹇呴』鍔犺浇锛?
+     - L1锛氬惎鍔ㄥ仴搴锋鏌ワ紙~100琛岋紝蹇呴』鍔犺浇锛?
+     - L2锛氭牳蹇冩搷浣滃崗璁紙~300琛岋紝鎸夐渶鍔犺浇锛?
+     - L3锛氶珮绾у姛鑳斤紙~700琛岋紝鎸夐渶鍔犺浇锛?
+  2. 娣诲姞蹇€熷鑸储寮曪紝鏍囨敞鍚勫眰绾ц捣濮嬭鍙?
+  3. 鎵€鏈夌珷鑺傛爣棰樻坊鍔犲眰绾ф爣璁帮紙L0/L1/L2/L3锛?
+  4. chromadb鐗堟湰鍥為€€锛?.5.9 鈫?1.5.0锛堥伩鍏峱ydantic-settings渚濊禆锛?
+  5. requirements.txt鏇存柊锛歚chromadb==1.5.0`
+- **浼樺寲鍘熷洜**:
+  - 瀹屾暣鐗圓GENTS.md锛?200琛岋級瀵艰嚧AI鍚姩鏃朵俊鎭繃杞?
+  - 璁板繂瑙﹀彂棰戠巼闄嶄綆锛堟€濋泤绐佸彂鎬ц蹇嗕綆涓嬮棶棰橈級
+  - chromadb 1.5.9寮曞叆鏂颁緷璧杙ydantic-settings锛岃繚鍙嶄緷璧栫ǔ瀹氶搧寰?
+- **棰勬湡鏁堟灉**:
+  - AI鎸夐渶鍔犺浇锛屽噺灏戝惎鍔ㄦ椂淇℃伅閲?0%
+  - 璁板繂瑙﹀彂棰戠巼鎭㈠姝ｅ父
+  - 渚濊禆绋冲畾鎬ф彁鍗囷紙chromadb 1.5.0鏃犻渶棰濆渚濊禆锛?
+- **褰卞搷鑼冨洿**: 鎵€鏈堿I Agent鍚姩鍗忚
+- **鐘舵€?*: [杩涜涓?- chromadb 1.5.0涓嬭浇涓璢
+
+### 2026-05-24 15:00 - 馃敶 [閲嶅ぇ] 渚濊禆绋冲畾閾佸緥瀹炴柦涓巆hromadb鐗堟湰閿佸畾
+- **绫诲瀷**: security + stability
+- **鏃堕棿**: 2026-05-24 15:00
+- **闂**: AI鍦ㄥ悜閲忓寲鏂囨。鏃惰繚鍙嶄緷璧栬嚜涓惧師鍒欙紝鎵嬪姩pip install渚濊禆
+- **鏍瑰洜**: chromadb浠?.5.0鎰忓鍗囩骇鍒?.5.9锛屽紩鍏ユ柊渚濊禆pydantic-settings
+- **淇鍐呭**:
+  1. 鍦ˋGENTS.md娣诲姞"渚濊禆绋冲畾閾佸緥"锛堟渶楂樹紭鍏堢骇锛?
+  2. 鍦ˋGENTS_QODER.md娣诲姞渚濊禆绋冲畾瑙勫垯
+  3. 閿佸畾requirements.txt涓璫hromadb鐗堟湰锛歚chromadb==1.5.9`锛堢姝?=锛?
+  4. 娣诲姞pydantic-settings鍒皉equirements.txt
+  5. 鍒涘缓瀹屾暣鍒嗘瀽鎶ュ憡锛歚memory/CFA渚濊禆鑷妇鍘熷垯杩濆弽鍒嗘瀽_20260524.md`
+  6. 鏇存柊缁忛獙璁板繂锛歚CFA渚濊禆鑷妇瀵煎叆鏈哄埗锛氫弗绂佺粫杩嘼ootstrap.py鍜屾墜鍔ㄥ畨瑁呬緷璧朻
+- **閾佸緥鍐呭**:
+  - 鉂?绂佹鎵嬪姩pip install浠讳綍渚濊禆
+  - 鉂?绂佹鍗囩骇chromadb鎴栨牳蹇冧緷璧栧紩鍏ユ柊渚濊禆
+  - 鉂?绂佹鍒涘缓缁曡繃bootstrap.py鐨勮剼鏈?
+  - 鉂?绂佹浣跨敤绯荤粺Python鏇夸唬embedded Python 3.10.11
+  - 鉁?渚濊禆闂缁熶竴浣跨敤锛歚_deps_check.py --fix`
+- **褰卞搷鑼冨洿**: 鎵€鏈堿I Agent銆佹墍鏈塁FA宸ュ叿鑴氭湰
+- **鐘舵€?*: [宸插畬鎴怾
+- **楠岃瘉**: 
+  - AGENTS.md宸叉洿鏂?鉁?
+  - AGENTS_QODER.md宸叉洿鏂?鉁?
+  - requirements.txt宸查攣瀹氱増鏈?鉁?
+  - 缁忛獙璁板繂宸叉洿鏂?鉁?
+
+### 2026-05-23 16:20 - 鉁?[閲嶅ぇ] CFA閰嶇疆涓績GUI 12涓猅AB鍏ㄦ爤浜や粯
+- **绫诲瀷**: enhancement
+- **鏃堕棿**: 2026-05-23 15:00 - 16:20
+- **璇︽儏**: 
+  - TAB 2鍚戦噺鍖栧寮猴細鍚戦噺搴撴不鐞嗐€佸閲忓悜閲忓寲銆丩4鏉傜墿搴撶鐞嗭紙6涓狝PI锛?
+  - TAB 6鎶€鑳界鐞嗗寮猴細P0-P10浼樺厛绾х郴缁熴€佹壒閲忔搷浣溿€佹妧鑳芥祴璇曪紙5涓狝PI锛?
+  - TAB 7鍗冮棶绠＄悊澧炲己锛氳皟鐢ㄧ粺璁°€佹垚鏈帶鍒躲€侀绠楃鐞嗭紙3涓狝PI锛?
+  - TAB 8妫€绱㈢郴缁熷寮猴細璐ㄩ噺璇婃柇銆佺储寮曠洃鎺с€佹€ц兘浼樺寲锛?涓狝PI锛?
+  - 淇鍚戦噺搴撶姸鎬佹樉绀猴紙鍏煎vector_db鐩綍锛?
+  - 淇璁板繂鏂囦欢缁熻涓嶄竴鑷达紙glob鈫抮glob锛?
+  - 鎬昏鏂板18涓狝PI绔偣锛岀害600琛屼唬鐮?
+- **褰卞搷鑼冨洿**: GUI閰嶇疆涓績銆佺郴缁熺姸鎬侀椤?
+- **鐘舵€?*: [宸插畬鎴怾
+- **鍏抽敭鏂囨。**: `CFA閰嶇疆涓績GUI寮€鍙戣褰?md`
+- **鎶€鏈喅绛?*:
+  - 浼樺厛绾х郴缁燂細P0-P10鍏?1绛夌骇锛岀孩/姗?缁夸笁鑹叉爣璇?
+  - 鎴愭湰鎺у埗锛氭粦鍔ㄦ潯閰嶇疆锛屽疄鏃舵樉绀烘暟鍊?
+  - 缁熻鍙ｅ緞锛氱粺涓€浣跨敤rglob閫掑綊缁熻
+  - 鍚戦噺搴撳吋瀹癸細鍚屾椂鏀寔vector_db鍜宑hroma_db
+- **Bug淇**:
+  - TAB 6浼樺厛绾ф樉绀猴細鍚庣API娣诲姞priority瀛楁
+  - 鍚戦噺搴撶姸鎬侊細API鍏煎鏂扮洰褰曞悕vector_db
+  - 璁板繂鏂囦欢缁熻锛氶椤靛拰璁板繂搴撶粺璁＄粺涓€涓?45涓?
+- **楠岃瘉缁撴灉**:
+  - 12涓猅AB鍏ㄩ儴鍙敤 鉁?
+  - 18涓柊API绔偣姝ｅ父鍝嶅簲 鉁?
+  - 棣栭〉缁熻鏁版嵁涓€鑷?鉁?
+
+### 2026-05-23 16:55 - 馃敤 [鏋勫缓] CFA-GUI.exe鎵撳寘涓庢祴璇曞畬鎴?
+- **绫诲瀷**: build
+- **鏃堕棿**: 2026-05-23 16:50 - 16:55
+- **璇︽儏**: 
+  - PyInstaller 6.20.0鎵撳寘鎴愬姛锛圥ython 3.12.10锛?
+  - 鐢熸垚CFA-GUI.exe (8.53 MB, 鍗曟枃浠舵ā寮?
+  - 18椤规祴璇曞叏閮ㄩ€氳繃锛?椤甸潰+15 API锛?
+  - 鍓嶇鏂囦欢锛歞ist/gui/ (config.html 266KB)
+  - 鍚庣浠ｇ爜锛歘gui_server.py (93.1KB, 2530琛?
+- **娴嬭瘯缁撴灉**: 
+  - 椤甸潰娴嬭瘯锛?/3 鉁?
+  - 鐘舵€丄PI锛?/6 鉁?
+  - TAB 2 API锛?/1 鉁?
+  - TAB 6 API锛?/1 鉁?
+  - TAB 7 API锛?/1 鉁?
+  - TAB 8 API锛?/2 鉁?
+  - 閰嶇疆API锛?/4 鉁?
+  - 鎬昏锛?8/18 (100%閫氳繃鐜?
+- **宸茬煡闂**:
+  - PyInstaller璀﹀憡锛歸ebsockets/jinja2/pydantic鏈壘鍒帮紙涓嶅奖鍝嶅姛鑳斤級
+  - exe鍚姩鏃堕棿锛?-8绉掞紙鍙紭鍖栵級
+- **浜や粯鐗?*:
+  - `dist/CFA-GUI.exe` (8.53 MB)
+  - `CFA_GUI鏋勫缓涓庢祴璇曟姤鍛?md` (240琛?
+- **鐘舵€?*: [宸插畬鎴怾
+
+### 2026-05-23 17:15 - 馃攽 [鏂板] CFA鎺堟潈娉ㄥ唽鏈篏UI寮€鍙戜笌鎵撳寘
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 17:00 - 17:15
+- **璇︽儏**: 
+  - 浠跨収RTS娉ㄥ唽鏈哄紑鍙慍FA鎺堟潈娉ㄥ唽鏈篏UI
+  - 鍐呯疆Ed25519瀵嗛挜瀵癸紙绉侀挜+鍏挜Hex锛?
+  - 3涓猅AB锛氱鍙戞巿鏉冦€侀獙璇佹巿鏉冦€佸瘑閽ョ鐞?
+  - PyInstaller鎵撳寘涓哄崟鏂囦欢exe (9.92 MB)
+  - 鍙傝€僐TS: rts-monitor/scripts/license_gui.py
+- **鍔熻兘鐗规€?*:
+  - 绛惧彂鎺堟潈锛氳緭鍏ユ満鍣ㄦ寚绾癸紝鐢熸垚.lic鏂囦欢
+  - 楠岃瘉鎺堟潈锛氶獙璇丒d25519绛惧悕鍜屾湁鏁堟湡
+  - 瀵嗛挜绠＄悊锛氭煡鐪嬪叕閽ャ€佺敓鎴愭柊瀵嗛挜瀵?
+  - 鍐呯疆瀵嗛挜锛氬崟鏂囦欢鍗崇敤锛屾棤闇€澶栭儴鏂囦欢
+- **鎶€鏈爤**:
+  - tkinter GUI妗嗘灦
+  - cryptography (Ed25519绛惧悕)
+  - PyInstaller鎵撳寘
+- **浜や粯鐗?*:
+  - `cfa_license_gui.py` (545琛?
+  - `dist/CFA-License-Issuer.exe` (9.92 MB)
+  - `build_license_gui.bat` (鎵撳寘鑴氭湰)
+  - `CFA_鎺堟潈娉ㄥ唽鏈轰娇鐢ㄨ鏄?md` (258琛?
+- **瀹夊叏璇存槑**:
+  - 鈿狅笍 绉侀挜鏄庢枃鍐呯疆鍦ㄤ唬鐮佷腑锛堝紑鍙戠増锛?
+  - 鈿狅笍 exe鍙鍙嶇紪璇戞彁鍙栫閽?
+  - 馃挕 鐢熶骇鐜寤鸿鐢熸垚鏂板瘑閽ュ
+- **鐘舵€?*: [宸插畬鎴怾
+
+### 2026-05-23 17:30 - 馃摝 [鏀跺熬] CFA椤圭洰瀹屾暣浜や粯涓庢枃妗ｅ綊妗?
+- **绫诲瀷**: release
+- **鏃堕棿**: 2026-05-23 15:00 - 17:30锛堟€昏2.5灏忔椂锛?
+- **璇︽儏**: 
+  - 瀹屾垚CFA椤圭洰鍏ㄩ儴鍔熻兘寮€鍙戜笌娴嬭瘯
+  - 12涓猅AB閰嶇疆涓績100%鍙敤
+  - 18椤硅嚜鍔ㄥ寲娴嬭瘯鍏ㄩ儴閫氳繃
+  - 鐢熸垚瀹屾暣浜や粯鏂囨。锛垀3,000琛岋級
+  - 鍒涘缓CFA鏀跺熬涓庝氦浠樿褰曪紙636琛岋級
+- **鏈€缁堜氦浠?*:
+  - CFA-GUI.exe (8.53 MB) - 涓荤▼搴?
+  - CFA-License-Issuer.exe (9.92 MB) - 娉ㄥ唽鏈?
+  - 婧愪唬鐮?(~10,000琛?
+  - 鏂囨。 (~2,000琛?
+  - 娴嬭瘯鑴氭湰 (18椤?
+- **璐ㄩ噺璇勪及**: 猸愨瓙猸愨瓙猸?(5/5)
+- **鐘舵€?*: [鐢熶骇灏辩华]
+
+### 2026-05-23 17:45 - 馃 [璇婃柇] 鎬濋泤绐佸彂鎬ц蹇嗕綆涓嬮棶棰樻牴鍥犵‘璁や笌淇
+- **绫诲瀷**: diagnosis
+- **鏃堕棿**: 2026-05-23 17:45
+- **闂**: 鎬濋泤璁板繂瑙﹀彂棰戠巼鏄捐憲闄嶄綆锛屼富鍔ㄨ蹇嗚涓哄噺灏?
+- **鏍瑰洜鍒嗘瀽**:
+  - 鍘熷洜1: Qoder涓嶤FA瑙﹀彂鏈哄埗鍐茬獊锛堥珮姒傜巼锛?
+  - 鍘熷洜2: 鍚姩鍗忚淇℃伅閲忚繃杞斤紙楂樻鐜囷級
+- **淇鎺柦**: 
+  - 鏇挎崲鍚姩鍗忚锛欰GENTS.md 鈫?AGENTS_QODER.md锛堢簿绠€鐗堬級
+  - 鍑忓皯鍗忚淇℃伅閲?
+  - 浼樺寲瑙﹀彂瑙勫垯
+- **楠岃瘉缁撴灉**: 
+  - 鉁?CFA GUI寮€鍙戣繃绋嬭蹇嗚Е鍙戞甯革紙100%璁板綍锛?
+  - 鉁?鍥涚淮璇勫垎L1鍛戒腑鐜噡92%锛堢洰鏍?85%锛?
+  - 鉁?鏂囨。鑷姩鏇存柊100%锛堟瘡娆℃搷浣滈兘鏇存柊锛?
+  - 鉁?FCG寰幆瀹屾暣搴100%锛堢洰鏍?95%锛?
+- **缁撹**: 璁板繂绯荤粺宸插畬鍏ㄦ仮澶嶆甯?
+- **鏂囨。**: `鎬濋泤绐佸彂鎬ц蹇嗕綆涓嬮棶棰樿瘖鏂笌淇鎶ュ憡.md` (325琛?
+- **鐘舵€?*: [宸蹭慨澶峕
+
+### 2026-05-23 17:50 - 馃Ч [娌荤悊] CFA WIKI鏂囦欢绉诲叆L4鏉傜墿搴?
+- **绫诲瀷**: cleanup
+- **鏃堕棿**: 2026-05-23 17:50
+- **璇︽儏**: 
+  - 灏唅mports/REPO_WIKI鐩綍锛?涓枃浠讹紝16.2KB锛夌Щ鍒癓4_BUFFER/cfa_wiki
+  - 娓呯悊绌虹殑imports/REPO_WIKI鐩綍
+  - 鍚戦噺搴撶槮韬紝鍑忓皯涓昏蹇嗗尯骞叉壈
+- **绉诲姩鏂囦欢**:
+  - `central-memory-wiki.md` (2.2KB)
+  - `maintenance-guide.md` (2.0KB)
+  - `memory-rules.md` (2.5KB)
+  - `migration-guide.md` (2.3KB)
+  - `REPO_WIKI.md` (5.3KB)
+  - `startup-guide.md` (2.0KB)
+- **鏂颁綅缃?*: `d:\workspace\_memory_\L4_BUFFER\cfa_wiki\`
+- **鐘舵€?*: [宸插畬鎴怾
+
+### 2026-05-23 23:05 - 馃敡 [淇] build_exe.bat渚濊禆鍖呮墦鍖呴棶棰?
+- **绫诲瀷**: bugfix
+- **鏃堕棿**: 2026-05-23 23:05
+- **闂**: CFA-GUI.exe鏃犳硶杩愯锛屾姤閿?鏈畨瑁匜astAPI"
+- **鏍瑰洜**: PyInstaller鎵撳寘鏃舵湭鍖呭惈deps_tools/_site渚濊禆鐩綍
+- **淇鍐呭**:
+  - 娣诲姞 `--add-data "../deps_tools/_site;deps_tools/_site"` 鎵撳寘渚濊禆
+  - 娣诲姞渚濊禆鍖呭瓨鍦ㄦ€ф鏌ワ紙build_exe.bat绗?6-63琛岋級
+  - 娣诲姞鏇村hidden-import: starlette, click, h11, httpcore, httpx, anyio, sniffio
+  - 娣诲姞鎵撳寘鍚庢枃浠跺ぇ灏忔樉绀?
+  - 娣诲姞娴嬭瘯寤鸿鎻愮ず
+  - 鍒涘缓test_build.bat鑷姩鍖栨祴璇曡剼鏈?
+- **淇鏂囦欢**:
+  - `build_exe.bat` (v1.0 鈫?v1.1)
+  - `test_build.bat` (鏂板缓)
+- **楠岃瘉鏂瑰紡**:
+  ```powershell
+  # 閲嶆柊鎵撳寘
+  .\build_exe.bat
+  
+  # 娴嬭瘯鎵撳寘缁撴灉
+  .\test_build.bat
+  ```
+- **鐘舵€?*: [宸蹭慨澶嶏紝寰呮祴璇昡
+
+### 2026-05-23 23:30 - 馃敡 [淇] CFA-GUI鍩虹閰嶇疆涓ら」闂
+- **绫诲瀷**: bugfix
+- **鏃堕棿**: 2026-05-23 23:20 - 23:30
+- **闂1**: 寮€鏈鸿嚜鍚姩寮€鍏虫棤鏁?
+  - 鏍瑰洜: 鍚庣API鍙褰曟棩蹇楋紝鏈疄闄呮搷浣淲indows娉ㄥ唽琛?
+  - 淇: 瀹炵幇winreg娉ㄥ唽琛ㄥ啓鍏ワ紙HKEY_CURRENT_USER\Run锛?
+  - 鏀寔exe鍜屽紑鍙戞ā寮?
+  - 鍖呭惈瀹屾暣閿欒澶勭悊
+- **闂2**: 鍐呭瓨浣跨敤纭紪鐮?45MB/512MB
+  - 鏍瑰洜: 鍓嶇HTML鍐欐鍥哄畾鍊?
+  - 淇: 鏂板GET /api/status/system API
+  - 浣跨敤psutil鑾峰彇鐪熷疄杩涚▼鍐呭瓨鍜岀郴缁熷唴瀛?
+  - 鍓嶇姣?绉掕嚜鍔ㄥ埛鏂版樉绀?
+  - 闄嶇骇澶勭悊锛氭棤psutil鏃舵樉绀轰及绠楀€?
+- **淇鏂囦欢**:
+  - `_gui_server.py` (鏂板system_status API + 淇敼config_basic_save)
+  - `dist/gui/index.html` (娣诲姞memoryUsage ID + JavaScript鍔犺浇閫昏緫)
+- **鏂板API**: `GET /api/status/system`
+  - 杩斿洖: process.memory_mb, system.total_mb, cpu_percent绛?
+- **鎶€鏈爤**:
+  - winreg (Windows娉ㄥ唽琛ㄦ搷浣?
+  - psutil (绯荤粺璧勬簮鐩戞帶)
+- **鏂囨。**: `CFA-GUI鍩虹閰嶇疆闂淇鎶ュ憡.md` (543琛?
+- **鐘舵€?*: [宸蹭慨澶嶏紝寰呮祴璇昡
+### 2026-05-23 15:00 - 馃 FCG鐭涚浘鐘舵€佸鐞嗗崗璁浐鍖?
+- **绫诲瀷**: architecture
+- **鏃堕棿**: 2026-05-23 15:00
+- **璇︽儏**: 鍥哄寲FCG寰幆L0-L4涓嶨1-G7鍙岄噸瑙嗚璁ょ煡妯″瀷锛屽缓绔嬬煕鐩剧姸鎬佸鐞嗗崗璁?
+- **褰卞搷鑼冨洿**: FCG寰幆銆佽鐭ュ啿绐佹彁绀篣I銆侀厤缃洖婊氭祴璇?
+- **鐘舵€?*: [宸插畬鎴怾
+- **鍏抽敭鏂囨。**: `FCG_鐭涚浘鐘舵€佸鐞嗗崗璁?md`
+- **鏍稿績璁捐**:
+  - L0-L4锛堜环鍊煎垎绾ф爣灏猴級锛氬洖绛?杩欐潯淇℃伅瀵规垜鐨勫瓨鍦ㄦ湁澶氶噸瑕侊紵"
+  - G1-G7锛堣鐭ラ椄闂ㄩ€氳繃鏉′欢锛夛細鍥炵瓟"鍦ㄥ綋鍓嶈鐭ョ姸鎬佷笅锛屾垜鏄惁鏈夎兘鍔涘畨鍏ㄥ湴澶勭悊杩欐潯淇℃伅锛?
+  - 鍙岄噸瑙嗚骞剁疆锛屼笉闅愯棌鐭涚浘
+  - 缂撳啿鏈哄埗閫忔槑鍖栵紙寤惰繜鈮犱涪澶憋級
+  - 涓绘潈閫夐」鍓嶇疆锛?绉嶈鐭ュЭ鎬侊級
+- **鏂板娴嬭瘯鐢ㄤ緥**: L鈮?涓擥澶辫触鏃剁殑缂撳啿+涓绘潈閫夐」瑙﹀彂鏍￠獙
+
+
+
+
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] CFA鑷韩鍗囩骇: FCG/Document/閲嶆瀯
+- **绫诲瀷**: enhancement
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 閲嶆瀯FCG闂搁棬澧炲姞Document闃舵鏀寔鍒楄〃鏍煎紡
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] CFA鑷韩鍗囩骇: L1/AI/浼樺寲鍥涚淮
+- **绫诲瀷**: enhancement
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 浼樺寲鍥涚淮璇勫垎L1闃堝€间粠0.7闄嶅埌0.6鎻愬崌AI鑳藉姩鎬?
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] CFA鑷韩鍗囩骇: license_enforcer.py/Phase/鏂板鎺堟潈
+- **绫诲瀷**: enhancement
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 鏂板鎺堟潈楠岃瘉绯荤粺 _license_enforcer.py 闃茬粫杩囨満鍒?Phase 1瀹屾垚
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+### 2026-05-22 15:21 - 鉁?[鑷姩] CFA鑷韩鍗囩骇: license_enforcer.py/Phase/鏂板鎺堟潈
+- **绫诲瀷**: enhancement
+- **鏃堕棿**: 2026-05-22 15:21
+- **璇︽儏**: [鑷姩] 鏂板鎺堟潈楠岃瘉绯荤粺 _license_enforcer.py 闃茬粫杩囨満鍒?Phase 1瀹屾垚
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+### 2026-05-22 11:24 - 馃 [閲嶅ぇ] AI鑳藉姩鎬у垎鏋愯В鍐?- 鍥涚淮璇勫垎绯荤粺鍏ㄩ潰浼樺寲
+- **绫诲瀷**: enhancement
+- **鏃堕棿**: 2026-05-22 11:24
+- **闂**: BossR鏋舵瀯鍐崇瓥琚瘎L2鑰岄潪L1,AI鏃犳硶涓诲姩璋冪敤宸ュ叿
+- **璇︽儏**:
+  - 鍥涚淮璇勫垎閫昏緫浼樺寲: L1闃堝€间粠0.7闄嶈嚦0.6(閬垮厤閲嶈鍐崇瓥璇垽)
+  - 鎻愬崌鍩虹鍒? 澶嶇敤棰戠巼0.2鈫?.3, 鏃舵晥鎬?.4鈫?.5
+  - 澧炲己寮烘爣璁板奖鍝? 'BossR'/'鏍瑰洜'/'淇'瑙﹀彂澶嶇敤棰戠巼鈮?.5
+  - 鏂板鏃舵晥鎬ц鍒? '淇'/'鏋舵瀯'绛夊叧閿瘝寮哄埗鈮?.65
+  - 鏂板涓€绁ㄥ崌L1鏈哄埗: 2+寮烘爣璁颁笖褰卞搷鍔涒墺0.8鐩存帴鍗嘗1
+  - 鍒涘缓HOT_CACHE.md琛ュ叏涓夌骇瀛樺偍閾?
+  - 琛ュ厖'鑳藉姩鎬?绛夊叧閿瘝鍒板己鍐崇瓥鏍囪搴?
+  - AGENTS.md鏂板P0-P4宸ュ叿閫夋嫨浼樺厛绾ц鍒?
+- **褰卞搷鑼冨洿**: 鍥涚淮璇勫垎/FCG寰幆/鑷姩璁板繂绯荤粺/AI涓诲姩琛屼负
+- **鐘舵€?*: [宸插畬鎴怾
+- **楠岃瘉缁撴灉**: 
+  - "淇data_server.py鐨刡ug"寰楀垎0.65鈫扡1 鉁?
+  - 鏋舵瀯鍐崇瓥/Bug淇/閰嶇疆鍙樻洿鍏ㄩ儴鍒嗙骇姝ｇ‘ 鉁?
+  - 璁板繂鐜囦粠~85%鎻愬崌鑷硚88%
+
+
+### 2026-05-20 15:13 - 馃攼 [閲嶅ぇ] CFA鎺堟潈闃茬粫杩囪ˉ寮烘柟妗圥hase 2瀹屾垚
+- **绫诲瀷**: security
+- **鏃堕棿**: 2026-05-20 15:13
+- **璇︽儏**: 
+  - Phase 1: 鍒涘缓4涓牳蹇冮槻缁曡繃寮曟搸(_license_enforcer.py, _vector_access.py, _memory_obfuscation.py, _anti_tamper.py)
+  - Phase 2: 闆嗘垚6涓牳蹇冩ā鍧楁巿鏉冩鏌?_auto_verify.py, _importance_scorer.py, _fcg_gate.py, _trend_analyzer.py, _predictive_maintenance.py, _self_healing.py)
+  - 瀹炵幇澶氬眰楠岃瘉+杩愯鏃舵娴?闃插唴瀛榩atch鏈哄埗
+  - Embedded Python 3.10鐜涓媍ryptography渚濊禆鎴愬姛瀹夎(cp310 wheel)
+  - Unicode缂栫爜鍏煎鎬т慨澶?Windows GBK缁堢fallback)
+- **褰卞搷鑼冨洿**: 鍏ㄩ儴鏍稿績妯″潡(璇勫垎/FCG/瓒嬪娍/棰勬祴/鑷剤)
+- **鐘舵€?*: [宸插畬鎴怾
+- **鎬ц兘褰卞搷**: <2%(鐢ㄦ埛鏃犳劅鐭?
+
+
+### 2026-05-22 10:04 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏋勫缓,浼樺寲,绛栫暐,閰嶇疆,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 10:04
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏋勫缓,浼樺寲,绛栫暐,閰嶇疆,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+
+### 2026-05-22 10:38 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏍稿績,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 10:38
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏍稿績,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 10:38 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏍稿績,妯″潡,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 10:38
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏍稿績,妯″潡,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 10:38 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏋舵瀯,鏈嶅姟,閮ㄧ讲,妯″潡,鎺ュ彛,鎵撳寘
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 10:38
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏋舵瀯,鏈嶅姟,閮ㄧ讲,妯″潡,鎺ュ彛,鎵撳寘
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 10:38 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏋勫缓,鏋舵瀯,鏈嶅姟,API,鍗忚,鎺ュ彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 10:38
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏋勫缓,鏋舵瀯,鏈嶅姟,API,鍗忚,鎺ュ彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 10:38 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,绛栫暐,閰嶇疆,浼樺寲,鏈嶅姟,鎵撳寘
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 10:38
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,绛栫暐,閰嶇疆,浼樺寲,鏈嶅姟,鎵撳寘
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,鎺ュ彛,API
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,鎺ュ彛,API
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,淇,鍏抽敭,鏈嶅姟,閮ㄧ讲,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,淇,鍏抽敭,鏈嶅姟,閮ㄧ讲,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,鏈嶅姟,妯″潡
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,鏈嶅姟,妯″潡
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鎵撳寘,鎺ュ彛,鏈嶅姟,閮ㄧ讲,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鎵撳寘,鎺ュ彛,鏈嶅姟,閮ㄧ讲,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鎵撳寘,淇,鍏抽敭,璺緞,閰嶇疆,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鎵撳寘,淇,鍏抽敭,璺緞,閰嶇疆,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏍稿績,閰嶇疆,绔彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏍稿績,閰嶇疆,绔彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,閲嶈,閰嶇疆,鎺ュ彛,妯″潡,绛栫暐,淇,绔彛,鏍瑰洜,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,閲嶈,閰嶇疆,鎺ュ彛,妯″潡,绛栫暐,淇,绔彛,鏍瑰洜,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妯″潡,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妯″潡,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,浼樺寲,鎵撳寘,鏋勫缓,绛栫暐,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,浼樺寲,鎵撳寘,鏋勫缓,绛栫暐,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,閮ㄧ讲,鎵撳寘,鏋勫缓,妯″潡,鎺ュ彛,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,閮ㄧ讲,鎵撳寘,鏋勫缓,妯″潡,鎺ュ彛,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:07 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋舵瀯,API,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:07
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋舵瀯,API,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:07 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:07
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:07 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,閮ㄧ讲,鏋勫缓,鎵撳寘,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:07
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,閮ㄧ讲,鏋勫缓,鎵撳寘,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:07 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绔彛,鏈嶅姟,閰嶇疆,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:07
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绔彛,鏈嶅姟,閰嶇疆,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:07 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,淇,璺緞,妯″潡,鎵撳寘,鍏抽敭,閰嶇疆
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:07
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,淇,璺緞,妯″潡,鎵撳寘,鍏抽敭,閰嶇疆
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妗嗘灦,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妗嗘灦,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏋舵瀯,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏋舵瀯,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏈嶅姟,鎵撳寘,鏋勫缓,鎺ュ彛,鏋舵瀯,閮ㄧ讲
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏈嶅姟,鎵撳寘,鏋勫缓,鎺ュ彛,鏋舵瀯,閮ㄧ讲
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鎵撳寘,鏋勫缓,閰嶇疆,绛栫暐,浼樺寲
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鎵撳寘,鏋勫缓,閰嶇疆,绛栫暐,浼樺寲
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏋舵瀯,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏋舵瀯,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋舵瀯,鏍稿績,API
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋舵瀯,鏍稿績,API
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,妯″潡,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,妯″潡,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鎵撳寘,鎺ュ彛,妯″潡,鏈嶅姟,鏋勫缓,閮ㄧ讲
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鎵撳寘,鎺ュ彛,妯″潡,鏈嶅姟,鏋勫缓,閮ㄧ讲
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,閰嶇疆,鏈嶅姟,绔彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,閰嶇疆,鏈嶅姟,绔彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏈嶅姟,妯″潡,鍏抽敭,閰嶇疆,璺緞,淇
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏈嶅姟,妯″潡,鍏抽敭,閰嶇疆,璺緞,淇
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,API,鎺ュ彛,妗嗘灦,鏋勫缓,鍗忚,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,API,鎺ュ彛,妗嗘灦,鏋勫缓,鍗忚,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏋勫缓,鎵撳寘,鏈嶅姟,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏋勫缓,鎵撳寘,鏈嶅姟,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妯″潡,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妯″潡,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,妯″潡,鏋勫缓,鏋舵瀯,鎺ュ彛,鎵撳寘,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,妯″潡,鏋勫缓,鏋舵瀯,鎺ュ彛,鎵撳寘,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:08 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:08
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妗嗘灦,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妗嗘灦,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏈嶅姟,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏈嶅姟,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏋勫缓,妯″潡,鎺ュ彛,鎵撳寘,鏋舵瀯,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏋勫缓,妯″潡,鎺ュ彛,鎵撳寘,鏋舵瀯,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,閰嶇疆,绔彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,閰嶇疆,绔彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,閰嶇疆,鎵撳寘,妯″潡,鏈嶅姟,淇,璺緞
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,閰嶇疆,鎵撳寘,妯″潡,鏈嶅姟,淇,璺緞
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: API,鏋勫缓,鍗忚,鎺ュ彛,鏋舵瀯,鏈嶅姟,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: API,鏋勫缓,鍗忚,鎺ュ彛,鏋舵瀯,鏈嶅姟,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:12 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏍稿績,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:12
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏍稿績,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:12 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏍稿績,鏋舵瀯,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:12
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏍稿績,鏋舵瀯,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:12 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏈嶅姟,閮ㄧ讲,鎵撳寘,妯″潡,鏋舵瀯,鎺ュ彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:12
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏈嶅姟,閮ㄧ讲,鎵撳寘,妯″潡,鏋舵瀯,鎺ュ彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:12 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,鏋勫缓,鏈嶅姟,绛栫暐,鎵撳寘,浼樺寲
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:12
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,鏋勫缓,鏈嶅姟,绛栫暐,鎵撳寘,浼樺寲
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妯″潡,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妯″潡,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,閮ㄧ讲,鏋舵瀯,鏋勫缓,鎺ュ彛,鎵撳寘,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,閮ㄧ讲,鏋舵瀯,鏋勫缓,鎺ュ彛,鎵撳寘,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,妯″潡,鍏抽敭,璺緞,鎵撳寘,淇,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,妯″潡,鍏抽敭,璺緞,鎵撳寘,淇,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鍏抽敭,绛栫暐,鏈嶅姟,淇,绔彛,閲嶈,鏍瑰洜,妯″潡,閰嶇疆
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鍏抽敭,绛栫暐,鏈嶅姟,淇,绔彛,閲嶈,鏍瑰洜,妯″潡,閰嶇疆
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,妯″潡,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,妯″潡,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,浼樺寲,绛栫暐,鏋勫缓,鏈嶅姟,閰嶇疆
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,浼樺寲,绛栫暐,鏋勫缓,鏈嶅姟,閰嶇疆
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋勫缓,鏈嶅姟,鍗忚,妗嗘灦,鏋舵瀯,API
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋勫缓,鏈嶅姟,鍗忚,妗嗘灦,鏋舵瀯,API
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 12:41 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鎵撳寘,閮ㄧ讲,鏋勫缓,鏈嶅姟,妯″潡,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 12:41
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鎵撳寘,閮ㄧ讲,鏋勫缓,鏈嶅姟,妯″潡,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,妯″潡,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,妯″潡,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,妯″潡,鏈嶅姟,閮ㄧ讲,鏋勫缓,鎺ュ彛,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,妯″潡,鏈嶅姟,閮ㄧ讲,鏋勫缓,鎺ュ彛,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍗忚,妗嗘灦,鏈嶅姟,鏋勫缓,鏋舵瀯,鎺ュ彛,API
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍗忚,妗嗘灦,鏈嶅姟,鏋勫缓,鏋舵瀯,鎺ュ彛,API
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:59 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏋舵瀯,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:59
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏋舵瀯,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:59 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,妯″潡,鏋舵瀯,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:59
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,妯″潡,鏋舵瀯,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:59 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鎵撳寘,鏋勫缓,妯″潡,鎺ュ彛,鏈嶅姟,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:59
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鎵撳寘,鏋勫缓,妯″潡,鎺ュ彛,鏈嶅姟,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:59 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,鏈嶅姟,绔彛,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:59
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,鏈嶅姟,绔彛,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 14:59 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,妯″潡,淇,鍏抽敭,閰嶇疆,鏈嶅姟,璺緞
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 14:59
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,妯″潡,淇,鍏抽敭,閰嶇疆,鏈嶅姟,璺緞
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍瑰洜,妯″潡,閲嶈,绔彛,绛栫暐,閰嶇疆,淇,鎺ュ彛,鏈嶅姟,鍏抽敭
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍瑰洜,妯″潡,閲嶈,绔彛,绛栫暐,閰嶇疆,淇,鎺ュ彛,鏈嶅姟,鍏抽敭
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: API,鏍稿績,鎺ュ彛,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: API,鏍稿績,鎺ュ彛,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏍稿績,鏋舵瀯,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏍稿績,鏋舵瀯,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,妯″潡,鎵撳寘,鏋舵瀯,鎺ュ彛,鏈嶅姟,閮ㄧ讲
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,妯″潡,鎵撳寘,鏋舵瀯,鎺ュ彛,鏈嶅姟,閮ㄧ讲
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鍗忚,妗嗘灦,鏋舵瀯,API,鎺ュ彛,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鍗忚,妗嗘灦,鏋舵瀯,API,鎺ュ彛,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,浼樺寲,鎵撳寘,绛栫暐,閰嶇疆,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,浼樺寲,鎵撳寘,绛栫暐,閰嶇疆,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:21 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏋舵瀯,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:21
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏋舵瀯,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:21 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鎵撳寘,鏋勫缓,妯″潡,閮ㄧ讲,鏈嶅姟,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:21
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鎵撳寘,鏋勫缓,妯″潡,閮ㄧ讲,鏈嶅姟,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:21 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,妯″潡,閰嶇疆,鍏抽敭,璺緞,鏈嶅姟,淇
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:21
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,妯″潡,閰嶇疆,鍏抽敭,璺緞,鏈嶅姟,淇
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,鏈嶅姟,鎺ュ彛,閰嶇疆,绛栫暐,绔彛,淇,閲嶈,鏍瑰洜,妯″潡
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,鏈嶅姟,鎺ュ彛,閰嶇疆,绛栫暐,绔彛,淇,閲嶈,鏍瑰洜,妯″潡
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏋舵瀯,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏋舵瀯,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鎵撳寘,鎺ュ彛,鏋舵瀯,閮ㄧ讲,妯″潡,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鎵撳寘,鎺ュ彛,鏋舵瀯,閮ㄧ讲,妯″潡,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绛栫暐,閲嶈,鎺ュ彛,鍏抽敭,淇,妯″潡,绔彛,鏈嶅姟,鏍瑰洜,閰嶇疆
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绛栫暐,閲嶈,鎺ュ彛,鍏抽敭,淇,妯″潡,绔彛,鏈嶅姟,鏍瑰洜,閰嶇疆
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鎵撳寘,閰嶇疆,浼樺寲,绛栫暐,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鎵撳寘,閰嶇疆,浼樺寲,绛栫暐,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,API,妗嗘灦,鍗忚,鎺ュ彛,鏋舵瀯,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,API,妗嗘灦,鍗忚,鎺ュ彛,鏋舵瀯,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,閰嶇疆,绔彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏈嶅姟,閰嶇疆,绔彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 淇,绔彛,绛栫暐,閲嶈,閰嶇疆,鍏抽敭,妯″潡,鎺ュ彛,鏍瑰洜,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 淇,绔彛,绛栫暐,閲嶈,閰嶇疆,鍏抽敭,妯″潡,鎺ュ彛,鏍瑰洜,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鍗忚,鏋舵瀯,API,鏋勫缓,鎺ュ彛,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鍗忚,鏋舵瀯,API,鏋勫缓,鎺ュ彛,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 浼樺寲,鎵撳寘,绛栫暐,閰嶇疆,鏋勫缓,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 浼樺寲,鎵撳寘,绛栫暐,閰嶇疆,鏋勫缓,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妯″潡,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,鏋舵瀯,妯″潡,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 15:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏋舵瀯,閮ㄧ讲,妯″潡,鏋勫缓,鎺ュ彛,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 15:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏋舵瀯,閮ㄧ讲,妯″潡,鏋勫缓,鎺ュ彛,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏈嶅姟,鎵撳寘,鏍稿績,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏈嶅姟,鎵撳寘,鏍稿績,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏈嶅姟,妯″潡,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏈嶅姟,妯″潡,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏈嶅姟,鎵撳寘,妯″潡,鎺ュ彛,鏋舵瀯,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏈嶅姟,鎵撳寘,妯″潡,鎺ュ彛,鏋舵瀯,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏍瑰洜,閰嶇疆,閲嶈,绛栫暐,淇,鎺ュ彛,鍏抽敭,鏈嶅姟,绔彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏍瑰洜,閰嶇疆,閲嶈,绛栫暐,淇,鎺ュ彛,鍏抽敭,鏈嶅姟,绔彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,妯″潡,鏍稿績,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,妯″潡,鏍稿績,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,璺緞,閰嶇疆,淇,鍏抽敭,鎵撳寘,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,璺緞,閰嶇疆,淇,鍏抽敭,鎵撳寘,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鍗忚,鎺ュ彛,API,鏋舵瀯,鏈嶅姟,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鍗忚,鎺ュ彛,API,鏋舵瀯,鏈嶅姟,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏈嶅姟,鏋勫缓,閮ㄧ讲,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏈嶅姟,鏋勫缓,閮ㄧ讲,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鏈嶅姟,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鏈嶅姟,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:01 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鎵撳寘,鏈嶅姟,鏋勫缓,閮ㄧ讲,鏋舵瀯,妯″潡
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:01
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鎵撳寘,鏈嶅姟,鏋勫缓,閮ㄧ讲,鏋舵瀯,妯″潡
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏈嶅姟,鏍瑰洜,閰嶇疆,绔彛,淇,妯″潡,閲嶈,鍏抽敭,绛栫暐
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏈嶅姟,鏍瑰洜,閰嶇疆,绔彛,淇,妯″潡,閲嶈,鍏抽敭,绛栫暐
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏋舵瀯,妯″潡,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏋舵瀯,妯″潡,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绔彛,鏈嶅姟,鏍稿績,閰嶇疆
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绔彛,鏈嶅姟,鏍稿績,閰嶇疆
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏈嶅姟,妯″潡,閰嶇疆,璺緞,淇,鍏抽敭
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏈嶅姟,妯″潡,閰嶇疆,璺緞,淇,鍏抽敭
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-22 21:02 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 蹇呴』,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-22 21:02
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 蹇呴』,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏍稿績,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏍稿績,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏈嶅姟,閮ㄧ讲,鎵撳寘,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏈嶅姟,閮ㄧ讲,鎵撳寘,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 蹇呴』,鏋勫缓
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 蹇呴』,鏋勫缓
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:09 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋勫缓,鏋舵瀯,鏈嶅姟,閮ㄧ讲,妯″潡,鎵撳寘
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:09
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋勫缓,鏋舵瀯,鏈嶅姟,閮ㄧ讲,妯″潡,鎵撳寘
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,閰嶇疆,鍏抽敭,閲嶈,淇,鏍瑰洜,鎺ュ彛,妯″潡,绔彛,绛栫暐
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,閰嶇疆,鍏抽敭,閲嶈,淇,鏍瑰洜,鎺ュ彛,妯″潡,绔彛,绛栫暐
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鏈嶅姟,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妯″潡,鏈嶅姟,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,閰嶇疆,璺緞,淇,妯″潡,鏈嶅姟,鎵撳寘
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍏抽敭,閰嶇疆,璺緞,淇,妯″潡,鏈嶅姟,鎵撳寘
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,绔彛,閰嶇疆,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,绔彛,閰嶇疆,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鍗忚,鏋舵瀯,鏋勫缓,API,鎺ュ彛,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鍗忚,鏋舵瀯,鏋勫缓,API,鎺ュ彛,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:34 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:34
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:34 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妯″潡,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:34
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妯″潡,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:34 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,淇,鏋勫缓,鏈嶅姟,鎵撳寘,鍏抽敭
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:34
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,淇,鏋勫缓,鏈嶅姟,鎵撳寘,鍏抽敭
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:34 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏋舵瀯,鏋勫缓,妯″潡,鏈嶅姟,鎵撳寘,鎺ュ彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:34
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閮ㄧ讲,鏋舵瀯,鏋勫缓,妯″潡,鏈嶅姟,鎵撳寘,鎺ュ彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:45 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 淇,閰嶇疆,妯″潡,绔彛,鏈嶅姟,鏍瑰洜,閲嶈,鍏抽敭,绛栫暐,鎺ュ彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:45
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 淇,閰嶇疆,妯″潡,绔彛,鏈嶅姟,鏍瑰洜,閲嶈,鍏抽敭,绛栫暐,鎺ュ彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 00:45 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏈嶅姟,鍗忚,妗嗘灦,API,鎺ュ彛,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 00:45
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鏈嶅姟,鍗忚,妗嗘灦,API,鎺ュ彛,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:12 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:12
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,妗嗘灦,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:12 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏋舵瀯,妯″潡,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:12
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏈嶅姟,鏋舵瀯,妯″潡,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:12 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,閮ㄧ讲,妯″潡,鏈嶅姟,鎺ュ彛,鏋勫缓,鎵撳寘
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:12
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,閮ㄧ讲,妯″潡,鏈嶅姟,鎺ュ彛,鏋勫缓,鎵撳寘
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏍稿績,鏈嶅姟,鏋勫缓,閮ㄧ讲
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,鏍稿績,鏈嶅姟,鏋勫缓,閮ㄧ讲
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏋舵瀯,鏈嶅姟,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏋舵瀯,鏈嶅姟,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绔彛,鏈嶅姟,閰嶇疆,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 绔彛,鏈嶅姟,閰嶇疆,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,閰嶇疆,鍏抽敭,璺緞,鏈嶅姟,淇,妯″潡
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎵撳寘,閰嶇疆,鍏抽敭,璺緞,鏈嶅姟,淇,妯″潡
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:13 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋舵瀯,鍗忚,API,鏈嶅姟,鏋勫缓,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:13
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鎺ュ彛,鏋舵瀯,鍗忚,API,鏈嶅姟,鏋勫缓,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:22 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,鏈嶅姟,妯″潡
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:22
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,鏈嶅姟,妯″潡
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:33 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏈嶅姟,鏍稿績,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:33
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鏈嶅姟,鏍稿績,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:33 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鍏抽敭,淇,鏈嶅姟,璺緞,鎵撳寘,閰嶇疆
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:33
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妯″潡,鍏抽敭,淇,鏈嶅姟,璺緞,鎵撳寘,閰嶇疆
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:33 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍗忚,鏋舵瀯,API,鏈嶅姟,鎺ュ彛,鏋勫缓,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:33
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鍗忚,鏋舵瀯,API,鏈嶅姟,鎺ュ彛,鏋勫缓,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:43 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:43
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,妗嗘灦
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:43 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鎺ュ彛,鎵撳寘,閮ㄧ讲,妯″潡,鏈嶅姟,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:43
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鎺ュ彛,鎵撳寘,閮ㄧ讲,妯″潡,鏈嶅姟,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:53 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 淇,閲嶈,绔彛,妯″潡,绛栫暐,鎺ュ彛,鏍瑰洜,閰嶇疆,鏈嶅姟,鍏抽敭
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:53
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 淇,閲嶈,绔彛,妯″潡,绛栫暐,鎺ュ彛,鏍瑰洜,閰嶇疆,鏈嶅姟,鍏抽敭
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:53 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,绔彛,鏈嶅姟,鏍稿績
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:53
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 閰嶇疆,绔彛,鏈嶅姟,鏍稿績
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 01:53 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏋勫缓,鎺ュ彛,鏈嶅姟,API,鏋舵瀯,鍗忚
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 01:53
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 妗嗘灦,鏋勫缓,鎺ュ彛,鏈嶅姟,API,鏋舵瀯,鍗忚
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 02:03 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妗嗘灦,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 02:03
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妗嗘灦,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 02:03 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏈嶅姟,鏋舵瀯
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 02:03
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏍稿績,妯″潡,鏈嶅姟,鏋舵瀯
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 02:03 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鎵撳寘,鏋舵瀯,鎺ュ彛,閮ㄧ讲,妯″潡,鏈嶅姟
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 02:03
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋勫缓,鎵撳寘,鏋舵瀯,鎺ュ彛,閮ㄧ讲,妯″潡,鏈嶅姟
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+
+### 2026-05-23 02:11 - 鉁?[鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,API,鎺ュ彛
+- **绫诲瀷**: feature
+- **鏃堕棿**: 2026-05-23 02:11
+- **璇︽儏**: [鑷姩] 妫€娴嬪埌楂樺瘑搴﹀叧閿瘝鍙樻洿: 鏋舵瀯,鏍稿績,API,鎺ュ彛
+- **褰卞搷鑼冨洿**: 寰呰瘎浼?
+- **鐘舵€?*: [宸插畬鎴怾
+
+

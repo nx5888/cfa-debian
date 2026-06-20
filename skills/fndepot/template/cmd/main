@@ -1,0 +1,42 @@
+#!/bin/bash
+# FnDepot service main script
+# Called with: start|stop|restart|status
+
+APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+PID_FILE="$APP_DIR/run/service.pid"
+LOG_FILE="$APP_DIR/logs/service.log"
+
+case "$1" in
+    start)
+        echo "Starting service..."
+        mkdir -p "$APP_DIR/run" "$APP_DIR/logs"
+        nohup __START_CMD__ > "$LOG_FILE" 2>&1 &
+        echo $! > "$PID_FILE"
+        echo "PID: $(cat $PID_FILE)"
+        ;;
+    stop)
+        if [ -f "$PID_FILE" ]; then
+            kill $(cat "$PID_FILE") 2>/dev/null || true
+            rm -f "$PID_FILE"
+            echo "Service stopped"
+        else
+            echo "Not running"
+        fi
+        ;;
+    restart)
+        $0 stop
+        sleep 1
+        $0 start
+        ;;
+    status)
+        if [ -f "$PID_FILE" ] && kill -0 $(cat "$PID_FILE") 2>/dev/null; then
+            echo "running (PID: $(cat $PID_FILE))"
+        else
+            echo "stopped"
+        fi
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac

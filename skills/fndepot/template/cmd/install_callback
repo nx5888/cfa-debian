@@ -1,0 +1,4 @@
+#!/bin/bash
+# install_callback - 安装后执行
+ln -sf "$APP_DIR/bin/__APP_NAME__" "/usr/bin/__APP_NAME__" 2>/dev/null
+echo "__APP_NAME__ installed"

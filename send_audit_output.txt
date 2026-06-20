@@ -1,0 +1,7 @@
+﻿D:\workspace\_memory_\deps_tools\python\python.exe : 正在调用DeepSeek V4 Pro...
+所在位置 行:1 字符: 1
++ D:\workspace\_memory_\deps_tools\python\python.exe D:\workspace\_memo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (正在调用DeepSeek V4 Pro...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

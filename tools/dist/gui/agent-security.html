@@ -1,0 +1,1315 @@
+<script>
+
+// ═══ 安全系统 ═══
+
+var _alertPage = 0;
+
+var _fiPage = 0;
+
+var _allFiRecords = [];
+
+var _editingRule = null;
+
+var _apiHealthTimer = null;
+
+
+
+const PORT_GROUPS = {
+
+    trojan: [4444,5555,6666,6667,6668,6669,1234,2345,3456,4567,8081,8082,8443,9001,9002,10000,10001,31337,31338,54321],
+
+    database: [1433,1521,3306,5432,6379,27017,27018,50000],
+
+    remote: [22,23,3389,5631,5900,5901,5902,5800,5801],
+
+    p2p: [4662,4672,6881,6882,6883,6884,6885,6886,6887,6888,6889,6890,6969,51413],
+
+};
+async function loadSecurity() {
+
+    _secConfig = await fetchWithTimeout('/api/security/config', 8000) || {};
+    var fiData = await fetchWithTimeout('/api/agent/file-integrity', 8000);
+
+    if (fiData && fiData.status === 'ok') {
+
+        doc('secFiles').textContent = fiData.files || '--';
+
+        var m = (fiData.output||'').match(/总计\s*(\d+)\s*个文件/);
+
+        if (m) doc('secFiles').textContent = m[1];
+
+        doc('fiStatus').textContent = '✅ 正常'; doc('fiStatus').className = 'tag green';
+
+        // Parse the structured JSON and show a clean summary
+        try {
+            var fiLines = (fiData.output||"").split("\n");
+            var fiJson = null;
+            for (var fi_i = 0; fi_i < fiLines.length; fi_i++) {
+                var fiLine = fiLines[fi_i].trim();
+                if (fiLine.startsWith("{") && fiLine.indexOf("summary") > 0) {
+                    try { fiJson = JSON.parse(fiLine); break; } catch(e) {}
+                }
+            }
+            if (fiJson && fiJson.summary) {
+                var s = fiJson.summary;
+                var changes = fiJson.changes || {};
+                var html = "<div style=\"display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:6px;\">"
+                    + "<span style=\"color:#1976d2;font-weight:600;\">+" + (s.added || 0) + " 新增</span>"
+                    + "<span style=\"color:#f57c00;font-weight:600;\">~" + (s.modified || 0) + " 修改</span>"
+                    + "<span style=\"color:" + (s.removed > 0 ? "#e53935" : "#999") + ";font-weight:600;\">" + (s.removed > 0 ? "-" : "") + (s.removed || 0) + " 删除</span>"
+                    + "<span style=\"color:#888;\">(共" + fiJson.total + "文件)</span>"
+                    + "<span style=\"flex:1;\"></span>"
+                    + "<button class=\"action-btn\" style=\"font-size:11px;padding:3px 10px;\" onclick=\"document.getElementById('fiHistoryCard').scrollIntoView({behavior:'smooth'});\">📋 查看完整历史</button>"
+                    + "</div>";
+                // Add removed files warning if any
+                if (s.removed > 0 && changes.removed && changes.removed.length) {
+                    html += "<div style=\"color:#e53935;font-size:11px;margin-top:4px;\">⚠ 有 " + s.removed + " 个文件被删除："
+                        + changes.removed.slice(0,3).map(function(f) { return f.split("\\").pop(); }).join(", ")
+                        + (changes.removed.length > 3 ? " 等" + changes.removed.length + "个" : "")
+                        + "</div>";
+                }
+                doc("secFilesDisplay").innerHTML = html;
+            } else {
+                // Fallback: show just the first line
+                doc("secFilesDisplay").innerHTML = "<div style=\"color:#888;font-size:12px;\">" + (fiData.output||"").split("\n")[0].slice(0,100) + "...</div>";
+            }
+        } catch(e) {
+            doc("secFilesDisplay").innerHTML = "<div class=\"empty-msg\">解析失败</div>";
+        }
+
+    } else {
+
+        doc('secFiles').textContent = '--';
+
+        // 先确认agent真实状态，不随便显示离线
+
+        var health = await fetchWithTimeout('/api/health', 8000);
+
+        if (health && health.status === 'healthy') {
+
+            doc('fiStatus').textContent = '⚠️ 扫描失败'; doc('fiStatus').className = 'tag orange';
+
+            doc('secFilesDisplay').innerHTML = '<div class="empty-msg">Agent在线，文件完整性扫描未返回数据（可能超时或未实现）</div>';
+
+        } else {
+
+            doc('fiStatus').textContent = '⚠️ 离线'; doc('fiStatus').className = 'tag red';
+
+            doc('secFilesDisplay').innerHTML = '<div class="empty-msg">Agent 离线</div>';
+
+        }
+
+    }
+
+    var gitData = await fetchWithTimeout('/api/git/status', 8000);
+
+    var gs = doc('gitStatus');
+
+    if (gitData && gitData.clean === true) {
+
+        gs.textContent = 'Git: clean'; gs.className = 'tag green';
+
+    } else if (gitData && gitData.clean === false) {
+
+        gs.textContent = 'Git: ' + gitData.modified_count + ' files'; gs.className = 'tag orange';
+
+    } else {
+
+        gs.textContent = 'Git: --'; gs.className = 'tag';
+
+    }
+
+    var vData = await fetchWithTimeout('/api/write-intent/verify-status', 8000);
+
+    var vs = doc('aiVerifyStatus');
+
+    if (vData && vData.verified === true) {
+
+        vs.textContent = 'AI验证: 已驗證'; vs.className = 'tag green';
+
+    } else if (vData && vData.verified === false) {
+
+        vs.textContent = 'AI验证: 未驗證'; vs.className = 'tag red';
+
+    } else {
+
+        vs.textContent = 'AI验证: --'; vs.className = 'tag';
+
+    }
+
+    var rules = (_secConfig.runtime_protection) || {};
+    doc('secRulesCount').textContent = Object.keys(rules).length;
+
+    var rHtml = '';
+
+    for (var key in rules) {
+
+        var rule = rules[key];
+
+        var proc = rule.process || key;
+
+        var patterns = (rule.blocked_patterns || []).join(', ');
+
+        var lvl = rule.trust_level || 'L3';
+
+        rHtml += '<div style="background:#f8f9fa;border-radius:8px;padding:12px;border:1px solid #eee;display:flex;flex-direction:column;gap:6px;">' +
+
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+
+            '<span style="font-weight:600;font-size:13px;">🔒 ' + escapeHtml(proc) + '</span>' +
+
+            '<span class="tag ' + (lvl === 'L2' ? 'blue' : 'orange') + '" style="font-size:10px;">' + lvl + '</span>' +
+
+            '</div>' +
+
+            '<div style="font-size:11px;color:#888;line-height:1.5;">拦截: ' + escapeHtml(patterns) + '</div>' +
+
+            '<div style="display:flex;gap:8px;justify-content:flex-end;padding-top:4px;border-top:1px solid #eee;">' +
+
+            '<button style="cursor:pointer;font-size:11px;padding:2px 10px;border-radius:4px;border:1px solid #1976d2;color:#1976d2;background:white;" onclick="startEditRule(\'' + key + '\')">✎ 编辑</button>' +
+
+            '<button style="cursor:pointer;font-size:11px;padding:2px 10px;border-radius:4px;border:1px solid #e53935;color:#e53935;background:white;" onclick="removeRuntimeRule(\'' + key + '\')">✕ 删除</button>' +
+
+            '</div>' +
+
+            '</div>';
+
+    }
+
+    doc('secRulesDisplay').innerHTML = rHtml || '<div class="empty-msg">无防护规则</div>';
+
+    var ports = _secConfig.threat_ports || [4444,5555,6666,6667,6668,6669,1234,2345,3456,4567,8081,8082,8443,9001,9002,10000,10001,31337,31338,54321];
+
+    doc('secThreatsCount').textContent = ports.length;
+
+    doc('threatPortsDisplay').innerHTML = ports.map(function(p) {
+
+        return '<span style="display:inline-block;background:#ffebee;color:#c62828;padding:2px 10px;border-radius:10px;font-size:11px;margin:2px;cursor:pointer;" onclick="removeThreatPort(' + p + ')" title="点击移除">' + p + ' ✕</span>';
+
+    }).join('');
+
+    var sc = _secConfig.security_config || {};
+    doc('fiInterval').value = sc.file_integrity_interval || 300;
+
+    doc('fiAlert').checked = sc.file_integrity_alert !== false;
+
+    var ah = await fetchWithTimeout('/api/agent/alert-history', 5000);
+
+    _allAlerts = (ah && ah.alerts) || [];
+
+    _allAlerts.sort(function(a, b) { return (b._ts || 0) - (a._ts || 0); });
+
+    doc('secAlertsCount').textContent = _allAlerts.length;
+
+    doc('alertTotal').textContent = '共 ' + _allAlerts.length + ' 条';
+
+    _alertPage = 0;
+
+    renderAlertPage();
+
+    var levels = (_secConfig.alert_levels) || {};
+    var alertRules = levels.rules || {};
+    var pushSet = new Set(levels.push_wechat || [2, 3]);
+
+    var levelNames = {0:'🔇 静默',1:'📝 本地',2:'📢 推送',3:'🚨 断网'};
+    var lHtml = '<div style="font-size:11px;color:#888;margin-bottom:8px;">修改后自动保存，60秒内热生效（或点<a href="#" onclick="reloadSecConfig();return false;" style="color:#1d9bf0;">立即重载</a>）</div>';
+
+    lHtml += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;">';
+
+    for (var alertType in alertRules) {
+
+        var level = alertRules[alertType];
+
+        var pushing = pushSet.has(level);
+
+        lHtml += '<div style="background:#f8f9fa;border-radius:6px;padding:8px;font-size:11px;">' +
+
+            '<div style="font-weight:600;margin-bottom:4px;">' + escapeHtml(alertType) + '</div>' +
+
+            '<select onchange="setAlertLevel(\'' + alertType + '\',this.value)" style="font-size:11px;padding:2px 4px;border-radius:4px;border:1px solid #ccc;margin-bottom:2px;">' +
+
+            [0,1,2,3].map(function(v) { return '<option value="' + v + '" ' + (v == level ? 'selected' : '') + '>' + levelNames[v] + '</option>'; }).join('') +
+
+            '</select>' +
+
+            '<label style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;cursor:pointer;">' +
+
+            '<input type="checkbox" ' + (pushing ? 'checked' : '') + ' onchange="setAlertPush(\'' + alertType + '\',this.checked)"> 📱推送' +
+
+            '</label>' +
+
+            '</div>';
+
+    }
+
+    lHtml += '</div>';
+
+    doc('alertLevelConfig').innerHTML = lHtml;
+
+    loadPopupBlock();
+
+    loadQuarantine();
+    loadFiHistory();
+    loadApiHealth();
+
+}
+
+
+
+function setAlertLevel(type, level) {
+
+    if (!_secConfig.alert_levels) _secConfig.alert_levels = {rules:{}, push_wechat:[2,3]};
+
+    if (!_secConfig.alert_levels.rules) _secConfig.alert_levels.rules = {};
+    _secConfig.alert_levels.rules[type] = parseInt(level);
+
+    saveFullConfig();
+
+}
+
+
+
+function setAlertPush(type, enabled) {
+
+    if (!_secConfig.alert_levels) _secConfig.alert_levels = {rules:{}, push_wechat:[2,3]};
+
+    var pushSet = new Set(_secConfig.alert_levels.push_wechat || []);
+
+    var level = _secConfig.alert_levels.rules[type];
+
+    if (enabled) pushSet.add(level); else pushSet.delete(level);
+
+    _secConfig.alert_levels.push_wechat = Array.from(pushSet).sort(function(a,b) { return a-b; });
+
+    saveFullConfig();
+
+}
+
+
+
+async function reloadSecConfig() {
+
+    try {
+
+        await fetchWithTimeout('/api/security/config/reload', 8000, {method:'POST'});
+        doc('secConfigResult').textContent = '✅ 已重载';
+
+        setTimeout(function() { doc('secConfigResult').textContent = ''; }, 2000);
+
+    } catch(e) {
+
+        doc('secConfigResult').textContent = '❌ 重载失败';
+
+    }
+
+}
+
+
+
+function renderAlertPage() {
+
+    var size = parseInt(doc('alertPageSize').value);
+
+    var total = _allAlerts.length;
+
+    var pages = Math.max(1, Math.ceil(total / size));
+
+    if (_alertPage >= pages) _alertPage = pages - 1;
+
+    var start = _alertPage * size;
+
+    var pageData = _allAlerts.slice(start, start + size);
+
+    doc('alertTotal').textContent = '共 ' + total + ' 条';
+
+    doc('alertPageInfo').textContent = '第 ' + (_alertPage + 1) + ' / ' + pages + ' 页';
+
+    doc('alertPrevBtn').disabled = _alertPage <= 0;
+
+    doc('alertNextBtn').disabled = _alertPage >= pages - 1;
+
+    if (pageData.length) {
+
+        var lvlColor = {'CRITICAL':'#e53935','WARNING':'#f57c00','INFO':'#1976d2'};
+        var lvlName = {'CRITICAL':'严重','WARNING':'警告','INFO':'信息'};
+        doc('secAlertsDisplay').innerHTML = pageData.map(function(a) {
+
+            var lvl = a.level || 'INFO';
+
+            var ts = a._ts ? new Date(parseFloat(a._ts) * 1000).toLocaleString() : '';
+
+            return '<div style="padding:5px 10px;margin-bottom:2px;font-size:12px;display:flex;align-items:center;gap:8px;border-left:3px solid ' + (lvlColor[lvl]||'#999') + ';background:' + (lvl === 'CRITICAL' ? '#ffebee' : lvl === 'WARNING' ? '#fff3e0' : '#fafafa') + ';">' +
+
+                '<span style="font-weight:600;font-size:10px;min-width:36px;color:' + (lvlColor[lvl]||'#999') + ';">' + (lvlName[lvl]||lvl) + '</span>' +
+
+                '<span style="color:#888;font-size:11px;min-width:70px;">' + ts + '</span>' +
+
+                '<span style="font-weight:600;min-width:60px;">' + escapeHtml(a.type||'') + '</span>' +
+
+                '<span style="color:#555;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml((a.msg||'').slice(0,120)) + '</span>' +
+
+                '</div>';
+
+        }).join('');
+
+    } else {
+
+        doc('secAlertsDisplay').innerHTML = '<div class="empty-msg">✅ 无告警记录</div>';
+
+    }
+
+}
+
+
+
+function alertPrevPage() { if (_alertPage > 0) { _alertPage--; renderAlertPage(); } }
+// ══════════════════════════════════════════════
+// 文件完整性扫描历史 — 分页列表
+// ══════════════════════════════════════════════
+function loadFiHistory() {
+    fetchWithTimeout('/api/agent/file-integrity-history', 5000).then(function(data) {
+        _allFiRecords = (data && data.records) || [];
+        _fiPage = 0;
+        renderFiPage();
+    }).catch(function() {
+        doc('fiDisplay').innerHTML = '<div class="empty-msg" style="color:#e53935;">加载失败</div>';
+    });
+}
+
+function renderFiPage() {
+    var size = parseInt(doc('fiPageSize').value);
+    var total = _allFiRecords.length;
+    var pages = Math.max(1, Math.ceil(total / size));
+    if (_fiPage >= pages) _fiPage = pages - 1;
+    var start = _fiPage * size;
+    var pageData = _allFiRecords.slice(start, start + size);
+    doc('fiTotal').textContent = '共 ' + total + ' 条';
+    doc('fiPageInfo').textContent = '第 ' + (_fiPage + 1) + ' / ' + pages + ' 页';
+    doc('fiPrevBtn').disabled = _fiPage <= 0;
+    doc('fiNextBtn').disabled = _fiPage >= pages - 1;
+    if (pageData.length) {
+        doc('fiDisplay').innerHTML = pageData.map(function(r, idx) {
+            var realIdx = start + idx;
+            var ts = r._ts ? new Date(parseFloat(r._ts) * 1000).toLocaleString() : '';
+            var bg = r.has_removals ? '#ffebee' : (r.modified > 0 ? '#fff8e1' : '#e8f5e9');
+            var borderColor = r.has_removals ? '#e53935' : '#f57c00';
+            var delTxt = r.removed > 0 ? '<span style="color:#e53935;font-weight:600;">删除' + r.removed + '</span>' : '';
+            var modTxt = r.modified > 0 ? '<span style="color:#f57c00;">修改' + r.modified + '</span>' : '';
+            var addTxt = r.added > 0 ? '<span style="color:#1976d2;">新增' + r.added + '</span>' : '';
+            var detailHtml = '';
+            detailHtml += '<div style="color:#555;margin:2px 0 4px 0;font-weight:600;">⏱ 扫描时间: ' + ts + '</div>';
+            if (r.removed_files && r.removed_files.length) {
+                detailHtml += '<div style="color:#e53935;margin:4px 0 2px 0;">删除:</div>';
+                detailHtml += r.removed_files.map(function(f) { return '<div style="padding-left:12px;font-family:monospace;font-size:11px;">' + escapeHtml(f) + '</div>'; }).join('');
+            }
+            if (r.modified_files && r.modified_files.length) {
+                detailHtml += '<div style="color:#f57c00;margin:4px 0 2px 0;">修改:</div>';
+                detailHtml += r.modified_files.map(function(f) { return '<div style="padding-left:12px;font-family:monospace;font-size:11px;">' + escapeHtml(f) + '</div>'; }).join('');
+            }
+            if (r.added_files && r.added_files.length) {
+                detailHtml += '<div style="color:#1976d2;margin:4px 0 2px 0;">新增:</div>';
+                detailHtml += r.added_files.map(function(f) { return '<div style="padding-left:12px;font-family:monospace;font-size:11px;">' + escapeHtml(f) + '</div>'; }).join('');
+            }
+            var collapsed = idx > 0 ? 'none' : 'block';
+            var detailId = 'fiDetail' + realIdx;
+            return '<div style="padding:6px 10px;margin-bottom:3px;font-size:12px;border-radius:4px;border-left:3px solid ' + borderColor + ';background:' + bg + ';">'
+                + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
+                + '<span style="color:#888;font-size:11px;min-width:130px;">' + ts + '</span>'
+                + delTxt + ' ' + modTxt + ' ' + addTxt
+                + '<span style="color:#999;font-size:11px;">(共' + r.total + '文件)</span>'
+                + '<span style="flex:1;"></span>'
+                + '<button class="action-btn" style="font-size:10px;padding:1px 6px;" onclick="toggleFiDetail(' + realIdx + ')">详情</button>'
+                + '</div>'
+                + '<div id="' + detailId + '" style="display:' + collapsed + ';margin-top:4px;padding:6px 10px;background:#f5f5f5;border-radius:4px;font-size:11px;max-height:250px;overflow-y:auto;">'
+                + detailHtml
+                + '</div>'
+                + '</div>';
+        }).join('');
+    } else {
+        doc('fiDisplay').innerHTML = '<div class="empty-msg">暂无扫描记录</div>';
+    }
+}
+
+function fiPrevPage() { if (_fiPage > 0) { _fiPage--; renderFiPage(); } }
+function fiNextPage() { _fiPage++; renderFiPage(); }
+
+function toggleFiDetail(idx) {
+    var el = doc('fiDetail' + idx);
+    if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function exportFiLog() {
+    if (!_allFiRecords.length) { alert('无数据可导出'); return; }
+    var lines = ['# 文件完整性扫描历史', '', '## 概览', '| 时间 | 新增 | 修改 | 删除 | 总文件 |', '|------|------|------|------|------|'];
+    _allFiRecords.forEach(function(r) {
+        var ts = r._ts ? new Date(parseFloat(r._ts) * 1000).toLocaleString() : '';
+        lines.push('| ' + ts + ' | ' + (r.added||0) + ' | ' + (r.modified||0) + ' | ' + (r.removed||0) + ' | ' + (r.total||0) + ' |');
+    });
+    lines.push('');
+    _allFiRecords.forEach(function(r) {
+        var ts = r._ts ? new Date(parseFloat(r._ts) * 1000).toLocaleString() : '';
+        lines.push('');
+        lines.push('---');
+        lines.push('### ' + ts);
+        lines.push('- **新增**: ' + (r.added||0) + ' | **修改**: ' + (r.modified||0) + ' | **删除**: ' + (r.removed||0) + ' | **总文件**: ' + (r.total||0));
+        if (r.removed_files && r.removed_files.length) {
+            lines.push('  - **已删除文件**:');
+            r.removed_files.forEach(function(f) { lines.push('    - ' + f); });
+        }
+        if (r.modified_files && r.modified_files.length) {
+            lines.push('  - **已修改文件**:');
+            r.modified_files.forEach(function(f) { lines.push('    - ' + f); });
+        }
+        if (r.added_files && r.added_files.length) {
+            lines.push('  - **新增文件**:');
+            r.added_files.forEach(function(f) { lines.push('    - ' + f); });
+        }
+    });
+    var blob = new Blob([lines.join('\n')], {type:'text/markdown'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'file_integrity_history_' + new Date().toISOString().slice(0,10) + '.md';
+    a.click();
+}
+
+
+function alertNextPage() { _alertPage++; renderAlertPage(); }
+
+
+
+function exportAlertLog() {
+
+    if (!_allAlerts.length) { alert('无告警记录可导出'); return; }
+
+    var md = '# 盘古安全告警日志\n\n';
+
+    md += '| 时间 | 类型 | 级别 | 内容 |\n|---|---|---|---|\n';
+
+    for (var i = 0; i < _allAlerts.length; i++) {
+
+        var a = _allAlerts[i];
+
+        var ts = a._ts ? new Date(parseFloat(a._ts)*1000).toLocaleString() : '--';
+
+        var msg = (a.msg||'').replace(/\n/g, ' ').slice(0, 120);
+
+        md += '| ' + ts + ' | ' + (a.type||'') + ' | ' + (a.level||'') + ' | ' + msg + ' |\n';
+
+    }
+
+    var blob = new Blob([md], {type:'text/markdown;charset=utf-8'});
+
+    var url = URL.createObjectURL(blob);
+
+    var a = document.createElement('a');
+
+    a.href = url; a.download = '盘古安全告警_' + new Date().toISOString().slice(0,10) + '.md';
+
+    a.click();
+
+    URL.revokeObjectURL(url);
+
+}
+
+
+
+async function saveSecurityConfig() {
+
+    if (!_secConfig || !_secConfig._name) {
+
+        doc('secConfigResult').textContent = '⚠️ 配置未加载';
+
+        return;
+
+    }
+
+    _secConfig.security_config = _secConfig.security_config || {};
+    _secConfig.security_config.file_integrity_interval = parseInt(doc('fiInterval').value);
+
+    _secConfig.security_config.file_integrity_alert = doc('fiAlert').checked;
+
+    try {
+
+        var d = await fetchWithTimeout('/api/security/config', 8000, {
+
+            method:'POST', headers:{'Content-Type':'application/json'},
+
+            body:JSON.stringify(_secConfig)
+
+        });
+
+        doc('secConfigResult').textContent = d.status === 'ok' ? '✅ 已保存' : '❌ ' + d.message;
+
+    } catch(e) {
+
+        doc('secConfigResult').textContent = '❌ 保存失败';
+
+    }
+
+}
+
+
+
+async function addThreatPort() {
+
+    var val = doc('newThreatPort').value.trim();
+
+    if (!val) return;
+
+    doc('newThreatPort').value = '';
+
+    doc('portAddResult').textContent = '处理中...';
+
+    if (!_secConfig.threat_ports) _secConfig.threat_ports = [];
+
+    var rangeMatch = val.match(/^(\d+)\s*-\s*(\d+)$/);
+
+    if (rangeMatch) {
+
+        var start = parseInt(rangeMatch[1]);
+
+        var end = parseInt(rangeMatch[2]);
+
+        if (start > 0 && end <= 65535 && start < end) {
+
+            var added = 0;
+
+            for (var p = start; p <= end; p++) {
+
+                if (_secConfig.threat_ports.indexOf(p) === -1) { _secConfig.threat_ports.push(p); added++; }
+
+            }
+
+            await saveFullConfig();
+
+            loadSecurity();
+
+            doc('portAddResult').textContent = '✅ +' + added + ' (' + start + '-' + end + ')';
+
+            setTimeout(function() { doc('portAddResult').textContent = ''; }, 3000);
+
+            return;
+
+        }
+
+    }
+
+    var port = parseInt(val);
+
+    if (isNaN(port) || port < 1 || port > 65535) { doc('portAddResult').textContent = '❌ 无效端口'; return; }
+
+    if (_secConfig.threat_ports.indexOf(port) !== -1) { doc('portAddResult').textContent = '⚠️ 已存在'; return; }
+
+    _secConfig.threat_ports.push(port);
+
+    _secConfig.threat_ports.sort(function(a,b) { return a-b; });
+
+    await saveFullConfig();
+
+    loadSecurity();
+
+    doc('portAddResult').textContent = '✅ ' + port;
+
+    setTimeout(function() { doc('portAddResult').textContent = ''; }, 3000);
+
+}
+
+
+
+function startEditRule(key) {
+
+    var rule = _secConfig.runtime_protection[key];
+
+    if (!rule) return;
+
+    _editingRule = key;
+
+    doc('newRuleProc').value = rule.process || '';
+
+    doc('newRulePattern').value = (rule.blocked_patterns || []).join(', ');
+
+    doc('newRuleLevel').value = rule.trust_level || 'L3';
+
+    doc('addRuleBtn').textContent = '更新规则';
+
+    doc('addRuleBtn').style.background = '#1976d2';
+
+    doc('cancelEditBtn').style.display = 'inline-block';
+
+    doc('newRuleProc').focus();
+
+}
+
+
+
+function cancelEditRule() {
+
+    _editingRule = null;
+
+    doc('newRuleProc').value = '';
+
+    doc('newRulePattern').value = '';
+
+    doc('newRuleLevel').value = 'L3';
+
+    doc('addRuleBtn').textContent = '添加规则';
+
+    doc('addRuleBtn').style.background = '';
+
+    doc('cancelEditBtn').style.display = 'none';
+
+}
+
+
+
+async function addRuntimeRule() {
+
+    var proc = doc('newRuleProc').value.trim();
+
+    var pattern = doc('newRulePattern').value.trim();
+
+    var level = doc('newRuleLevel').value;
+
+    if (!proc || !pattern) { doc('secConfigResult').textContent = '⚠️ 进程名和拦截模式必填'; return; }
+
+    if (!_secConfig.runtime_protection) _secConfig.runtime_protection = {};
+    if (_editingRule && _secConfig.runtime_protection[_editingRule]) {
+
+        delete _secConfig.runtime_protection[_editingRule];
+
+    }
+
+    var key = proc.replace('.exe','').toLowerCase();
+
+    _secConfig.runtime_protection[key] = {
+
+        process: proc.endsWith('.exe') ? proc : proc + '.exe',
+
+        trust_level: level,
+
+        blocked_patterns: pattern.split(',').map(function(s) { return s.trim(); })
+
+    };
+
+    var wasEdit = !!_editingRule;
+
+    cancelEditRule();
+
+    await saveFullConfig();
+
+    loadSecurity();
+
+    doc('secConfigResult').textContent = wasEdit ? '✅ 已更新规则' : '✅ 已添加规则';
+
+    setTimeout(function() { doc('secConfigResult').textContent = ''; }, 3000);
+
+}
+
+
+
+async function removeRuntimeRule(key) {
+
+    if (!_secConfig.runtime_protection || !_secConfig.runtime_protection[key]) return;
+
+    delete _secConfig.runtime_protection[key];
+
+    await saveFullConfig();
+
+    loadSecurity();
+
+    doc('secConfigResult').textContent = '✅ 已删除规则';
+
+    setTimeout(function() { doc('secConfigResult').textContent = ''; }, 3000);
+
+}
+
+
+
+function addPortGroup(group) {
+
+    var ports = PORT_GROUPS[group];
+
+    if (!ports || !_secConfig.threat_ports) return;
+
+    var added = 0;
+
+    for (var i = 0; i < ports.length; i++) {
+
+        var p = ports[i];
+
+        if (_secConfig.threat_ports.indexOf(p) === -1) {
+
+            _secConfig.threat_ports.push(p);
+
+            added++;
+
+        }
+
+    }
+
+    if (added > 0) {
+
+        _secConfig.threat_ports.sort(function(a,b) { return a-b; });
+
+        saveFullConfig();
+
+        loadSecurity();
+
+        doc('secConfigResult').textContent = '✅ 已添加 ' + added + ' 个端口 (' + group + ')';
+
+    }
+
+}
+
+
+
+async function removeThreatPort(port) {
+
+    if (!_secConfig.threat_ports) return;
+
+    _secConfig.threat_ports = _secConfig.threat_ports.filter(function(p) { return p !== port; });
+
+    await saveFullConfig();
+
+    loadSecurity();
+
+}
+
+
+
+async function resetThreatPorts() {
+
+    _secConfig.threat_ports = [4444,5555,6666,6667,6668,6669,1234,2345,3456,4567,8081,8082,8443,9001,9002,10000,10001,31337,31338,54321];
+
+    await saveFullConfig();
+
+    loadSecurity();
+
+}
+
+
+
+async function loadPopupBlock() {
+
+    var s = await fetchWithTimeout('/api/security/popup-block/status', 8000);
+
+    var st = doc('popupStatus');
+
+    if (s && s.enabled) {
+
+        st.textContent = '🟢 运行中'; st.className = 'tag green';
+
+    } else {
+
+        st.textContent = '⏸️ 关闭'; st.className = 'tag';
+
+    }
+
+}
+
+
+
+async function togglePopupBlock() {
+
+    await fetchWithTimeout('/api/security/popup-block/toggle', 8000, {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+
+    loadPopupBlock();
+
+}
+
+
+
+async function scanPopupsNow() {
+
+    doc('popupLog').innerHTML = '扫描中...';
+
+    var d = await fetchWithTimeout('/api/security/popup-block/scan', 8000, {method:'POST'});
+
+    var html = '';
+
+    for (var i = 0; i < (d.details || []).length; i++) {
+
+        var item = d.details[i];
+
+        html += '<div style="padding:3px 0;">[' + item.action + '] ' + (item.title||'') + ' (' + (item.proc||'') + ')</div>';
+
+    }
+
+    if (!html) html = '<div class="empty-msg">未发现弹窗</div>';
+
+    html += '<div style="color:#888;font-size:10px;margin-top:4px;">状态: ' + (d.status||'') + ' | 已拦截: ' + (d.killed||0) + '</div>';
+
+    doc('popupLog').innerHTML = html;
+
+}
+
+
+
+async function loadQuarantine() {
+
+        var list = await fetchWithTimeout('/api/security/quarantine', 8000);
+
+
+
+    if (!list || !list.length) {
+
+        doc('quarantineList').innerHTML = '<div class="empty-msg">隔离区为空</div>';
+
+        return;
+
+    }
+
+    doc('quarantineList').innerHTML = list.map(function(item) {
+
+        var src = (item.source||'').replace(/\\/g,'\\\\');
+
+        return '<div style="background:#fff3e0;border-radius:6px;padding:8px;margin-bottom:6px;display:flex;align-items:center;gap:8px;font-size:11px;">' +
+
+            '<span style="font-weight:600;color:#e53935;min-width:80px;">' + (item.hash||'') + '</span>' +
+
+            '<span style="flex:1;color:#666;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + src + '">' + (item.source||'') + '</span>' +
+
+            '<button class="action-btn" style="font-size:10px;padding:2px 8px;background:#4caf50;" onclick="restoreQuarantine(\'' + item.hash + '\')">恢复</button>' +
+
+            '<button class="action-btn" style="font-size:10px;padding:2px 8px;background:#e53935;" onclick="deleteQuarantine(\'' + item.hash + '\')">删除</button>' +
+
+            '</div>';
+
+    }).join('');
+
+}
+
+
+
+async function restoreQuarantine(hash) {
+
+    if (!confirm('确定恢复此文件到原路径？')) return;
+
+    var d = await fetchWithTimeout('/api/security/quarantine/restore', 8000, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hash:hash})});
+
+    if (d.status === 'ok') { alert('已恢复: ' + d.restored); loadQuarantine(); }
+
+    else alert('失败: ' + d.msg);
+
+}
+
+
+
+async function deleteQuarantine(hash) {
+
+    if (!confirm('彻底删除？不可恢复！')) return;
+
+    var d = await fetchWithTimeout('/api/security/quarantine', 8000, {method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({hash:hash})});
+
+    if (d.status === 'ok') { alert('已删除'); loadQuarantine(); }
+
+    else alert('失败: ' + d.msg);
+
+}
+
+
+
+async function loadApiHealth() {
+
+    var el = document.getElementById('apiHealthDisplay');
+
+    if (!el) return;
+
+    try {
+
+        var r = await fetchWithTimeout('/api/health/apis', 20000);
+
+        if (!r) { return; }
+
+        var html = '';
+
+        var items = r.results || r.details || [];
+
+        if (Array.isArray(items)) {
+
+            for (var i = 0; i < items.length; i++) {
+
+                var d = items[i];
+
+                var ok = d.ok || d.status === 'ok' || d.status === 200;
+
+                html += '<span style="display:inline-block;margin:2px 6px;padding:2px 8px;border-radius:4px;font-size:11px;background:' + (ok?'#e8f5e9':'#ffebee') + ';color:' + (ok?'#2e7d32':'#e53935') + ';">' + (d.label || d.endpoint || '?') + ': ' + (ok?'正常':'异常') + '</span>';
+
+            }
+
+        } else {
+
+            for (var name in items) {
+
+                var d = items[name];
+
+                var ok = d.status === 'ok';
+
+                html += '<span style="display:inline-block;margin:2px 6px;padding:2px 8px;border-radius:4px;font-size:11px;background:' + (ok?'#e8f5e9':'#ffebee') + ';color:' + (ok?'#2e7d32':'#e53935') + ';">' + name + ': ' + (ok?'正常':'异常') + '</span>';
+
+            }
+
+        }
+
+        el.innerHTML = html || '<div class="empty-msg">无数据</div>';
+
+    } catch(e) {
+
+        console.error('loadApiHealth', e);
+
+        el.innerHTML = '<div class="empty-msg">检测失败</div>';
+
+    }
+
+}
+
+</script>
+
+
+
+            <!-- 状态仪表盘 -->
+
+            <div class="card" style="margin-bottom:16px;"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+
+                <div style="background:linear-gradient(135deg,#11998e,#38ef7d);border-radius:12px;padding:16px;color:white;text-align:center;">
+
+                    <div style="font-size:28px;font-weight:bold;" id="secFiles">--</div>
+
+                    <div style="font-size:12px;opacity:0.85;">受保护文件</div>
+
+                </div>
+
+                <div style="background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;padding:16px;color:white;text-align:center;">
+
+                    <div style="font-size:28px;font-weight:bold;" id="secRulesCount">--</div>
+
+                    <div style="font-size:12px;opacity:0.85;">防护规则</div>
+
+                </div>
+
+                <div style="background:linear-gradient(135deg,#ff9800,#f57c00);border-radius:12px;padding:16px;color:white;text-align:center;">
+
+                    <div style="font-size:28px;font-weight:bold;" id="secThreatsCount">--</div>
+
+                    <div style="font-size:12px;opacity:0.85;">威胁端口</div>
+
+                </div>
+
+                <div style="background:linear-gradient(135deg,#e53935,#c62828);border-radius:12px;padding:16px;color:white;text-align:center;">
+
+                    <div style="font-size:28px;font-weight:bold;" id="secAlertsCount">0</div>
+
+                    <div style="font-size:12px;opacity:0.85;">告警次数</div>
+
+                </div>
+
+            </div>
+
+            </div>
+            <!-- 文件完整性 -->
+
+            <div class="card">
+
+                <div class="card-title">
+
+                    <span>🔍 文件完整性监控</span>
+
+                    <span style="flex:1"></span>
+
+                    <span class="tag green" id="fiStatus">检测中</span>
+
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+
+                    <span class="tag" id="gitStatus" style="margin-left:8px;font-size:11px;" title="Git工作区未提交文件">Git: --</span><span class="tag" id="aiVerifyStatus" style="margin-left:8px;font-size:11px;" title="AI完成任务后是否经过验证">AI验证: --</span>
+
+                </div>
+
+                <div id="secFilesDisplay" style="font-size:12px;color:#555;margin-bottom:12px;"></div>
+
+                <div style="background:#f8f9fa;border-radius:8px;padding:12px;">
+
+                    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+
+                        <label style="font-size:12px;color:#666;">扫描间隔:</label>
+
+                        <select id="fiInterval" style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+
+                            <option value="60">1分钟</option>
+
+                            <option value="300" selected>5分钟</option>
+
+                            <option value="600">10分钟</option>
+
+                            <option value="3600">1小时</option>
+
+                        </select>
+
+                        <label style="font-size:12px;color:#666;display:flex;align-items:center;gap:4px;">
+
+                            <input type="checkbox" id="fiAlert" checked> 变更告警
+
+                        </label>
+
+                        <button class="action-btn" style="font-size:11px;padding:4px 12px;" onclick="saveSecurityConfig()">保存</button>
+
+                        <span id="secConfigResult" style="font-size:11px;color:#888;"></span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- 文件隔离 -->
+
+            <div class="card" style="margin-bottom:12px;">
+
+                <div class="card-title">
+
+                    <span>📦 文件隔离区</span>
+
+                    <span style="flex:1"></span>
+
+                    <button class="action-btn" style="margin-left:4px;font-size:11px;padding:3px 10px;" onclick="loadQuarantine()">刷新</button>
+
+                </div>
+
+                <div id="quarantineList" style="font-size:11px;color:#666;"></div>
+
+            </div>
+
+            <!-- 运行时防护 -->
+
+            <div class="card">
+
+                <div class="card-title">
+
+                    <span>🛡️ 运行时防护规则</span>
+
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+
+                </div>
+
+                <div id="secRulesDisplay" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;"></div>
+
+                <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;">
+
+                    <div style="font-size:12px;font-weight:600;margin-bottom:8px;">自定义规则</div>
+
+                    <div class="config-row" style="gap:8px;">
+
+                        <input type="text" id="newRuleProc" placeholder="进程名" style="width:120px;font-size:12px;">
+
+                        <input type="text" id="newRulePattern" placeholder="拦截模式" style="width:200px;font-size:12px;">
+
+                        <select id="newRuleLevel" style="font-size:12px;">
+
+                            <option value="L3">L3</option>
+
+                            <option value="L2">L2</option>
+
+                            <option value="L1">L1</option>
+
+                        </select>
+
+                        <button class="action-btn" id="addRuleBtn" style="font-size:11px;padding:4px 12px;" onclick="addRuntimeRule()">添加规则</button><button class="action-btn" id="cancelEditBtn" style="font-size:11px;padding:4px 12px;display:none;background:#999;" onclick="cancelEditRule()">取消</button>
+
+                    </div>
+
+                    <div style="font-size:11px;color:#888;margin-top:4px;">例: notepad.exe | -enc | L3</div>
+
+                </div>
+
+            </div>
+
+            <!-- 威胁端口 -->
+
+            <div class="card">
+
+                <div class="card-title">🌐 网络威胁端口监控</div>
+
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">以下端口如被监听将触发告警：</div>
+
+                <div id="threatPortsDisplay" style="font-size:12px;line-height:2;"></div>
+
+                <div style="margin-top:8px;padding-top:8px;border-top:1px solid #eee;">
+
+                    <div style="font-size:12px;font-weight:600;margin-bottom:6px;">添加端口</div>
+
+                    <div class="config-row" style="gap:6px;">
+
+                        <input type="text" id="newThreatPort" placeholder="端口或范围 (如 10000-20000)" style="width:200px;font-size:12px;" onkeydown="if(event.key==='Enter') addThreatPort()">
+
+                        <button class="action-btn" style="font-size:11px;padding:4px 12px;" onclick="addThreatPort()">添加</button>
+
+                        <span id="portAddResult" style="font-size:11px;color:#888;margin-left:4px;"></span>
+
+                    </div>
+
+                    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('trojan')">🐴 常见木马</button>
+
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('database')">🗄️ 数据库</button>
+
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('remote')">🔗 远程管理</button>
+
+                        <button class="action-btn" style="font-size:10px;padding:3px 10px;background:#78909c;" onclick="addPortGroup('p2p')">📥 P2P下载</button>
+
+                        <button class="action-btn danger" style="font-size:10px;padding:3px 10px;" onclick="resetThreatPorts()">重置默认</button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- 告警日志 -->
+
+            <div class="card">
+
+                <div class="card-title">⚠️ 告警分级配置
+
+                    <span style="flex:1"></span>
+
+                    <button class="action-btn" style="font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+
+                </div>
+
+                <div id="alertLevelConfig" style="font-size:12px;">
+
+                    <div class="empty-msg">加载配置...</div>
+
+                </div>
+
+            </div>
+
+            <div class="card" style="margin-bottom:12px;">
+
+                <div class="card-title"><span>API健康巡检</span><button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadApiHealth()">刷新</button></div>
+
+                <div id="apiHealthDisplay" style="font-size:11px;line-height:1.8;"><div class="empty-msg">加载中...</div></div>
+
+            </div>
+
+            <!-- 弹窗拦截 -->
+
+            <div class="card" style="margin-bottom:12px;">
+
+                <div class="card-title">
+
+                    <span>🔲 弹窗拦截</span>
+
+                    <span style="flex:1"></span>
+
+                    <span class="tag" id="popupStatus">⏸️ 关闭</span>
+
+                    <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="togglePopupBlock()">开关</button>
+
+                    <button class="action-btn" style="margin-left:4px;font-size:11px;padding:3px 10px;" onclick="scanPopupsNow()">立即扫描</button>
+
+                </div>
+
+                <div id="popupLog" style="font-size:11px;color:#666;max-height:120px;overflow-y:auto;"></div>
+
+            </div>
+            <div class="card">
+
+                <div class="card-title">⚠️ 安全告警日志
+
+                    <span style="font-size:11px;color:#888;font-weight:400;margin-left:8px;" id="alertTotal">共 0 条</span>
+
+                    <span style="flex:1"></span>
+
+                    <select id="alertPageSize" style="font-size:11px;padding:2px 6px;border:1px solid #ddd;border-radius:4px;" onchange="renderAlertPage()">
+
+                        <option value="10">10条/页</option>
+
+                        <option value="20" selected>20条/页</option>
+
+                        <option value="50">50条/页</option>
+
+                        <option value="100">100条/页</option>
+
+                    </select>
+
+                    <button class="action-btn" style="margin-left:6px;font-size:11px;padding:3px 10px;" onclick="exportAlertLog()">📥 导出MD</button>
+
+                    <button class="action-btn" style="margin-left:6px;font-size:11px;padding:3px 10px;" onclick="loadSecurity()">刷新</button>
+
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+
+                    <span style="font-size:12px;color:#888;" id="alertPageInfo">第 1 页</span>
+
+                    <div style="display:flex;gap:4px;">
+
+                        <button class="action-btn" style="font-size:11px;padding:2px 8px;" id="alertPrevBtn" onclick="alertPrevPage()">◀ 上一页</button>
+
+                        <button class="action-btn" style="font-size:11px;padding:2px 8px;" id="alertNextBtn" onclick="alertNextPage()">下一页 ▶</button>
+
+                    </div>
+
+                </div>
+
+                <div id="secAlertsDisplay" style="font-size:12px;">
+
+                    <div class="empty-msg">加载告警...</div>
+
+                </div>
+
+            </div>
+
+
+
+<!-- 文件完整性扫描历史 -->
+<div class="card" id="fiHistoryCard">
+
+    <div class="card-title">📁 文件完整性扫描历史
+
+        <span style="font-size:11px;color:#888;font-weight:400;margin-left:8px;" id="fiTotal">共 0 条</span>
+
+        <span style="flex:1"></span>
+
+        <select id="fiPageSize" style="font-size:11px;padding:2px 6px;border:1px solid #ddd;border-radius:4px;" onchange="renderFiPage()">
+
+            <option value="5">5条/页</option>
+
+            <option value="10" selected>10条/页</option>
+
+            <option value="20">20条/页</option>
+
+            <option value="50">50条/页</option>
+
+        </select>
+
+        <button class="action-btn" style="margin-left:6px;font-size:11px;padding:3px 10px;" onclick="exportFiLog()">📥 导出MD</button>
+
+        <button class="action-btn" style="margin-left:6px;font-size:11px;padding:3px 10px;" onclick="loadFiHistory()">刷新</button>
+
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+
+        <span style="font-size:12px;color:#888;" id="fiPageInfo">第 1 页</span>
+
+        <div style="display:flex;gap:4px;">
+
+            <button class="action-btn" style="font-size:11px;padding:2px 8px;" id="fiPrevBtn" onclick="fiPrevPage()">◀ 上一页</button>
+
+            <button class="action-btn" style="font-size:11px;padding:2px 8px;" id="fiNextBtn" onclick="fiNextPage()">下一页 ▶</button>
+
+        </div>
+
+    </div>
+
+    <div id="fiDisplay" style="font-size:12px;">
+
+        <div class="empty-msg">加载中...</div>
+
+    </div>
+
+</div>

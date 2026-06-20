@@ -1,0 +1,75 @@
+﻿diff --git a/cnx_chroma.py b/cnx_chroma.py
+--- a/cnx_chroma.py
++++ b/cnx_chroma.py
+@@ -829,6 +829,8 @@
+     parser.add_argument("--update-source", type=str, default=None,
+                         help="更新指定源的向量条目（删除旧条目后从源文件重新导入）")
++    parser.add_argument("--gen-session-cache", action="store_true",
++                        help="生成 SESSION_CACHE.md（启动协议摘要缓存）")
+     parser.add_argument("--debug", action="store_true", help="启用 DEBUG 级别日志")
+
+@@ -918,6 +920,10 @@
+         _trigger_assoc_sync(auto_index_script)
+         log(f"更新完成: 源 '\''{src_id}'\'' 导入 {imported} 条")
+
++    # --gen-session-cache
++    elif args.gen_session_cache:
++        _generate_session_cache_from_files(all_srcs)
++
+     # --stats
+     elif args.stats:
+         collection = get_or_create_collection(client)
+
+@@ -929,3 +935,51 @@
+     print("\n 首次使用: python cnx_chroma.py --init")
+     print("   查询测试: python cnx_chroma.py --demo")
+
++
++# ── SESSION_CACHE.md 生成 ──
++
++def _generate_session_cache_from_files(all_srcs):
++    """扫描所有 enabled 源，生成启动协议摘要缓存。"""
++    cache_path = BASE_DIR / "_cache" / "SESSION_CACHE.md"
++    lines = [
++        "<!-- SESSION_CACHE.md → 启动协议摘要缓存，由 _bootstrap.py 懒同步自动维护 -->",
++        f"<!-- 生成时间: {time.strftime(''\''%Y-%m-%d %H:%M:%S'\'')} -->",
++        "",
++        "## 文件摘要",
++        "| 文件 | 上次修改 | hash | 大小 |",
++        "|------|----------|------|------|",
++    ]
++    protocol_files = [
++        ("MEMORY.md", "MEMORY.md"),
++        ("AGENTS.md", "AGENTS.md"),
++        ("CHEATSHEET.md", "CHEATSHEET.md"),
++    ]
++    for name, rel in protocol_files:
++        fpath = BASE_DIR / rel
++        if fpath.exists():
++            data = fpath.read_bytes()
++            h = hashlib.sha256(data).hexdigest()[:16]
++            mtime = time.strftime('\''%Y-%m-%d %H:%M'\'', time.localtime(fpath.stat().st_mtime))
++            sz = f"{fpath.stat().st_size // 1024}KB"
++        else:
++            mtime, h, sz = "N/A", "N/A", "N/A"
++        lines.append(f"| {name} | {mtime} | {h} | {sz} |")
++
++    lines.append("")
++    lines.append("## 配置源清单")
++    lines.append("| ID | 状态 | 路径 |")
++    for src in all_srcs:
++        sid = src.get("id", "?")
++        enabled = "✅" if src.get("enabled", False) else "⏸️"
++        rpath = src.get("path", "?")
++        lines.append(f"| {sid} | {enabled} | {rpath} |")
++
++    lines.append("")
++    lines.append("## 最近同步记录")
++    last_sync = BASE_DIR / "_cache" / ".last_sync"
++    try:
++        st = open(last_sync).read().strip()
++        last_sync_time = time.strftime('\''%Y-%m-%d %H:%M:%S'\'', time.localtime(float(st)))
++    except (OSError, ValueError):
++        last_sync_time = "从未同步"
++    lines.append(f"- 关联索引同步: {last_sync_time}")
++    cache_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')

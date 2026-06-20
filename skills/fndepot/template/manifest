@@ -1,0 +1,16 @@
+appname               = __APP_NAME__
+display_name          = __DISPLAY_NAME__
+desc                  = __DESCRIPTION__
+source                = thirdparty
+maintainer            = __MAINTAINER__
+maintainer_url        = __MAINTAINER_URL__
+distributor           = __DISTRIBUTOR__
+distributor_url       = __DISTRIBUTOR_URL__
+desktop_uidir         = ui
+icon                  = ICON.PNG
+main                  = cmd/main
+platform              = all
+micro_app             = true
+os_min_version        = 1.0.0
+version               = __VERSION__
+changelog             = __CHANGELOG__

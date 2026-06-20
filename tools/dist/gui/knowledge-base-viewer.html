@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA知识资产浏览器</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 24px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .back-btn, .action-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background 0.2s; }
+        .back-btn:hover, .action-btn:hover { background: rgba(255,255,255,0.3); }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; padding: 20px; border-radius: 12px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .stat-value { font-size: 32px; font-weight: bold; color: #667eea; }
+        .stat-label { font-size: 14px; color: #666; margin-top: 5px; }
+        .search-box { margin-bottom: 25px; }
+        .search-input { width: 100%; padding: 14px 20px; font-size: 16px; border: 2px solid #ddd; border-radius: 12px; outline: none; transition: border-color 0.2s; background: white; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .search-input:focus { border-color: #667eea; }
+        .tabs-wrap { margin-bottom: 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .source-tab { padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; border: none; background: #e8e8e8; color: #666; transition: all 0.2s; white-space: nowrap; }
+        .source-tab.active { background: #667eea; color: white; }
+        .source-tab:hover:not(.active) { background: #ddd; }
+        .source-tab .count { font-size: 11px; opacity: 0.8; margin-left: 3px; }
+        .source-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+        .source-badge.archive { background: #e3f2fd; color: #1976d2; }
+        .source-badge.knowledge { background: #e8f5e9; color: #388e3c; }
+        .cat-title { background: white; padding: 18px 25px; border-radius: 12px 12px 0 0; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-top: 25px; font-size: 18px; font-weight: 500; color: #333; border-bottom: 2px solid #f0f0f0; }
+        .cat-title:first-child { margin-top: 0; }
+        .file-section { background: white; border-radius: 0 0 12px 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: hidden; margin-bottom: 10px; }
+        .file-item { border-bottom: 1px solid #f0f0f0; }
+        .file-item:last-child { border-bottom: none; }
+        .file-header { padding: 18px 25px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
+        .file-header:hover { background: #f8f9ff; }
+        .file-header.expanded { background: #f0f2ff; }
+        .file-info { display: flex; align-items: center; gap: 15px; flex: 1; min-width: 0; }
+        .file-name { font-size: 16px; font-weight: 500; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-meta { font-size: 13px; color: #888; white-space: nowrap; }
+        .importance-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .imp-critical { background: #ffebee; color: #c2185b; }
+        .imp-high { background: #fff3e0; color: #f57c00; }
+        .imp-medium { background: #e3f2fd; color: #1976d2; }
+        .imp-low { background: #f5f5f5; color: #757575; }
+        .expand-icon { font-size: 18px; color: #667eea; transition: transform 0.3s; }
+        .expand-icon.expanded { transform: rotate(180deg); }
+        .export-btn { padding: 6px 14px; border: 1px solid #667eea; border-radius: 6px; background: white; color: #667eea; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+        .export-btn:hover { background: #667eea; color: white; }
+        .file-content { display: none; padding: 0 25px 25px; border-top: 1px solid #f0f0f0; }
+        .file-content.show { display: block; }
+        .file-content .loading { text-align: center; padding: 30px; color: #888; }
+        .markdown-body { padding: 25px 0; line-height: 1.8; }
+        .markdown-body h1 { font-size: 26px; margin: 20px 0 15px; color: #333; }
+        .markdown-body h2 { font-size: 22px; margin: 18px 0 12px; color: #444; }
+        .markdown-body h3 { font-size: 18px; margin: 15px 0 10px; color: #555; }
+        .markdown-body p { margin: 12px 0; color: #444; }
+        .markdown-body code { background: #f5f5f5; padding: 3px 8px; border-radius: 4px; font-size: 14px; color: #d32f2f; }
+        .markdown-body pre { background: #f8f9fa; padding: 18px; border-radius: 8px; overflow-x: auto; margin: 15px 0; }
+        .markdown-body blockquote { border-left: 4px solid #667eea; padding-left: 18px; margin: 15px 0; color: #666; font-style: italic; }
+        .markdown-body ul, .markdown-body ol { margin: 12px 0 12px 25px; }
+        .markdown-body li { margin: 6px 0; }
+        .markdown-body table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+        .markdown-body th, .markdown-body td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+        .markdown-body th { background: #f5f5f5; font-weight: 600; }
+        .loading { text-align: center; padding: 60px; color: #888; font-size: 16px; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+        .result-count { font-size: 14px; color: #888; margin: 10px 0; }
+        .phase-msg { text-align: center; padding: 30px; color: #667eea; font-size: 14px; }
+        .phase-msg .sp { display: inline-block; width: 18px; height: 18px; border: 3px solid #e0e0e0; border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } .header { flex-direction: column; gap: 15px; text-align: center; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>CFA知识资产浏览器</h1>
+        <div class="header-actions">
+            <span style="font-size:13px;opacity:0.8;" id="sourceInfo"></span>
+            <button class="action-btn" onclick="exportAllToMD()">导出全部</button>
+            <button class="back-btn" onclick="window.location.href='/'">返回Dashboard</button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-value" id="totalFiles">-</div><div class="stat-label">总知识资产</div></div>
+            <div class="stat-card"><div class="stat-value" id="totalRef">-</div><div class="stat-label">参考文档</div></div>
+            <div class="stat-card"><div class="stat-value" id="categoriesCovered">-</div><div class="stat-label">分类覆盖</div></div>
+            <div class="stat-card"><div class="stat-value" id="monthGrowth">-</div><div class="stat-label">本月增长</div></div>
+        </div>
+        <div class="search-box">
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索知识库标题和内容（按 Enter 搜索）">
+        </div>
+        <div class="tabs-wrap" id="tabBar"><div class="loading" style="padding:10px;">加载中...</div></div>
+        <div id="content"><div class="loading">加载知识资产中...</div></div>
+    </div>
+    <script>
+        var cf = null, allAssets = [], curTab = 'all', curDisplay = [];
+
+        function label(a) { return a.label || a.category; }
+
+        async function init() {
+            var archP = fetch('/api/knowledge-archive/list').then(function(r) { return r.json(); });
+            var statP = fetch('/api/knowledge-archive/stats').then(function(r) { return r.json(); }).catch(function() { return {}; });
+
+            var archD = await archP;
+            allAssets = (archD.assets || []).map(function(a) { return a; });
+            buildTabs();
+            renderContent(allAssets);
+            document.getElementById('totalFiles').textContent = allAssets.length;
+            document.getElementById('totalRef').textContent = allAssets.length;
+
+            var st = (await statP);
+            if (st.status === 'ok' && st.stats) {
+                document.getElementById('categoriesCovered').textContent = st.stats.categories_covered || 0;
+                document.getElementById('monthGrowth').textContent = st.stats.month_growth || 0;
+            }
+        }
+
+
+
+        function buildTabs() {
+            var bar = document.getElementById('tabBar');
+            var cnts = {}; allAssets.forEach(function(a) { cnts[a.category] = (cnts[a.category]||0)+1; });
+            var html = '<button class="source-tab active" data-tab="all">全部 <span class="count">(' + allAssets.length + ')</span></button>';
+            var keys = Object.keys(cnts).sort();
+            keys.forEach(function(k) {
+                var a0 = allAssets.find(function(a) { return a.category === k; });
+                var lbl = a0 ? label(a0) : k;
+                html += '<button class="source-tab" data-tab="' + k + '">' + lbl + ' <span class="count">(' + cnts[k] + ')</span></button>';
+            });
+            bar.innerHTML = html;
+            bindTabs();
+        }
+
+        function bindTabs() {
+            document.querySelectorAll('.source-tab').forEach(function(b) {
+                b.removeEventListener('click', tabClick);
+                b.addEventListener('click', tabClick);
+            });
+        }
+        function tabClick() {
+            document.querySelectorAll('.source-tab').forEach(function(t) { t.classList.remove('active'); });
+            this.classList.add('active');
+            switchTab(this.dataset.tab);
+        }
+
+        function switchTab(tab) {
+            curTab = tab; document.getElementById('searchInput').value = '';
+            var f;
+            if (tab === 'all') f = allAssets;
+            else f = allAssets.filter(function(a) { return a.category === tab; });
+            renderContent(f);
+        }
+
+        function renderContent(assets) {
+            if (!assets || !assets.length) { document.getElementById('content').innerHTML = '<div class="empty-state">暂无资产</div>'; curDisplay = []; return; }
+            document.getElementById('content').innerHTML = buildHTML(assets);
+        }
+
+        // Build only HTML, no curDisplay side effect
+        function buildHTMLOnly(assets) {
+            var grp = {};
+            assets.forEach(function(a) {
+                var k = a.category;
+                if (!grp[k]) grp[k] = { lb: label(a), files: [] };
+                grp[k].files.push(a);
+            });
+            var h = '';
+            for (var k in grp) {
+                var g = grp[k];
+                h += '<div class="cat-title">' + g.lb + ' (' + g.files.length + ')</div><div class="file-section">';
+                g.files.forEach(function(f) { h += fItem(f); });
+                h += '</div>';
+            }
+            return h;
+        }
+        // Build ordered array matching buildHTMLOnly order
+        function buildOrdered(assets) {
+            var grp = {}, ord = [];
+            assets.forEach(function(a) {
+                var k = a.category;
+                if (!grp[k]) grp[k] = { files: [] };
+                grp[k].files.push(a);
+            });
+            for (var k in grp) {
+                grp[k].files.forEach(function(f) { ord.push(f); });
+            }
+            return ord;
+        }
+        function fItem(f) {
+            var imp = f.importance || 'medium', d = f.modified ? new Date(f.modified * 1000) : null;
+            var meta = d ? d.toLocaleDateString('zh-CN') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') : '';
+            var badge = '<span class="source-badge archive">归档</span>';
+            return '<div class="file-item"><div class="file-header" data-i="' + (curDisplay.length) + '"><div class="file-info"><span class="file-name">' + esc(f.title) + '</span>' + badge
+                + '<span class="importance-badge imp-' + imp + '">' + imp + '</span><span class="file-meta">' + meta + '</span></div>'
+                + '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;"><button class="export-btn" data-e="' + (curDisplay.length) + '">导出</button><span class="expand-icon">&#9660;</span></div></div>'
+                + '<div class="file-content" data-c="' + (curDisplay.length) + '"><div class="loading">加载中...</div></div></div>';
+        }
+
+        function buildHTML(assets) {
+            var grp = {};
+            assets.forEach(function(a) {
+                var k = a.category;
+                if (!grp[k]) grp[k] = { lb: label(a), files: [] };
+                grp[k].files.push(a);
+            });
+            var ord = [], html = '';
+            for (var k in grp) {
+                var g = grp[k];
+                html += '<div class="cat-title">' + g.lb + ' (' + g.files.length + ')</div><div class="file-section">';
+                g.files.forEach(function(f) {
+                    var idx = ord.length;
+                    html += itemHTML(f, idx);
+                    ord.push(f);
+                });
+                html += '</div>';
+            }
+            curDisplay = ord;
+            return html;
+        }
+
+        function itemHTML(f, idx) {
+            var imp = f.importance || 'medium', d = f.modified ? new Date(f.modified * 1000) : null;
+            var meta = d ? d.toLocaleDateString('zh-CN') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') : '';
+            var badge = '<span class="source-badge archive">归档</span>';
+            return '<div class="file-item"><div class="file-header" data-i="' + idx + '"><div class="file-info"><span class="file-name">' + esc(f.title) + '</span>' + badge
+                + '<span class="importance-badge imp-' + imp + '">' + imp + '</span><span class="file-meta">' + meta + '</span></div>'
+                + '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;"><button class="export-btn" data-e="' + idx + '">导出</button><span class="expand-icon">&#9660;</span></div></div>'
+                + '<div class="file-content" data-c="' + idx + '"><div class="loading">加载中...</div></div></div>';
+        }
+
+        function updateCounts() {
+            var allB = document.querySelector('[data-tab="all"]');
+            if (allB) allB.innerHTML = '全部 <span class="count">(' + allAssets.length + ')</span>';
+            document.getElementById('totalFiles').textContent = allAssets.length;
+            document.getElementById('totalRef').textContent = allAssets.length;
+            document.getElementById('sourceInfo').textContent = allAssets.length + ' 项知识资产';
+        }
+
+        // Events
+        document.getElementById('content').addEventListener('click', function(e) {
+            var t = e.target, h = t.closest('.file-header');
+            if (h && !t.closest('.export-btn')) { var i = parseInt(h.dataset.i), f = curDisplay[i]; if (f) toggle(i, f); return; }
+            var eb = t.closest('.export-btn'); if (eb) { e.stopPropagation(); var i = parseInt(eb.dataset.e), f = curDisplay[i]; if (f) exp(f); }
+        });
+        document.getElementById('searchInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') doSearch(); });
+
+        async function toggle(i, f) {
+            var c = document.querySelector('[data-c="' + i + '"]'), h = document.querySelector('[data-i="' + i + '"]');
+            if (!c || !h) return;
+            var ic = h.querySelector('.expand-icon'), key = f._source + '/' + f.category + '/' + f.file;
+            if (cf === key && c.classList.contains('show')) { c.classList.remove('show'); h.classList.remove('expanded'); if (ic) ic.classList.remove('expanded'); cf = null; return; }
+            if (cf) { document.querySelectorAll('.file-content.show').forEach(function(x) { x.classList.remove('show'); }); document.querySelectorAll('.file-header.expanded').forEach(function(x) { x.classList.remove('expanded'); var i2 = x.querySelector('.expand-icon'); if (i2) i2.classList.remove('expanded'); }); }
+            h.classList.add('expanded'); if (ic) ic.classList.add('expanded'); c.classList.add('show'); cf = key;
+            if (c.querySelector('.loading')) await loadDetail(f, c);
+        }
+        async function loadDetail(f, c) {
+            try {
+                var url = '/api/knowledge-archive/read?category=' + encodeURIComponent(f.category) + '&file=' + encodeURIComponent(f.file);
+                var r = await fetch(url), d = await r.json();
+                if (d.error || d.status === 'error') { c.innerHTML = '<div class="empty-state">' + (d.error||d.message) + '</div>'; return; }
+                c.innerHTML = '<div class="markdown-body">' + marked.parse(d.content) + '</div>';
+            } catch(e) { c.innerHTML = '<div class="empty-state">加载失败</div>'; }
+        }
+
+                async function doSearch() {
+            var q = document.getElementById('searchInput').value.trim();
+            if (!q) { switchTab(curTab); return; }
+            document.getElementById('content').innerHTML = '<div class="loading">搜索中...</div>';
+            try {
+                var ql = q.toLowerCase();
+                var rr = allAssets.filter(function(a) {
+                    return (a.title && a.title.toLowerCase().indexOf(ql) >= 0) ||
+                           (a.summary && a.summary.toLowerCase().indexOf(ql) >= 0) ||
+                           (a.tags && a.tags.toLowerCase().indexOf(ql) >= 0) ||
+                           (a.file && a.file.toLowerCase().indexOf(ql) >= 0);
+                });
+                document.getElementById('content').innerHTML = '<div class="result-count">搜索 \"' + q + '\" 找到 ' + rr.length + ' 条</div>' + buildHTML(rr);
+            } catch(e) { document.getElementById('content').innerHTML = '<div class="empty-state">搜索失败</div>'; }
+        }
+function esc(t) { if (!t) return ''; var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+                async function exp(f) {
+            try {
+                var url = '/api/knowledge-archive/read?category=' + encodeURIComponent(f.category) + '&file=' + encodeURIComponent(f.file);
+                var r = await fetch(url), d = await r.json();
+                if (d.error || d.status === 'error') { alert('导出失败'); return; }
+                var b = new Blob([d.content], {type:'text/markdown;charset=utf-8'}), u = URL.createObjectURL(b);
+                var a = document.createElement('a'); a.href = u; a.download = f.file;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
+            } catch(e) { alert('导出失败'); }
+        }
+        async function exportAllToMD() {
+            if (!allAssets || !allAssets.length) { alert('无资产'); return; }
+            try {
+                var c = '# CFA知识资产汇总\n\n> 导出时间: ' + new Date().toLocaleString('zh-CN') + '\n> 总数: ' + allAssets.length + '\n\n---\n\n';
+                for (var i = 0; i < allAssets.length; i++) {
+                    var a = allAssets[i];
+                    try {
+                        var url = '/api/knowledge-archive/read?category=' + encodeURIComponent(a.category) + '&file=' + encodeURIComponent(a.file);
+                        var r = await fetch(url), d = await r.json();
+                        if (d.status === 'ok') c += '## ' + a.title + '\n\n**分类**: ' + a.category + '\n**文件**: ' + a.file + '\n\n---\n\n' + d.content + '\n\n---\n\n';
+                    } catch(e) {}
+                }
+                var b = new Blob([c], {type:'text/markdown;charset=utf-8'}), u = URL.createObjectURL(b);
+                var x = document.createElement('a'); x.href = u; x.download = 'CFA知识资产汇总_' + new Date().toISOString().slice(0,10) + '.md';
+                document.body.appendChild(x); x.click(); document.body.removeChild(x); URL.revokeObjectURL(u);
+            } catch(e) { alert('导出失败'); }
+        }
+window.addEventListener('DOMContentLoaded', init);
+    </script>
+<script src="/approval-notify.js?v=7"></script>
+</body>
+</html>

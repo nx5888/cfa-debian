@@ -1,0 +1,79 @@
+{
+  "version": "1.0",
+  "description": "CFA统一配置文件 - 所有硬编码配置集中管理",
+  "agent": {
+    "target_agent_id": "rts20260428",
+    "from_agent_id": "cfa_supervisor",
+    "description": "Agent身份配置"
+  },
+  "paths": {
+    "qwenpaw_cmd": "D:\\Program Files\\QwenPaw\\qwenpaw.cmd",
+    "qwenpaw_cmd_linux": "/usr/local/bin/qwenpaw",
+    "qwenpaw_cmd_macos": "/Applications/QwenPaw/qwenpaw.sh",
+    "description": "外部工具路径配置"
+  },
+  "backup": {
+    "default_path": "backups",
+    "max_backup_size_mb": 500,
+    "keep_days": 7,
+    "keep_count": 5,
+    "description": "备份策略配置"
+  },
+  "vector_db": {
+    "type": "chromadb",
+    "path": "vector_db",
+    "max_entries_warning": 10000,
+    "sync_interval_seconds": 300,
+    "description": "向量库配置"
+  },
+  "monitor": {
+    "health_check_interval": 60,
+    "alert_threshold_score": 60,
+    "enable_auto_recovery": true,
+    "description": "监控体系配置"
+  },
+  "memory": {
+    "max_daily_entries": 50,
+    "auto_vectorize": true,
+    "fcg_cycle_interval_hours": 24,
+    "description": "记忆系统配置"
+  },
+  "gui": {
+    "host": "127.0.0.1",
+    "port": 9000,
+    "enable_tray": true,
+    "auto_open_browser": true,
+    "description": "GUI服务器配置"
+  },
+  "platform": {
+    "os_type": "windows",
+    "terminal_encoding": "gbk",
+    "use_emoji": false,
+    "description": "平台兼容性配置"
+  },
+  "test": {
+    "nested": {
+      "value": "hello"
+    }
+  },
+  "search": {
+    "max_results": 20
+  },
+  "advanced": {
+    "concurrency": 4
+  },
+  "vector_segment": {
+    "min_section_length": 50,
+    "max_section_length": 800,
+    "skip_sections": []
+  },
+  "rts": {
+    "enabled": true,
+    "description": "RTS（实时交易信号）量化管线开关"
+  },
+  "vector_incremental": {
+    "enabled": true,
+    "check_interval": 300,
+    "auto_clean_stale": true
+  }
+}

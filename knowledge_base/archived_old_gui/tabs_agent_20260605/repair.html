@@ -1,0 +1,10 @@
+<div class="tab-content" id="tab-repair">
+            <div class="card">
+                <div class="card-title">自动修复 12 脚本 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadRepair()">刷新</button></div>
+                <div class="config-row" style="margin-bottom:12px;">
+                    <button class="action-btn warn" onclick="triggerAutoRepair()">🔄 触发全部修复</button>
+                    <button class="action-btn" onclick="resetRepairCooldown()">⏱ 重置冷却</button>
+                    <span id="repairResult" style="margin-left:12px;font-size:12px;"></span>
+                </div>
+                <div id="repairDisplay"><div class="empty-msg">加载中...</div></div>
+            </div>

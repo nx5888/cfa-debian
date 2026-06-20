@@ -1,0 +1,82 @@
+﻿============================================================
+向量库Collections:
+  documents: 243 vectors
+  cfa_memory: 2725 vectors
+
+============================================================
+[documents] 搜索目标文件 (共 243 条)
+============================================================
+  未找到匹配文件
+
+  --- [documents] 所有source文件 ---
+  >>> PHYSICAL_GATE.md
+  ... 共 188 个不同文件
+
+============================================================
+[cfa_memory] 搜索目标文件 (共 2725 条)
+============================================================
+  找到 6 条匹配:
+
+  [1] ID: _gate_checker_001
+      Source: _gate_checker
+      title: 前言 (1)
+      tags: 
+      priority: normal
+      keywords: 前言,强制闸门检查,在执行关键操,作前强制检查,是否通过,物理阻塞未通,过闸门的执行,记录审计日志
+      section: 前言
+      id: _gate_checker_001
+
+  [2] ID: _gate_checker_003
+      Source: _gate_checker
+      section: 前言
+      tags: 
+      title: 前言 (3)
+      id: _gate_checker_003
+      keywords: 前言,强制闸门检查,加载闸门状态,GateChecker
+      priority: normal
+
+  [3] ID: _gate_checker_015
+      Source: _gate_checker
+      tags: 
+      priority: normal
+      keywords: 前言,强制闸门检查,检查闸门状态,操作描述,操作类型,ArgumentParser,CFA
+      title: 前言 (15)
+      id: _gate_checker_015
+      section: 前言
+
+  [4] ID: _gui_server_102
+      Source: _gui_server
+      keywords: 前言,更新强制闸门
+      section: 前言
+      id: _gui_server_102
+      tags: 
+      title: 前言 (102)
+      priority: normal
+
+  [5] ID: _wild_architect_011
+      Source: _wild_architect
+      section: 前言
+      id: _wild_architect_011
+      tags: 
+      title: 前言 (11)
+      keywords: 前言,检查非开发任,检查执行模式,自主判断模式,野生架构师激,强制闸门模式,野生架构师关,野生
+      priority: normal
+
+  [6] ID: _wild_architect_013
+      Source: _wild_architect
+      title: 前言 (13)
+      keywords: 前言,警告,野生架构师已,关闭且强制闸,门未启用,退化为机械执,行模式,强制闸门模式
+      section: 前言
+      priority: normal
+      id: _wild_architect_013
+      tags: 
+
+  --- [cfa_memory] 所有source文件 ---
+  >>> _code_review_gateway
+  >>> _fcg_gate
+  >>> _gate_checker
+  >>> _gate_report
+  >>> gate_daemon
+  >>> gate_signer
+  >>> redline_gate
+  ... 共 203 个不同文件

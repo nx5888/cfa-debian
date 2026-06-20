@@ -1,0 +1,136 @@
+请执行千问三问审计（第5轮终审）。
+
+## 送审方案：CFA-RTS V6 全域数据加工厂（信号验证仲裁层）v2.3
+
+## 修正背景
+本方案是v2.2的完善版，已补充第4轮审计报告中指出的**两个基本闭合问题**的详细设计规格。
+
+## v2.3 新增修正（闭合两个基本闭合问题）
+
+### ⚠️ 修正7：calculate_signal_win_rate 详细技术规格（闭合数据工程问题）
+
+**v2.2状态**：基本闭合，胜率统计方法需在详细设计中固化
+
+**v2.3补充**：
+
+**1. 精确数学定义**：
+```
+信号胜率 = (信号发出后N个交易日内收盘价站稳目标价格的次数) / 总信号数
+
+其中：
+- "收盘价站稳"：连续2个交易日收盘价 >= target_price（非盘中瞬时触及）
+- N周期（与信号类型绑定）：
+  * 短期信号（KDJ）：N=5个交易日
+  * 中期信号（MACD/RSI）：N=10个交易日
+  * 长期信号（BOLL）：N=20个交易日
+- target_price：
+  * 买入：entry_price × (1 + 5%)
+  * 卖出：entry_price × (1 - 5%)
+- 最小样本数：10（低于此值返回中性值0.5）
+```
+
+**2. 函数签名和参数**：
+```python
+def calculate_signal_win_rate(
+    signal_type: str,           # MACD/RSI/KDJ/BOLL
+    signal_direction: str,      # buy/sell
+    signal_stars: int,          # 1/2/3
+    market_data: pd.DataFrame,  # 历史行情（date, close）
+    signal_timestamp: datetime  # 信号发出时间
+) -> float:
+    """
+    返回：胜率（0.0-1.0），样本不足时返回0.5
+    
+    异常处理：
+    - market_data不足60个交易日：返回0.5
+    - 无相似信号：返回0.5
+    - 计算错误：返回0.5并记录日志
+    """
+```
+
+**3. 配置化**：
+```yaml
+signal_win_rate:
+  target_return_rate: 0.05          # 目标收益率5%
+  closing_price_stand_days: 2       # 连续2日站稳
+  min_sample_size: 10               # 最小样本数
+  periods_map:
+    SHORT_TERM: 5     # KDJ
+    MEDIUM_TERM: 10   # MACD/RSI
+    LONG_TERM: 20     # BOLL
+  fallback_win_rate: 0.5            # 样本不足时返回中性值
+```
+
+**4. 单元测试用例**：
+- 正常情况：样本充足（100个信号，60个成功 → 胜率0.6）
+- 边界条件：样本不足（<10） → 返回0.5
+- 冷启动：无历史数据 → 返回0.5
+- 验证收盘价站稳定义（连续2日）
+
+### ⚠️ 修正8：Redis Streams 消息幂等性设计（闭合高可用问题）
+
+**v2.2状态**：基本闭合，消息幂等性需在代码实现中强制保证
+
+**v2.3补充**：
+
+**1. 核心原则**：
+- 所有状态变更操作必须以 signal_id 为唯一键进行 Upsert
+- 所有非关键操作需实现幂等
+- 重复消费不会产生副作用（除日志外）
+
+**2. 实现策略（PostgreSQL Upsert）**：
+```sql
+INSERT INTO signals (signal_id, status, final_score, decision, updated_at)
+VALUES (%s, %s, %s, %s, NOW())
+ON CONFLICT (signal_id) DO UPDATE SET
+    status = EXCLUDED.status,
+    final_score = EXCLUDED.final_score,
+    decision = EXCLUDED.decision,
+    updated_at = NOW();
+```
+
+**3. 幂等性保证**：
+- 数据库操作：ON CONFLICT DO UPDATE（Upsert）
+- 缓存操作：SET（覆盖写入）
+- 日志操作：signal_id + action 作为去重键
+- 指标累加：Counter 而非 Gauge
+
+**4. 集成测试用例**：
+- 正常处理 → 验证记录创建
+- 重复消费 → 验证记录未被重复创建（只有一条）
+- 并发消费 → 验证只有一条记录（多实例场景）
+- 崩溃恢复 → 验证最终状态一致
+
+**5. 消费组配置**：
+- 输入流：signal_queue
+- 输出流：signal_results_stream
+- 消费组：signal_validators
+- 消费者名：validator_{PID}（使用PID区分实例）
+- 批量大小：10
+- 阻塞超时：5000ms
+- 最大重试：3次
+
+## v2.2已修正的6个致命/重要问题
+
+1. ✅ 自进化优化目标（从用户盈亏→信号统计胜率）
+2. ✅ signal_id强制关联（从可选→强制）
+3. ✅ 裁决公式修正（消除fcg_multiplier双重计算）
+4. ✅ time_decay应用范围修正
+5. ✅ 非交易日/节假日处理
+6. ✅ 高可用设计
+7. ✅ signal_id唯一性冲突解决
+
+## 审计要求
+1. **验证两个基本闭合问题是否完全闭合**：
+   - calculate_signal_win_rate详细技术规格是否充分
+   - Redis Streams消息幂等性设计是否充分
+2. **检查新引入风险**：补充的设计是否引入了新的工程风险
+3. **最终验证**：所有问题是否完全闭合，方案是否可以进入详细设计阶段
+
+## 输出要求
+请输出完整审计报告，包括：
+- Q1 方案审查（验证两个补充设计是否充分）
+- Q2 盲点检测（检查新引入风险）
+- Q3 最终验证（风险评估+实施建议）
+
+**注意**：这是涉及真实交易的信号验证仲裁层，必须零缺陷，设计阶段完全闭环不留坑。

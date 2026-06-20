@@ -1,0 +1,15 @@
+{
+  "agent_id": "agent_server",
+  "description": "通用智能体框架 — CFA 监工系统",
+  "http_port": 8877,
+  "ws_port": 8878,
+  "monitor_interval": 5,
+  "data_dir": "data",
+  "notification": {
+    "type": "qwenpaw_agent_chat",
+    "to_agent": "rts20260428",
+    "from_agent": "agent_server"
+  },
+  "data_server": "http://127.0.0.1:8765",
+  "plugins": {}
+}

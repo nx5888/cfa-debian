@@ -1,0 +1,510 @@
+[
+  {
+    "memory_id": "2026-05-07",
+    "timestamp": "2026-05-21T00:24:00.348943",
+    "scores": {
+      "completeness": 0.6,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.5,
+      "overall": 0.51
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径"
+    ]
+  },
+  {
+    "memory_id": "2026-05-08",
+    "timestamp": "2026-05-21T00:24:00.351857",
+    "scores": {
+      "completeness": 0.6,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.7,
+      "overall": 0.54
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径"
+    ]
+  },
+  {
+    "memory_id": "2026-05-09",
+    "timestamp": "2026-05-21T00:24:00.352585",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.73
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-10",
+    "timestamp": "2026-05-21T00:24:00.353812",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.4,
+      "overall": 0.45
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-12",
+    "timestamp": "2026-05-21T00:24:00.355139",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.42
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-13",
+    "timestamp": "2026-05-21T00:24:00.356002",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.7,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.62
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-14",
+    "timestamp": "2026-05-21T00:24:00.357149",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.0,
+      "overall": 0.7
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-15",
+    "timestamp": "2026-05-21T00:24:00.357918",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.0,
+      "overall": 0.7
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-16",
+    "timestamp": "2026-05-21T00:24:00.358996",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.42
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-17",
+    "timestamp": "2026-05-21T00:24:00.359966",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.42
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-18",
+    "timestamp": "2026-05-21T00:24:00.360671",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.73
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-20-rts-optimization",
+    "timestamp": "2026-05-21T00:24:00.361595",
+    "scores": {
+      "completeness": 0.6,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.7,
+      "overall": 0.85
+    },
+    "confidence": "high",
+    "warnings": [],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径"
+    ]
+  },
+  {
+    "memory_id": "2026-05-20",
+    "timestamp": "2026-05-21T00:24:00.362815",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.7,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.62
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-07",
+    "timestamp": "2026-05-21T00:24:11.729464",
+    "scores": {
+      "completeness": 0.6,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.5,
+      "overall": 0.51
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径"
+    ]
+  },
+  {
+    "memory_id": "2026-05-08",
+    "timestamp": "2026-05-21T00:24:11.732210",
+    "scores": {
+      "completeness": 0.6,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.7,
+      "overall": 0.54
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径"
+    ]
+  },
+  {
+    "memory_id": "2026-05-09",
+    "timestamp": "2026-05-21T00:24:11.733337",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.73
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-10",
+    "timestamp": "2026-05-21T00:24:11.734596",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.4,
+      "overall": 0.45
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-12",
+    "timestamp": "2026-05-21T00:24:11.735731",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.42
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-13",
+    "timestamp": "2026-05-21T00:24:11.737772",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.7,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.62
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-14",
+    "timestamp": "2026-05-21T00:24:11.739497",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.0,
+      "overall": 0.7
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-15",
+    "timestamp": "2026-05-21T00:24:11.740743",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.0,
+      "overall": 0.7
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-16",
+    "timestamp": "2026-05-21T00:24:11.742834",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.42
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-17",
+    "timestamp": "2026-05-21T00:24:11.744627",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.1,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.42
+    },
+    "confidence": "low",
+    "warnings": [
+      "⚠️ 与其他记忆存在矛盾",
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-18",
+    "timestamp": "2026-05-21T00:24:11.746171",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.73
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-20-rts-optimization",
+    "timestamp": "2026-05-21T00:24:11.748072",
+    "scores": {
+      "completeness": 0.6,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.7,
+      "overall": 0.85
+    },
+    "confidence": "high",
+    "warnings": [],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径"
+    ]
+  },
+  {
+    "memory_id": "2026-05-20",
+    "timestamp": "2026-05-21T00:24:11.750106",
+    "scores": {
+      "completeness": 0.4,
+      "consistency": 0.7,
+      "timeliness": 1.0,
+      "verifiability": 0.2,
+      "overall": 0.62
+    },
+    "confidence": "medium",
+    "warnings": [
+      "⚠️ 记忆信息不完整，建议补充"
+    ],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径",
+      "💡 建议添加可验证的信息（命令、文件路径）"
+    ]
+  },
+  {
+    "memory_id": "2026-05-20-rts-optimization",
+    "timestamp": "2026-05-21T00:24:22.816973",
+    "scores": {
+      "completeness": 0.6,
+      "consistency": 1.0,
+      "timeliness": 1.0,
+      "verifiability": 0.7,
+      "overall": 0.85
+    },
+    "confidence": "high",
+    "warnings": [],
+    "suggestions": [
+      "💡 建议补充代码示例或文件路径"
+    ]
+  }
+]

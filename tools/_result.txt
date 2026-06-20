@@ -1,0 +1,6 @@
+API health error: timed out
+Lazy sync error: timed out
+
+HTML check error: timed out
+
+Approval error: timed out

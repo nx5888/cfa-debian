@@ -1,0 +1,46 @@
+{
+  "timestamp": "2026-05-30T20:14:27.400494",
+  "components": {
+    "vector_db": {
+      "status": "ok",
+      "entries": 398,
+      "size_mb": 93.44,
+      "health": "healthy"
+    },
+    "locks": {
+      "status": "ok",
+      "active_locks": 0,
+      "timeout_locks": 0,
+      "health": "healthy"
+    },
+    "dependencies": {
+      "status": "ok",
+      "missing": [],
+      "health": "healthy"
+    },
+    "backups": {
+      "status": "ok",
+      "last_backup": "backup_20260525_184942",
+      "backup_age_hours": 121.41,
+      "total_backups": 1,
+      "health": "warning"
+    },
+    "memory": {
+      "status": "ok",
+      "process_memory_mb": 432.67,
+      "system_memory_mb": 11942.84,
+      "health": "warning"
+    }
+  },
+  "alerts": [
+    {
+      "component": "backup",
+      "level": "warning"
+    },
+    {
+      "component": "memory",
+      "level": "warning"
+    }
+  ],
+  "overall_health": "warning"
+}

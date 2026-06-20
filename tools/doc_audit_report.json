@@ -1,0 +1,125 @@
+{
+  "audit_time": "2026-05-24T16:40:48.893493",
+  "total_chapters": 16,
+  "pass_count": 14,
+  "fail_count": 2,
+  "average_score": 8.3,
+  "results": [
+    {
+      "chapter": "3.11",
+      "name": "多AI并发控制",
+      "file": "_cfa_lock.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.12",
+      "name": "FCG循环闸门",
+      "file": "_fcg_gate.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.13",
+      "name": "FCG引擎",
+      "file": "_fcg_engine.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.14",
+      "name": "FCG矛盾处理",
+      "file": "_fcg_conflict_handler.py",
+      "score": 7.6,
+      "issues": [
+        "内容过短(19行)，可能信息不足"
+      ]
+    },
+    {
+      "chapter": "3.15",
+      "name": "授权强制执行",
+      "file": "_license_enforcer.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.16",
+      "name": "授权验证",
+      "file": "_license_checker.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.17",
+      "name": "授权注册机GUI",
+      "file": "cfa_license_gui.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.18",
+      "name": "系统托盘",
+      "file": "_gui_tray.py",
+      "score": 7.6,
+      "issues": [
+        "内容过短(19行)，可能信息不足"
+      ]
+    },
+    {
+      "chapter": "3.19",
+      "name": "预测性记忆",
+      "file": "_predictive_memory.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.20",
+      "name": "预测性维护",
+      "file": "_predictive_maintenance.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.21",
+      "name": "自我修复",
+      "file": "_self_healing.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.22",
+      "name": "元认知层",
+      "file": "_meta_cognition.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.23",
+      "name": "主动遗忘v2.0",
+      "file": "_forget_memory_v2.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.24",
+      "name": "L4杂物库管理",
+      "file": "l4_buffer_manager.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.25",
+      "name": "启动预热审计",
+      "file": "_warmup_audit.py",
+      "score": 8.4,
+      "issues": []
+    },
+    {
+      "chapter": "3.26",
+      "name": "闸门检查器",
+      "file": "_gate_checker.py",
+      "score": 8.4,
+      "issues": []
+    }
+  ]
+}

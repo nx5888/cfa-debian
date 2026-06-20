@@ -1,0 +1,4 @@
+#!/bin/bash
+# uninstall_callback - 卸载后清理
+rm -f "/usr/bin/__APP_NAME__"
+echo "__APP_NAME__ uninstalled"

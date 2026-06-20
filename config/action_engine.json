@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "enabled": true,
+  "max_auto_steps": 3,
+  "stuck_threshold": 2,
+  "timeout_seconds": 30,
+  "log_file": "action_log.json",
+  "rules": {
+    "direct_action": true,
+    "give_judgment": true,
+    "verify_assumption": true,
+    "auto_progress": true,
+    "record_lessons": true
+  },
+  "integration": {
+    "phase": 1,
+    "auto_activate_on_development": true,
+    "coexist_with_gates": true,
+    "gate_check_scope": "safety_only"
+  }
+}

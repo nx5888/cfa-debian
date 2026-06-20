@@ -1,0 +1,20 @@
+{
+  "payload": {
+    "license_id": "CFA-2026-FP74BQMK",
+    "tier": "PRO",
+    "machine_id": "6f0c4e65624048fb52aa2d9d1c3f1161bda59e550cab9e97363e0948f7546a2d",
+    "expire": "2027-12-31",
+    "features": [
+      "memory",
+      "scorer",
+      "fcg",
+      "predict",
+      "trend"
+    ],
+    "max_vectors": 10000,
+    "migration_count": 0,
+    "max_migrations": 3,
+    "issued": "2026-05-22"
+  },
+  "sig": "iDYpEX5xWHRKTxhwTSOmAHgzrFLxJelRbqtHxr/ChFxbFihpWYC4Wy6TBeVhC6D8jNzbn7MrLzDx51bH4GFzAQ=="
+}

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA数字盘古文档站 - v5.0</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .header .version {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+        
+        .sidebar {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        
+        .sidebar h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+        
+        .nav-group {
+            margin-bottom: 20px;
+        }
+        
+        .nav-group-title {
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .nav-item {
+            display: block;
+            padding: 8px 12px;
+            margin: 5px 0;
+            color: #555;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        
+        .nav-item:hover {
+            background: #f0f4ff;
+            border-left-color: #667eea;
+            color: #667eea;
+        }
+        
+        .main {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            min-height: 600px;
+        }
+        
+        .main h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .main p {
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 15px;
+        }
+        
+        .main ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .main li {
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 8px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        .badge-new {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .badge-update {
+            background: #ed8936;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🧠 CFA 数字盘古文档站</h1>
+        <div class="version">
+            架构版本: CFA v3.1 / 9层架构 / 37个子系统 | 文档版本: v5.0 | 最后更新: 2026-06-18
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">~62K</div>
+                <div class="stat-label">Python代码行数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">358</div>
+                <div class="stat-label">Python文件数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">37</div>
+                <div class="stat-label">子系统数量</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">9</div>
+                <div class="stat-label">架构层数</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="content">
+        <div class="sidebar">
+            <div class="nav-group">
+                <div class="nav-group-title">📊 系统概览</div>
+                <a href="#overview" class="nav-item">首页概览</a>
+                <a href="/help/architecture/nine-layers.html" class="nav-item">九层架构详解 <span class="badge badge-new">新</span></a>
+                <a href="/help/api-reference.html" class="nav-item">API参考</a>
+            </div>
+            
+            <div class="nav-group">
+                <div class="nav-group-title">🏗️ 架构文档</div>
+                <a href="/help/architecture/system-flow.html" class="nav-item">系统运行流程 <span class="badge badge-new">新</span></a>
+                <a href="/help/architecture/fcg-cycle.html" class="nav-item">FCG认知循环 <span class="badge badge-new">新</span></a>
+                <a href="/help/architecture/modes.html" class="nav-item">执行模式</a>
+                <a href="/help/architecture/rts-architecture.html" class="nav-item">RTS信号处理</a>
+            </div>
+            
+            <div class="nav-group">
+                <div class="nav-group-title">🛡️ 安全管理系统</div>
+                <a href="/help/agent/security.md" class="nav-item">安全管理系统</a>
+                <a href="/help/agent/hacking.md" class="nav-item">黑客攻防系统</a>
+                <a href="/help/agent/unified-security.md" class="nav-item">统一方案v2.2</a>
+            </div>
+            
+            <div class="nav-group">
+                <div class="nav-group-title">💬 盘古管理控制台</div>
+                <a href="/help/agent/overview.md" class="nav-item">系统概览详情</a>
+                <a href="/help/agent/chat.md" class="nav-item">盘古对话</a>
+                <a href="/help/agent/auth.md" class="nav-item">授权与白名单</a>
+                <a href="/help/agent/process.md" class="nav-item">子进程管理</a>
+                <a href="/help/agent/repair.md" class="nav-item">自动修复</a>
+                <a href="/help/agent/performance.md" class="nav-item">性能监控</a>
+                <a href="/help/agent/runtime-mode.md" class="nav-item">运行模式</a>
+                <a href="/help/agent/quant.md" class="nav-item">股票量化系统</a>
+            </div>
+            
+            <div class="nav-group">
+                <div class="nav-group-title">📦 认知胶囊（12个）</div>
+                <a href="/help/capsules/capsule-01.md" class="nav-item">01 宪法与身份认知</a>
+                <a href="/help/capsules/capsule-02.md" class="nav-item">02 架构总览</a>
+                <a href="/help/capsules/capsule-03.md" class="nav-item">03 审批与闸门体系</a>
+                <a href="/help/capsules/capsule-04.md" class="nav-item">04 感知与白名单</a>
+                <a href="/help/capsules/capsule-05.md" class="nav-item">05 容灾与自我修复</a>
+                <a href="/help/capsules/capsule-06.md" class="nav-item">06 启动协议</a>
+                <a href="/help/capsules/capsule-07.md" class="nav-item">07 向量库与知识管理</a>
+                <a href="/help/capsules/capsule-08.md" class="nav-item">08 进化机制</a>
+                <a href="/help/capsules/capsule-09.md" class="nav-item">09 开发文档浓缩</a>
+                <a href="/help/capsules/capsule-10.md" class="nav-item">10 RTS开发文档</a>
+                <a href="/help/capsules/capsule-11.md" class="nav-item">11 全自动机制注册表</a>
+                <a href="/help/capsules/capsule-12.md" class="nav-item">12 统一安全防护体系</a>
+            </div>
+            
+            <div class="nav-group">
+                <div class="nav-group-title">⚙️ 配置管理（17个TAB）</div>
+                <a href="/help/config/basic.md" class="nav-item">基础配置</a>
+                <a href="/help/config/vector.md" class="nav-item">向量化</a>
+                <a href="/help/config/fcg.md" class="nav-item">FCG循环</a>
+                <a href="/help/config/license.md" class="nav-item">授权管理</a>
+                <a href="/help/config/advanced.md" class="nav-item">高级设置</a>
+                <a href="/help/config/qwen.md" class="nav-item">千问管理</a>
+                <a href="/help/config/backup.md" class="nav-item">备份中心</a>
+                <a href="/help/config/monitor.md" class="nav-item">监控中心</a>
+            </div>
+            
+            <div class="nav-group">
+                <div class="nav-group-title">🛠️ 开发指南</div>
+                <a href="/help/develop/getting-started.html" class="nav-item">快速开始</a>
+                <a href="/help/develop/tools.html" class="nav-item">工具链详解</a>
+            </div>
+        </div>
+        
+        <div class="main" id="content-area">
+            <h2>👋 欢迎使用CFA文档站 v5.0</h2>
+            
+            <p>这是<strong>CFA（Cognitive Fabric Architecture）数字盘古</strong>的完整文档站，融合了旧文档站的安全管理系统、认知胶囊、配置管理等内容，以及新创建的基于真实代码的架构与流程文档。</p>
+            
+            <h3 style="color: #667eea; margin: 20px 0 10px;">📚 v5.0 更新内容</h3>
+            <ul>
+                <li><strong>融合旧文档站</strong> - 安全管理系统、12个认知胶囊、17个配置管理TAB</li>
+                <li><strong>九层架构详解</strong> - 37个子系统完整分层说明（新创建）</li>
+                <li><strong>系统运行流程</strong> - 从实际代码提取的主循环9步执行流程（新创建）</li>
+                <li><strong>FCG认知循环</strong> - 四阶段执行引擎完整说明（新创建）</li>
+                <li><strong>安全管理系统</strong> - 6大防护模块详细文档（来自旧站）</li>
+            </ul>
+            
+            <h3 style="color: #667eea; margin: 20px 0 10px;">💡 文档特色</h3>
+            <p>本文档站融合了两个来源的内容：</p>
+            <ul>
+                <li>✅ <strong>旧文档站内容</strong> - 安全管理、认知胶囊、配置管理（E:\_memory_20260614\cfa-docs）</li>
+                <li>✅ <strong>新创建内容</strong> - 基于真实代码的架构与流程文档（行数、时序、调用关系均经过代码核实）</li>
+            </ul>
+            
+            <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #667eea;">
+                <strong>📖 快速导航</strong><br>
+                <p style="margin-top: 10px;">点击左侧导航栏查看各个模块的详细文档。所有文档已针对人类阅读习惯优化，直接在浏览器中渲染，无需下载。</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "file": "\u8ba4\u77e5\u80f6\u56ca_25_\u6587\u4ef6\u7cfb\u7edf\u4e0e\u5b58\u50a8\u4f53\u7cfb_20260607.md",
+  "sha256": "8c0e11e89104f2a00a598370f790da6b63ec38408574b011c7f2b7fe2bc97dc7",
+  "signature": "0abe71b2a7ca9a702fa58cd3ab41f7ab68ddcb5ff5a1f18589997d654fb71239c41f89281de16d58fa83f668eb6687a486d8726cd7463a38ad25ce7601c22306",
+  "algorithm": "Ed25519"
+}

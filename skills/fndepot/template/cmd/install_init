@@ -1,0 +1,3 @@
+#!/bin/bash
+# install_init - 安装前执行
+echo "FnDepot install_init: $1"

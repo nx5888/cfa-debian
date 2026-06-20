@@ -1,0 +1,11 @@
+[
+    {
+        "stepTitle": "安装 __DISPLAY_NAME__",
+        "items": [
+            {
+                "type": "tips",
+                "helpText": "__DESCRIPTION__"
+            }
+        ]
+    }
+]

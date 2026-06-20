@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA系统概览 - 完整架构</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #667eea; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        h2 { color: #667eea; margin: 30px 0 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        h3 { color: #764ba2; margin: 20px 0 10px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
+        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 12px; text-align: center; }
+        .stat-number { font-size: 36px; font-weight: bold; margin-bottom: 8px; }
+        .stat-label { font-size: 14px; opacity: 0.9; }
+        .layer-card { background: #f8f9fa; border-left: 4px solid #667eea; padding: 20px; margin: 15px 0; border-radius: 8px; }
+        .layer-card h3 { color: #667eea; margin-bottom: 10px; }
+        .subsystem-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; margin: 15px 0; }
+        .subsystem-item { background: white; padding: 15px; border-radius: 8px; border: 1px solid #e0e0e0; }
+        .subsystem-item h4 { color: #333; margin-bottom: 8px; font-size: 14px; }
+        .subsystem-item p { color: #666; font-size: 13px; line-height: 1.6; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-left: 5px; }
+        .badge-core { background: #667eea; color: white; }
+        .badge-security { background: #f56565; color: white; }
+        .badge-cognitive { background: #ed8936; color: white; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; font-size: 12px; }
+        .info-box { background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/help/" class="back-link">← 返回文档站首页</a>
+        <h1>🏛️ CFA统一认知智能体架构 - 完整系统概览</h1>
+        <div class="subtitle">基于实际代码核实（2026-06-18更新）| 37大子系统 | 358个Python文件 | ~62,000行代码</div>
+        
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-number">~62K</div><div class="stat-label">总Python代码</div></div>
+            <div class="stat-card"><div class="stat-number">358</div><div class="stat-label">Python文件数</div></div>
+            <div class="stat-card"><div class="stat-number">37</div><div class="stat-label">大子系统</div></div>
+            <div class="stat-card"><div class="stat-number">9</div><div class="stat-label">层架构</div></div>
+            <div class="stat-card"><div class="stat-number">4,362</div><div class="stat-label">安全防护代码</div></div>
+            <div class="stat-card"><div class="stat-number">3,902</div><div class="stat-label">认知增强代码</div></div>
+        </div>
+        
+        <h2>九层架构总览</h2>
+        
+        <div class="layer-card" style="border-left-color: #667eea;">
+            <h3>🧠 第一层：核心引擎层（3个系统，5,768行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>盘古主进程 <span class="badge badge-core">核心</span></h4>
+                    <p><code>cfa_agent.py</code> 3,201行<br>7×24h常驻后台进程，RTS信号加工，控制权状态机，认证授权，告警分级，紧急熔断，自动修复</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>FCG认知循环 <span class="badge badge-cognitive">认知</span></h4>
+                    <p>4模块 1,805行<br>Fix→Consolidate→Generalize→Document四阶段，双通道准入闸门，矛盾状态处理，规则引擎</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>基线学习系统</h4>
+                    <p><code>_baseline_learner.py</code> 762行<br>72小时行为基线学习，影子验证器，基线漂移检测</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #ed8936;">
+            <h3>🧩 第二层：认知增强层（7个模块，3,902行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>认知接口协议层</h4>
+                    <p>410行 | 3 Protocols | 20错误码 | Phase 1A</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>WM→STM→LTM记忆皮层</h4>
+                    <p>742行 | SQLite 1000条 | 评分公式 | Phase 1A</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>认知协调器</h4>
+                    <p>486行 | 熔断器+Semaphore+审计 | Phase 1B</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>决策推理链</h4>
+                    <p>834行 | 6步+3回溯 | LLM探针+8s超时 | Phase 2</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>策略选择器</h4>
+                    <p>373行 | 10策略+5D向量 | 余弦相似度 | Phase 3</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>DAG任务规划器</h4>
+                    <p>564行 | AND/OR/LEAF | Tarjan循环检测 | Phase 3</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>认知审计系统</h4>
+                    <p>493行 | Audit#006+#010 | 完整性+热重载 | Audit</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #9b59b6;">
+            <h3>🧩 第三层：认知持久层（2个系统，566行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>认知胶囊系统</h4>
+                    <p>228行 | 36胶囊+Ed25519签名 | 4级优先级</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>Qwen API基础设施</h4>
+                    <p>338行 | 双主机模型链 | 主节点+备用节点</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #f56565;">
+            <h3>🛡️ 第四层：安全防护层（11个系统，8,012行）<span class="badge badge-security">安全</span></h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>统一安全防护 <span class="badge badge-security">核心</span></h4>
+                    <p>4,362行 | 14模块 | Phase 1-3基础/增强/主动防护</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>反篡改检测</h4>
+                    <p>263行 | 调试器检测+代码完整性+内存patch</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>闸门守护</h4>
+                    <p>537行 | 独立于AI运行 | PGP签名验证</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>感知层</h4>
+                    <p>415行 | psutil驱动 | 异常进程/端口检测</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>蜜罐系统</h4>
+                    <p>170行 | 8端口TCP监听 | GeoIP溯源</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>红蓝对抗</h4>
+                    <p>116行 | 4项自动化测试</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>模型劫持防御</h4>
+                    <p>452行 | 9中文+9英文关键词匹配</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>AI幻影</h4>
+                    <p>55行 | 4种诱饵文件（SQL/SSH/AWS/RSA）</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>文件完整性监控</h4>
+                    <p>216行 | SHA256快照 | ~441文件</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>文件实时监控</h4>
+                    <p>156行 | watchdog实时</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>G-E7知识归档执法</h4>
+                    <p>1,270行 | 3模块+执法监控 | 代码审查前提</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #48bb78;">
+            <h3>📡 第五层：信号处理层（4个系统，5,254行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>RTS信号处理 <span class="badge badge-core">核心</span></h4>
+                    <p>2,815行 | 15文件 | 双轨并行 | L4裁决</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>模式匹配</h4>
+                    <p>639行 | ChromaDB历史回测 | 时间衰减</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>元认知评估</h4>
+                    <p>452行 | 四维评估 | 矛盾检测 | 置信度分级</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>向量与搜索</h4>
+                    <p>1,348行 | 4模块 | 涟漪检索v2 | 硬件指纹</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #ed8936;">
+            <h3>🖥️ 第六层：服务支持层（8个系统，14,421行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>GUI服务</h4>
+                    <p>8,077行 | FastAPI | 264个API端点 | 端口8899</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>审批系统</h4>
+                    <p>1,001行 | 4模块 | 语音+微信+蜜罐</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>记忆管理</h4>
+                    <p>2,022行 | 6模块 | 主动遗忘+预测+标签+触发</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>事件总线</h4>
+                    <p>515行 | ZeroMQ | 背压机制 | 优先级队列</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>懒同步</h4>
+                    <p>652行 | 增量向量化 | 选择性处理</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>许可证</h4>
+                    <p>839行 | 2模块 | Ed25519+硬件指纹</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>写意图门控</h4>
+                    <p>777行 | 不可变审计日志 | 链式哈希</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>自愈策略</h4>
+                    <p>538行 | 20个策略 | 6类修复</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #9f7aea;">
+            <h3>📈 第七层：监控配置层（4个系统，1,679行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>CFA实时监控</h4>
+                    <p>524行 | 系统健康 | 阈值告警 | 趋势分析</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>性能监控</h4>
+                    <p>430行 | 自身资源消耗 | 滑动窗口 | 动态基线</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>故障隔离</h4>
+                    <p>336行 | 50ms隔离 | ThreadPoolExecutor</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>Agent配置</h4>
+                    <p>389行 | 热更新 | 所有可调参数</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #e74c3c;">
+            <h3>⚡ 第八层：执行行动层（4个系统，821行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>行动引擎</h4>
+                    <p>318行 | 直接行动+给出判断+主动推进</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>触手行动层</h4>
+                    <p>311行 | kill_process+block_port+isolate_file</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>运行时模式</h4>
+                    <p>149行 | FULL→DEGRADED→LOCAL_ONLY→LOCKED</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>审批执行</h4>
+                    <p>43行 | 决策自动应用</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="layer-card" style="border-left-color: #718096;">
+            <h3>🛠️ 第九层：辅助工具层（工具+诊断+测试+后台，~40,000行）</h3>
+            <div class="subsystem-list">
+                <div class="subsystem-item">
+                    <h4>核心业务模块</h4>
+                    <p>275个.py工具文件 | 文档同步+归档+清理+缓存</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>RTS后台服务</h4>
+                    <p>11个.py | 9,542行 | rts_core/</p>
+                </div>
+                <div class="subsystem-item">
+                    <h4>根目录诊断与测试</h4>
+                    <p>40个.py | 6,568行 | 单元测试+集成测试+性能测试</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-box">
+            <h3>📊 架构总结</h3>
+            <table>
+                <tr><th>类别</th><th>数量</th><th>说明</th></tr>
+                <tr><td>核心进程</td><td>3个</td><td>盘古主进程(3,201行) + GUI服务(8,077行) + 闸门守护(407行，独立于AI)</td></tr>
+                <tr><td>安全防护</td><td>3阶段</td><td>Phase 1基础(8模块) / Phase 2增强(9模块) / Phase 3主动(5模块)</td></tr>
+                <tr><td>核心能力</td><td>15+</td><td>RTS/FCG/记忆/模式匹配/监控/审批/向量/配置/事件总线/许可证/工具/基线/写意图/自愈</td></tr>
+                <tr><td>关键特性</td><td>4项</td><td>单进程架构(零通信延迟) + 依赖自举 + 不可变审计日志 + G-E7执法体系</td></tr>
+            </table>
+        </div>
+        
+        <div class="info-box">
+            <p><strong>完整文档</strong>：请查看 <a href="/help/agent/overview.md">Markdown源文件</a> 获取完整内容。</p>
+        </div>
+    </div>
+</body>
+</html>

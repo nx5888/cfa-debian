@@ -1,0 +1,5 @@
+sk-3ZcRRb6mRXBP0bgTQ1hdzIafQemmU5529b34PlNMNKdw6j2qjeSHx6MlfSsLlpOm
+
+D:\_memory_\README.md 挂载CFA系统
+
+代码落地后务必P1-P7确定代码是有效的，无代码语法、逻辑错误，无引发其他bug的风险

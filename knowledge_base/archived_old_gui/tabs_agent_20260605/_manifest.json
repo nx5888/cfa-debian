@@ -1,0 +1,50 @@
+{
+  "extracted_at": "2026-06-05T21:23:01.326532",
+  "source_lines": 2453,
+  "tabs": {
+    "overview": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\overview.html",
+      "size": 1002
+    },
+    "chat": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\chat.html",
+      "size": 3395
+    },
+    "auth": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\auth.html",
+      "size": 432
+    },
+    "process": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\process.html",
+      "size": 820
+    },
+    "repair": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\repair.html",
+      "size": 729
+    },
+    "perf": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\perf.html",
+      "size": 221
+    },
+    "enforcement": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\enforcement.html",
+      "size": 242
+    },
+    "mode": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\mode.html",
+      "size": 2028
+    },
+    "security": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\security.html",
+      "size": 1527
+    },
+    "hacking": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\hacking.html",
+      "size": 552
+    },
+    "quant": {
+      "file": "D:\\workspace\\_memory_\\tools\\dist\\gui\\tabs\\agent\\quant.html",
+      "size": 842
+    }
+  }
+}

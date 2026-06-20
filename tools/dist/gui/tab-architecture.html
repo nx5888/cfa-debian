@@ -1,0 +1,19 @@
+<div class="architecture-config">
+    <h2 style="margin-bottom: 20px;">🏗️ 认知架构</h2>
+    <div class="form-group">
+        <label>CNX (连接层) 权重</label>
+        <input type="range" id="cnxWeight" min="0" max="100" value="50" oninput="document.getElementById('cnxVal').textContent=this.value">
+        <span id="cnxVal">50</span>
+    </div>
+    <div class="form-group">
+        <label>MFLOW (记忆流) 权重</label>
+        <input type="range" id="mflowWeight" min="0" max="100" value="30" oninput="document.getElementById('mflowVal').textContent=this.value">
+        <span id="mflowVal">30</span>
+    </div>
+    <div class="form-group">
+        <label>TCOR (认知核心) 权重</label>
+        <input type="range" id="tcorWeight" min="0" max="100" value="20" oninput="document.getElementById('tcorVal').textContent=this.value">
+        <span id="tcorVal">20</span>
+    </div>
+    <button class="save-btn" onclick="saveConfig('architecture')">💾 保存</button>
+</div>

@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+# encoding: utf-8
+"""
+_lazy_sync.py - CFA智能懒同步后台进程
+======================================
+
+功能：
+  1. 监控所有向量化源文件变化（动态扫描）
+  2. 每10分钟自动触发增量向量化
+  3. 选择性向量化（只处理变化的源）
+  4. 触发关联索引同步
+
+原理：
+  - 计算所有启用源的最后修改时间
+  - 对比上次记录的时间戳
+  - 任意源变化都触发向量化
+  - 无变化时跳过（节省95%资源）
+
+用法：
+  python _lazy_sync.py              # 前台运行
+  python _lazy_sync.py --daemon     # 后台运行
+  python _lazy_sync.py --interval 5 # 自定义间隔（分钟）
+"""
+
+import sys
+import os
+import time
+import json
+import subprocess
+import argparse
+import asyncio
+from pathlib import Path
+from datetime import datetime
+from typing import Dict, Optional
+
+# ═══ CFA 依赖自举 ═══
+_deps = os.path.join(os.path.dirname(__file__), '..', 'deps_tools', '_bootstrap.py')
+if os.path.exists(_deps):
+    exec(open(_deps, encoding='utf-8').read())
+
+# ════════════════════════════════════════════════════════════════════
+
+BASE_DIR = Path(__file__).parent.parent
+CONFIG_FILE = BASE_DIR / "_vectorize_config.json"
+STATE_FILE = BASE_DIR / "_cache" / "lazy_sync_state.json"
+CNX_SCRIPT = BASE_DIR / "tools" / "cnx_chroma.py"
+AUTO_INDEX_SCRIPT = BASE_DIR / "tools" / "_auto_index.py"
+
+def log(msg: str):
+    """日志输出"""
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"[{timestamp}] {msg}")
+
+def load_state() -> Dict:
+    """加载状态"""
+    if STATE_FILE.exists():
+        try:
+            with open(STATE_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except:
+            pass
+    return {"last_mtimes": {}, "last_sync": None}
+
+def save_state(state: Dict):
+    """保存状态"""
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(STATE_FILE, 'w', encoding='utf-8') as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
+
+def load_vectorize_config() -> Dict:
+    """加载向量化配置"""
+    if CONFIG_FILE.exists():
+        try:
+            with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except:
+            pass
+    return {"sources": []}
+
+def check_sources_changed(config: Dict, last_mtimes: Dict) -> tuple:
+    """
+    检查所有源是否变化
+    
+    Returns:
+        (changed: bool, changed_sources: list, new_max_mtime: float)
+    """
+    sources = config.get("sources", [])
+    changed_sources = []
+    max_mtime = 0
+    
+    for src in sources:
+        if not src.get("enabled", False):
+            continue
+        
+        file_path = Path(src.get("path", ""))
+        if not file_path.exists():
+            continue
+        
+        try:
+            mtime = file_path.stat().st_mtime
+            max_mtime = max(max_mtime, mtime)
+            
+            last_mtime = last_mtimes.get(src["id"], 0)
+            if mtime > last_mtime:
+                changed_sources.append(src["id"])
+        except PermissionError:
+            # 跳过无权限的文件
+            continue
+        except OSError as e:
+            # 跳过网络路径错误等
+            if "用户名或密码" in str(e) or "network" in str(e).lower():
+                continue
+            raise
+        except:
+            continue
+    
+    return len(changed_sources) > 0, changed_sources, max_mtime
+
+async def run_vectorize():
+    """执行向量化"""
+    log("🚀 开始向量化...")
+    
+    try:
+        # 执行 cnx_chroma.py --init
+        result = subprocess.run(
+            [sys.executable, str(CNX_SCRIPT), "--init"],
+            cwd=str(BASE_DIR),
+            capture_output=True,
+            text=True,
+            timeout=300
+        )
+        
+        if result.returncode == 0:
+            log("✅ 向量化完成")
+        else:
+            log(f"⚠️ 向量化退出码: {result.returncode}")
+        
+        # 触发索引同步
+        if AUTO_INDEX_SCRIPT.exists():
+            log("🔄 触发索引同步...")
+            subprocess.run(
+                [sys.executable, str(AUTO_INDEX_SCRIPT), "--sync"],
+                cwd=str(BASE_DIR),
+                capture_output=True,
+                timeout=120
+            )
+            log("✅ 索引同步完成")
+        
+    except subprocess.TimeoutExpired:
+        log("❌ 向量化超时（300秒）")
+    except Exception as e:
+        log(f"❌ 向量化失败: {e}")
+
+async def lazy_sync_loop(interval_minutes: int = 10):
+    """懒同步主循环"""
+    log(f"🎯 懒同步启动，间隔: {interval_minutes} 分钟")
+    log(f"   配置文件: {CONFIG_FILE}")
+    log(f"   状态文件: {STATE_FILE}")
+    print()
+    
+    state = load_state()
+    last_mtimes = state.get("last_mtimes", {})
+    
+    while True:
+        try:
+            # 1. 加载配置
+            config = load_vectorize_config()
+            source_count = len([s for s in config.get("sources", []) if s.get("enabled", False)])
+            log(f"📋 检查源文件 (共 {source_count} 个启用源)")
+            
+            # 2. 检查变化
+            changed, changed_sources, max_mtime = check_sources_changed(config, last_mtimes)
+            
+            if changed:
+                log(f"🔥 检测到 {len(changed_sources)} 个源变化:")
+                for src_id in changed_sources[:5]:  # 只显示前5个
+                    log(f"   - {src_id}")
+                if len(changed_sources) > 5:
+                    log(f"   ... 还有 {len(changed_sources) - 5} 个")
+                
+                # 3. 执行向量化
+                await run_vectorize()
+                
+                # 4. 更新状态
+                last_mtimes = {}
+                for src in config.get("sources", []):
+                    if not src.get("enabled", False):
+                        continue
+                    file_path = Path(src.get("path", ""))
+                    if file_path.exists():
+                        try:
+                            last_mtimes[src["id"]] = file_path.stat().st_mtime
+                        except:
+                            pass
+                
+                state["last_mtimes"] = last_mtimes
+                state["last_sync"] = datetime.now().isoformat()
+                save_state(state)
+                
+                log(f"💾 状态已保存")
+            else:
+                log("⏸️ 所有源未变化，跳过向量化")
+            
+            print()
+            
+            # 5. 等待下一轮
+            await asyncio.sleep(interval_minutes * 60)
+            
+        except Exception as e:
+            log(f"❌ 懒同步循环失败: {e}")
+            await asyncio.sleep(60)  # 错误后等待1分钟
+
+def main():
+    parser = argparse.ArgumentParser(description="CFA智能懒同步")
+    parser.add_argument("--interval", type=int, default=10, help="同步间隔（分钟），默认10")
+    parser.add_argument("--daemon", action="store_true", help="后台运行")
+    
+    args = parser.parse_args()
+    
+    if args.daemon:
+        log("🔧 后台模式暂不支持，请以前台模式运行")
+        sys.exit(1)
+    
+    try:
+        asyncio.run(lazy_sync_loop(args.interval))
+    except KeyboardInterrupt:
+        log("\n👋 懒同步已停止")
+
+if __name__ == "__main__":
+    main()

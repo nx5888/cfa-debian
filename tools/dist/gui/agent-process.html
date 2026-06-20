@@ -1,0 +1,499 @@
+<script>
+
+async function loadProcess() {
+
+    try {
+
+        const r = await fetchWithTimeout('/api/agent/full-status', 8000);
+
+        const subs = r.subprocesses || {};
+
+        let html = '';
+
+        for (const [name, info] of Object.entries(subs)) {
+
+            const ok = info.running;
+
+            html += '<div class="proc-item">'
+
+                + '<div class="info"><strong>' + escapeHtml(name) + '</strong><span class="sub">PID: ' + (info.pid || '--') + ' | 重启: ' + (info.restarts||0) + '次</span></div>'
+
+                + '<div style="display:flex;gap:6px;align-items:center;">'
+
+                + '<span class="tag ' + (ok?'green':'red') + '">' + (ok?'运行中':'已停止') + '</span>'
+
+                + '<button class="action-btn warn" style="font-size:11px;padding:3px 10px;" onclick="restartSubprocess(\'' + name + '\')">重启</button>'
+
+                + '</div></div>';
+
+        }
+
+        doc('subprocDisplay').innerHTML = html || '<div class="empty-msg">无子进程数据</div>';
+
+    } catch(e) { doc('subprocDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+
+
+    try {
+
+        const r = await fetchWithTimeout('/api/agent/full-status', 8000);
+
+        const k = r.knowledge || {};
+
+        doc('knowledgeDisplay').innerHTML = '<div class="stat-row">'
+
+            + '<div class="stat-box"><div class="num">' + (k.capsule_count ?? '--') + '</div><div class="lbl">胶囊数量</div></div>'
+
+            + '<div class="stat-box"><div class="num">' + (k.identity_loaded ? '✅' : '❌') + '</div><div class="lbl">身份证明</div></div>'
+
+            + '<div class="stat-box"><div class="num">' + (k.mechanisms_loaded ? '✅' : '❌') + '</div><div class="lbl">机制注册表</div></div>'
+
+            + '</div>';
+
+
+
+        // 身份证明详情
+
+        var idEl = document.getElementById('identityDetail');
+
+        if (idEl) idEl.innerHTML = k.identity_detail
+
+            ? '<pre style="white-space:pre-wrap;font-size:11px;margin:0;color:#333;max-height:300px;overflow-y:auto;">' + escapeHtml(typeof k.identity_detail === 'object' ? JSON.stringify(k.identity_detail, null, 2) : k.identity_detail) + '</pre>'
+
+            : '<div class="empty-msg">未加载</div>';
+
+
+
+        // 机制注册表详情
+
+        var mechEl = document.getElementById('mechanismDetail');
+
+        if (mechEl) {
+
+            var mechs = k.mechanisms || [];
+
+            mechEl.innerHTML = mechs.length
+
+                ? '<pre style="white-space:pre-wrap;font-size:10px;margin:0;color:#333;line-height:1.4;">' + escapeHtml(mechs.join('\n')) + '</pre>'
+
+                : '<div class="empty-msg">未加载</div>';
+
+        }
+
+
+
+        // 胶囊明细初始化
+
+        var ce = document.getElementById('capsuleDetail');
+
+        if (ce) {
+
+            var clist = k.capsules || [];
+
+            ce.innerHTML = clist.length
+
+                ? '<div style="font-size:11px;color:#888;margin-bottom:4px;">共 ' + clist.length + ' 个胶囊</div>'
+
+                    + clist.map(function(c) {
+
+                        var name = (typeof c === 'string') ? c : (c.filename || c.name || '未知');
+
+                        var lbl = c.label || '';
+
+                        return '<div style="padding:4px 6px;border-bottom:1px solid #f0f0f0;font-size:11px;">'
+
+                            + '<div style="font-weight:600;">' + escapeHtml(name) + '</div>'
+
+                            + (lbl ? '<div style="color:#888;font-size:10px;">' + escapeHtml(lbl) + '</div>' : '')
+
+                            + '</div>';
+
+                    }).join('')
+
+                : '<div class="empty-msg">无胶囊</div>';
+
+        }
+
+    } catch(e) { doc('knowledgeDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+}
+
+
+
+async function restartSubprocess(name) {
+
+    if (!confirm('确认重启子进程 ' + name + ' ？')) return;
+
+    const btn = event.target;
+
+    btn.disabled = true; btn.textContent = '重启中...';
+
+    try {
+
+        const d = await fetchWithTimeout('/api/agent/config', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'restart_subprocess', name:name}) });
+
+        if (d.status === 'ok') loadProcess();
+
+        else alert('重启失败: ' + (d.error||'unknown'));
+
+    } catch(e) { alert('请求失败: ' + e.message); }
+
+    btn.disabled = false;
+
+}
+
+
+
+// === 胶囊管理（自包含，不依赖 quant.html） ===
+
+
+
+async function loadCapsuleManager() {
+
+    try {
+
+        var r = await fetchWithTimeout('/api/knowledge/capsules', 8000);
+
+        var d = r;
+
+        var list = d.capsules || [];
+
+        var detailHtml = list.length
+
+            ? list.map(function(c){
+
+                var name = (typeof c === 'string') ? c : (c.filename || c.name || '未知');
+
+                var lbl = c.label || '';
+
+                return '<div style="padding:6px 8px;border-bottom:1px solid #eee;font-size:11px;display:flex;justify-content:space-between;align-items:center;">'
+
+                    + '<div><div style="font-weight:600;">' + escapeHtml(name) + '</div>'
+
+                    + (lbl ? '<div style="color:#888;font-size:10px;">' + escapeHtml(lbl) + '</div>' : '')
+
+                    + '</div>'
+
+                    + '<button class="action-btn warn" style="font-size:10px;padding:2px 8px;" onclick="deleteCapsule(\'' + name.replace(/'/g,"\\'") + '\')">删除</button>'
+
+                    + '</div>';
+
+            }).join('')
+
+            : '<div class="empty-msg">无胶囊</div>';
+
+        document.getElementById('capsuleDetail').innerHTML = detailHtml;
+
+
+
+        var listHtml = list.length
+
+            ? '<div style="font-size:11px;color:#888;margin-bottom:4px;">共 ' + list.length + ' 个胶囊</div>'
+
+                + list.map(function(c){
+
+                    var name = (typeof c === 'string') ? c : (c.filename || c.name || '未知');
+
+                    var lbl = c.label || '';
+
+                    return '<div style="padding:4px 6px;border-bottom:1px solid #f0f0f0;font-size:11px;cursor:pointer;" onclick="showCapsuleDetail(\'' + name.replace(/'/g,"\\'") + '\')">'
+
+                        + '<div style="font-weight:600;">' + escapeHtml(name) + '</div>'
+
+                        + (lbl ? '<div style="color:#888;font-size:10px;">' + escapeHtml(lbl) + '</div>' : '')
+
+                        + '</div>';
+
+                }).join('')
+
+            : '<div class="empty-msg">无胶囊</div>';
+
+        var ml = document.getElementById('capsuleManagerList');
+
+        if (ml) ml.innerHTML = listHtml;
+
+    } catch(e) {
+
+        document.getElementById('capsuleDetail').innerHTML = '<div class="empty-msg">加载失败</div>';
+
+    }
+
+}
+
+
+
+function showAddCapsuleModal() {
+
+    var modal = document.getElementById('capsuleModal');
+
+    if (!modal) return;
+
+    modal.style.display = 'flex';
+
+    loadCapsuleManager();
+
+}
+
+
+
+function hideAddCapsuleModal() {
+
+    document.getElementById('capsuleModal').style.display = 'none';
+
+}
+
+
+
+async function addCapsule() {
+
+    var name = document.getElementById('capsuleNewName').value.trim();
+
+    var content = document.getElementById('capsuleNewContent').value.trim();
+
+    if (!name || !content) {
+
+        document.getElementById('capsuleAddResult').textContent = '名称和内容不能为空';
+
+        return;
+
+    }
+
+    document.getElementById('capsuleAddResult').textContent = '创建中...';
+
+    try {
+
+        var d = await fetchWithTimeout('/api/knowledge/capsules/add', 8000, {
+
+            method:'POST',
+
+            headers:{'Content-Type':'application/json'},
+
+            body:JSON.stringify({filename:name, content:content})
+
+        });
+
+        document.getElementById('capsuleAddResult').textContent = d.status === 'ok' ? '✅ ' + d.message : '❌ ' + d.message;
+
+        if (d.status === 'ok') {
+
+            document.getElementById('capsuleNewName').value = '';
+
+            document.getElementById('capsuleNewContent').value = '';
+
+            loadCapsuleManager();
+
+        }
+
+    } catch(e) {
+
+        document.getElementById('capsuleAddResult').textContent = '❌ 请求失败';
+
+    }
+
+}
+
+
+
+async function deleteCapsule(filename) {
+
+    if (!confirm('确认删除胶囊「' + filename + '」？')) return;
+
+    try {
+
+        var d = await fetchWithTimeout('/api/knowledge/capsules/delete', 8000, {
+
+            method:'POST',
+
+            headers:{'Content-Type':'application/json'},
+
+            body:JSON.stringify({filename:filename})
+
+        });
+
+        if (d.status === 'ok') loadCapsuleManager();
+
+        else alert('删除失败: ' + (d.error||'unknown'));
+
+    } catch(e) { alert('请求失败: ' + e.message); }
+
+}
+
+
+
+function showCapsuleDetail(name) {
+
+    alert('胶囊: ' + name + '\n查看内容请使用文件浏览器');
+
+}
+
+
+
+// === 批量重启 ===
+
+async function restartAllSubprocess() {
+
+    if (!confirm('确认重启全部子进程？')) return;
+
+    document.getElementById('batchRestartResult').textContent = '重启中...';
+
+    try {
+
+        var d = await fetchWithTimeout('/api/agent/config', 8000, {
+
+            method:'POST',
+
+            headers:{'Content-Type':'application/json'},
+
+            body:JSON.stringify({type:'restart_all_subprocess'})
+
+        });
+
+        document.getElementById('batchRestartResult').textContent = d.status === 'ok' ? '✅ 重启命令已发送' : '❌ ' + (d.error||'');
+
+        if (d.status === 'ok') setTimeout(loadProcess, 2000);
+
+    } catch(e) {
+
+        document.getElementById('batchRestartResult').textContent = '❌ 请求失败';
+
+    }
+
+}
+
+</script>
+
+
+
+<!-- 子进程管理 -->
+
+<div class="card">
+
+    <div class="card-title">子进程管理 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadProcess()">刷新</button></div>
+
+    <div id="subprocDisplay"><div class="empty-msg">加载中...</div></div>
+
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;">批量操作</div>
+
+        <div class="config-row">
+
+            <button class="action-btn warn" onclick="restartAllSubprocess()">🔄 重启全部子进程</button>
+
+            <span id="batchRestartResult" style="font-size:12px;"></span>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- 启动知识加载 -->
+
+<div class="card">
+
+    <div class="card-title">启动知识加载</div>
+
+    <div id="knowledgeDisplay"><div class="empty-msg">加载中...</div></div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;">
+
+        <!-- Col 1: 胶囊明细 -->
+
+        <div style="background:#f8f9fa;border-radius:8px;padding:10px;height:440px;overflow-y:auto;display:flex;flex-direction:column;">
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-shrink:0;">
+
+                <span style="font-weight:600;font-size:12px;color:#2e7d32;">胶囊明细</span>
+
+                <div style="display:flex;gap:4px;">
+
+                    <button class="action-btn" style="font-size:10px;padding:2px 8px;" onclick="showAddCapsuleModal()">+ 新增</button>
+
+                    <button class="action-btn" style="font-size:10px;padding:2px 8px;" onclick="loadCapsuleManager()">刷新</button>
+
+                </div>
+
+            </div>
+
+            <div id="capsuleManager" style="font-size:11px;overflow-y:auto;flex:1;">
+
+                <div id="capsuleDetail" style="color:#555;line-height:1.6;"></div>
+
+            </div>
+
+        </div>
+
+        <!-- Col 2: 身份证明 -->
+
+        <div style="background:#f8f9fa;border-radius:8px;padding:10px;height:440px;overflow-y:auto;">
+
+            <div style="font-weight:600;font-size:12px;margin-bottom:6px;color:#1565c0;">身份证明</div>
+
+            <div id="identityDetail" style="font-size:11px;color:#555;line-height:1.6;"></div>
+
+        </div>
+
+        <!-- Col 3: 机制注册表 -->
+
+        <div style="background:#f8f9fa;border-radius:8px;padding:10px;height:440px;overflow-y:auto;">
+
+            <div style="font-weight:600;font-size:12px;margin-bottom:6px;color:#6a1b9a;">机制注册表</div>
+
+            <div id="mechanismDetail" style="font-size:11px;color:#555;line-height:1.6;"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- 胶囊管理弹窗 -->
+
+<div id="capsuleModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:99999;justify-content:center;align-items:center;" onclick="if(event.target===this)hideAddCapsuleModal()">
+
+    <div style="background:#fff;border-radius:12px;padding:20px;width:560px;max-width:90vw;max-height:80vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+
+            <span style="font-weight:600;font-size:15px;">管理认知胶囊</span>
+
+            <button class="action-btn" style="font-size:18px;padding:0 8px;" onclick="hideAddCapsuleModal()">&times;</button>
+
+        </div>
+
+        <div id="capsuleManagerList" style="margin-bottom:12px;max-height:200px;overflow-y:auto;border:1px solid #eee;border-radius:8px;padding:8px;">
+
+            <div class="empty-msg">加载中...</div>
+
+        </div>
+
+        <div style="border-top:1px solid #eee;padding-top:12px;">
+
+            <div style="font-weight:600;font-size:13px;margin-bottom:8px;">+ 新增认知胶囊</div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+
+                <input id="capsuleNewName" type="text" placeholder="胶囊名称（如：认知胶囊_14_xxx）" style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:12px;">
+
+                <textarea id="capsuleNewContent" rows="6" placeholder="粘贴Markdown内容..." style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:12px;resize:vertical;font-family:monospace;"></textarea>
+
+                <div style="display:flex;align-items:center;gap:8px;">
+
+                    <button class="action-btn" onclick="addCapsule()" style="padding:6px 16px;font-size:12px;">创建</button>
+
+                    <span id="capsuleAddResult" style="font-size:11px;flex:1;color:#888;"></span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,6 @@
+{
+  "file": "\u8ba4\u77e5\u80f6\u56ca_15_CFA-RTS_V7-Lite\u5168\u57df\u6570\u636e\u52a0\u5de5\u5382\u8f7b\u91cf\u5316\u8bbe\u8ba1\u65b9\u6848_20260607.md",
+  "sha256": "7085cb2454e27b27c2a1a087c868e60e76eb4a3fac9ef5ea69b9178925bf317d",
+  "signature": "cbbbc9b5cc93a9a70ec00b27dde4c25eaff63e4046e2795027fec17b1c3da0d80e404c645982840348ccde847e649263a9e6916f758e2c2e881ca1bddce73804",
+  "algorithm": "Ed25519"
+}

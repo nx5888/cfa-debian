@@ -1,0 +1,155 @@
+{
+  "version": "1.1",
+  "alias": "野生模式",
+  "enabled": true,
+  "emergency_disabled": false,
+  "auto_activate": true,
+  "auto_exit": true,
+  "hot_cache_strategy": true,
+  "experience_solidification": true,
+  "record_lessons": true,
+  "mandatory_gate": {
+    "enabled": false,
+    "auto_activate_on_disable": true
+  },
+  "traits": {
+    "discover_contradiction": true,
+    "understand_intent": true,
+    "give_judgment": true,
+    "direct_action": true,
+    "verify_assumption": true
+  },
+  "trigger_words": [
+    "根据你的判断",
+    "你怎么看",
+    "野生架构师",
+    "不要机械执行",
+    "开发",
+    "实施",
+    "架构设计",
+    "技术方案"
+  ],
+  "auto_load_conditions": {
+    "architecture": true,
+    "tech_choice": true,
+    "diagnosis": true,
+    "optimization": true,
+    "concurrency": true,
+    "integration": true,
+    "keyword": true
+  },
+  "auto_exit_conditions": {
+    "qa": true,
+    "query": true,
+    "chat": true,
+    "complete": true
+  },
+  "workflow": {
+    "check_interval": 5,
+    "enable_hotcache_marker": true,
+    "auto_record_lessons": true
+  },
+  "activity_log": [
+    {
+      "action": "保存",
+      "time": "2026-06-18 12:00:00",
+      "desc": "测试保存活动日志"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:00:27"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:00:38"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:00:46"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:02:45"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:26:30"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:32:15"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:37:28"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:38:11"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:38:51"
+    },
+    {
+      "action": "保存",
+      "desc": "野生架构师模式配置已保存",
+      "time": "2026-06-18 12:39:42"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-18 12:59:33"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-18 13:27:45"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-18 17:51:17"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-18 17:51:40"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-19 04:28:00"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-19 05:33:49"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-19 17:42:19"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-19 22:10:39"
+    },
+    {
+      "action": "切换",
+      "desc": "用户切换到野生模式",
+      "time": "2026-06-19 19:25:42"
+    }
+  ],
+  "_last_shutdown": "2026-06-20T09:41:24.585722"
+}

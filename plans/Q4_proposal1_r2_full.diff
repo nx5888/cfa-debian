@@ -1,0 +1,85 @@
+diff --git a/cnx_chroma.py b/cnx_chroma.py
+--- a/cnx_chroma.py
++++ b/cnx_chroma.py
+@@ -831,6 +831,8 @@
+     parser.add_argument("--update-source", type=str, default=None,
+                         help="??????????????????????????")
++    parser.add_argument("--gen-session-cache", action="store_true",
++                        help="?? SESSION_CACHE.md ????")
+     parser.add_argument("--debug", action="store_true", help="?? DEBUG ????")
+
+@@ -919,6 +921,10 @@
+         _trigger_assoc_sync(auto_index_script)
+         log(f"????: ? {src_id} ?? {imported} ?")
+
++    # --gen-session-cache
++    elif args.gen_session_cache:
++        _generate_session_cache(all_srcs)
++
+     # --stats
+     elif args.stats:
+         collection = get_or_create_collection(client)
+
+@@ -929,3 +935,54 @@
+     print("\n ????: python cnx_chroma.py --init")
+     print("   ????: python cnx_chroma.py --demo")
+
++
++def _generate_session_cache(all_srcs):
++    """????????????? SESSION_CACHE.md ????"""
++    cache_path = BASE_DIR / "_cache" / "SESSION_CACHE.md"
++    lines = [
++        "<!-- SESSION_CACHE.md ???????? ? _bootstrap.py ????? -->",
++        "<!-- ????: %s -->" % time.strftime("%Y-%m-%d %H:%M:%S"),
++        "",
++        "## ????",
++        "| ?? | ???? | hash | ?? |",
++        "|------|----------|------|------|",
++    ]
++    for name in ("MEMORY.md", "AGENTS.md", "CHEATSHEET.md"):
++        fpath = BASE_DIR / name
++        if fpath.exists():
++            mtime = time.strftime("%Y-%m-%d %H:%M", time.localtime(fpath.stat().st_mtime))
++            sz = f"{(fpath.stat().st_size + 1023) // 1024}KB"
++            h = hashlib.sha256(fpath.read_bytes()).hexdigest()[:16]
++        else:
++            mtime, h, sz = "N/A", "N/A", "N/A"
++        lines.append("| %s | %s | %s | %s |" % (name, mtime, h, sz))
++    lines.append("")
++    lines.append("## ??????")
++    ls = BASE_DIR / "_cache" / ".last_sync"
++    if ls.exists():
++        try:
++            t = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(float(ls.read_text().strip())))
++            lines.append("- ??????: %s" % t)
++        except (OSError, ValueError):
++            lines.append("- ??????: ????")
++    else:
++        lines.append("- ??????: ????")
++    cache_path.parent.mkdir(parents=True, exist_ok=True)
++    cache_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
++
+
+diff --git a/deps_tools/_bootstrap.py b/deps_tools/_bootstrap.py
+--- a/deps_tools/_bootstrap.py
++++ b/deps_tools/_bootstrap.py
+@@ -167,3 +167,5 @@
+     _spawn([py, _CNX_CHROMA, "--update-source", src_id], cwd=_CFA_ROOT)
++    # ?????????????
++    _spawn([py, _CNX_CHROMA, "--gen-session-cache"], cwd=_CFA_ROOT)
+
+diff --git a/rts-monitor/AGENTS.md b/rts-monitor/AGENTS.md
+--- a/rts-monitor/AGENTS.md
++++ b/rts-monitor/AGENTS.md
+@@ -198,7 +198,20 @@
+-1. ? `../_memory/CHEATSHEET.md`????????
+-2. ? `../_memory/AGENTS.md`??????
+-3. ? `../_memory/MEMORY.md` ?????
++0.7 **?? ?????** ? ? `../_memory/_cache/SESSION_CACHE.md`??????????
++    - ?? ? ????? mtime/hash
++    - ??? ? ?????? 1-3 ??? --gen-session-cache
++    - ?? mtime ge ?? mtime ? ?????????
++    - ??? ? ???????
++1.????????? `../_memory/CHEATSHEET.md`
++2.????????? `../_memory/AGENTS.md`
++3.????????? `../_memory/MEMORY.md` ?????

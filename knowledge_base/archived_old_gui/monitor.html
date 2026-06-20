@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAB 13: 监控中心 - CFA GUI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #1e293b;
+        }
+        .header h1 { font-size: 28px; color: #38bdf8; }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+        .btn-primary:hover { background: #2563eb; }
+        .health-score {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .health-healthy { background: #22c55e; color: white; }
+        .health-warning { background: #f59e0b; color: white; }
+        .health-critical { background: #ef4444; color: white; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .card {
+            background: #1e293b;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+        .card h3 {
+            color: #38bdf8;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #334155;
+        }
+        .metric:last-child { border-bottom: none; }
+        .metric-label { color: #94a3b8; }
+        .metric-value { font-weight: bold; }
+        .status-healthy { color: #22c55e; }
+        .status-warning { color: #f59e0b; }
+        .status-critical { color: #ef4444; }
+        .alert-item {
+            background: #1e293b;
+            border-left: 4px solid #f59e0b;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .alert-critical { border-left-color: #ef4444; }
+        .alert-warning { border-left-color: #f59e0b; }
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .alert-level {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .level-critical { background: #ef4444; color: white; }
+        .level-warning { background: #f59e0b; color: white; }
+        .alert-message { color: #cbd5e1; }
+        .alert-time { color: #64748b; font-size: 12px; margin-top: 8px; }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 监控中心</h1>
+            <div>
+                <button class="btn btn-primary" onclick="refreshMonitor()">刷新</button>
+            </div>
+        </div>
+
+        <div id="loading" class="loading">加载中...</div>
+
+        <div id="content" style="display: none;">
+            <!-- 健康评分 -->
+            <div class="card">
+                <h3>整体健康度</h3>
+                <div id="healthScore" class="health-score health-healthy">--</div>
+                <div id="healthStatus" style="margin-top: 10px; font-size: 16px;">--</div>
+            </div>
+
+            <!-- 组件状态 -->
+            <div class="grid">
+                <div class="card">
+                    <h3>📦 向量库</h3>
+                    <div id="vectorDbMetrics"></div>
+                </div>
+                <div class="card">
+                    <h3>🔒 锁状态</h3>
+                    <div id="lockMetrics"></div>
+                </div>
+                <div class="card">
+                    <h3>📦 依赖</h3>
+                    <div id="depMetrics"></div>
+                </div>
+                <div class="card">
+                    <h3>💾 备份</h3>
+                    <div id="backupMetrics"></div>
+                </div>
+                <div class="card">
+                    <h3>💻 内存</h3>
+                    <div id="memoryMetrics"></div>
+                </div>
+            </div>
+
+            <!-- 告警列表 -->
+            <div class="card">
+                <h3>⚠️ 告警列表</h3>
+                <div id="alertsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        async function refreshMonitor() {
+            try {
+                // 获取健康数据
+                const healthRes = await fetch(`${API_BASE}/api/monitor/health`);
+                const health = await healthRes.json();
+
+                // 获取组件详情
+                const compRes = await fetch(`${API_BASE}/api/monitor/components`);
+                const components = await compRes.json();
+
+                // 获取告警
+                const alertsRes = await fetch(`${API_BASE}/api/monitor/alerts`);
+                const alertsData = await alertsRes.json();
+
+                // 更新UI
+                updateHealthScore(health);
+                updateComponents(components);
+                updateAlerts(alertsData.alerts);
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+            } catch (error) {
+                console.error('刷新失败:', error);
+                document.getElementById('loading').textContent = '加载失败: ' + error.message;
+            }
+        }
+
+        function updateHealthScore(health) {
+            const scoreEl = document.getElementById('healthScore');
+            const statusEl = document.getElementById('healthStatus');
+
+            const score = (health.health_score * 100).toFixed(1);
+            scoreEl.textContent = score + '%';
+
+            // 设置颜色类
+            scoreEl.className = 'health-score';
+            if (health.overall_health === 'healthy') {
+                scoreEl.classList.add('health-healthy');
+                statusEl.innerHTML = '<span class="status-healthy">✅ 系统健康</span>';
+            } else if (health.overall_health === 'warning') {
+                scoreEl.classList.add('health-warning');
+                statusEl.innerHTML = '<span class="status-warning">⚠️ 需要注意</span>';
+            } else {
+                scoreEl.classList.add('health-critical');
+                statusEl.innerHTML = '<span class="status-critical">❌ 严重告警</span>';
+            }
+        }
+
+        function updateComponents(components) {
+            // 向量库
+            const vdb = components.vector_db || {};
+            document.getElementById('vectorDbMetrics').innerHTML = `
+                <div class="metric">
+                    <span class="metric-label">状态</span>
+                    <span class="metric-value status-${vdb.health}">${vdb.health}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">条目数</span>
+                    <span class="metric-value">${vdb.entries || 0}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">大小</span>
+                    <span class="metric-value">${vdb.size_mb || 0} MB</span>
+                </div>
+            `;
+
+            // 锁
+            const locks = components.locks || {};
+            document.getElementById('lockMetrics').innerHTML = `
+                <div class="metric">
+                    <span class="metric-label">状态</span>
+                    <span class="metric-value status-${locks.health}">${locks.health}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">活动锁</span>
+                    <span class="metric-value">${locks.active_locks || 0}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">超时锁</span>
+                    <span class="metric-value">${locks.timeout_locks || 0}</span>
+                </div>
+            `;
+
+            // 依赖
+            const deps = components.dependencies || {};
+            document.getElementById('depMetrics').innerHTML = `
+                <div class="metric">
+                    <span class="metric-label">状态</span>
+                    <span class="metric-value status-${deps.health}">${deps.health}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">缺失</span>
+                    <span class="metric-value">${(deps.missing || []).length}</span>
+                </div>
+            `;
+
+            // 备份
+            const backups = components.backups || {};
+            document.getElementById('backupMetrics').innerHTML = `
+                <div class="metric">
+                    <span class="metric-label">状态</span>
+                    <span class="metric-value status-${backups.health}">${backups.health}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">备份数</span>
+                    <span class="metric-value">${backups.total_backups || 0}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">最新备份</span>
+                    <span class="metric-value">${backups.backup_age_hours ? backups.backup_age_hours.toFixed(1) + '小时前' : '无'}</span>
+                </div>
+            `;
+
+            // 内存
+            const memory = components.memory || {};
+            document.getElementById('memoryMetrics').innerHTML = `
+                <div class="metric">
+                    <span class="metric-label">状态</span>
+                    <span class="metric-value status-${memory.health}">${memory.health}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">进程内存</span>
+                    <span class="metric-value">${memory.process_memory_mb || 0} MB</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">系统内存</span>
+                    <span class="metric-value">${memory.system_memory_mb || 0} MB</span>
+                </div>
+            `;
+        }
+
+        function updateAlerts(alerts) {
+            const container = document.getElementById('alertsList');
+
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = '<p style="color: #22c55e; padding: 20px; text-align: center;">✅ 无告警</p>';
+                return;
+            }
+
+            container.innerHTML = alerts.map(alert => `
+                <div class="alert-item alert-${alert.level}">
+                    <div class="alert-header">
+                        <span class="alert-level level-${alert.level}">${alert.level.toUpperCase()}</span>
+                        <span style="color: #94a3b8; font-size: 12px;">${alert.component}</span>
+                    </div>
+                    <div class="alert-message">${alert.message}</div>
+                    <div class="alert-time">${new Date(alert.timestamp).toLocaleString('zh-CN')}</div>
+                </div>
+            `).join('');
+        }
+
+        // 初始加载
+        refreshMonitor();
+
+        // 每60秒自动刷新
+        setInterval(refreshMonitor, 60000);
+    </script>
+<script src="/approval-notify.js?v=7"></script>
+</body>
+</html>

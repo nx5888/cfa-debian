@@ -1,0 +1,124 @@
+{
+  "version": "v2.0",
+  "created_at": "2026-05-23",
+  "description": "CFA GUI配置中心默认值",
+  "tabs": {
+    "basic": {
+      "theme": "light",
+      "language": "zh-CN",
+      "auto_save": true,
+      "auto_save_interval": 300,
+      "log_level": "info"
+    },
+    "vector": {
+      "model": "bge-base",
+      "batch_size": 32,
+      "concurrency": 4,
+      "min_section_length": 200,
+      "skip_sections": "# 标题,---,***"
+    },
+    "fcg": {
+      "enabled": true,
+      "interval": 300,
+      "gates": {
+        "g1_contradiction": true,
+        "g2_stale": true,
+        "g3_redundant": true,
+        "g4_outdated": true,
+        "g5_low_quality": true
+      },
+      "l4_buffer_enabled": true
+    },
+    "license": {
+      "hardware_id": "",
+      "license_key": "",
+      "auto_verify": true
+    },
+    "advanced": {
+      "cache_size_mb": 512,
+      "vector_db_path": "data/chroma_db",
+      "memory_path": "MEMORY.md",
+      "hot_cache_path": "HOT_CACHE.md"
+    },
+    "skills": {
+      "auto_enable_new": true,
+      "default_priority": "medium"
+    },
+    "qwen": {
+      "browser_url": "https://www.qianwen.com",
+      "browser_headed": true,
+      "api_key": "",
+      "model": "qwen-plus",
+      "rpm_limit": 60
+    },
+    "architecture": {
+      "retrieval_level": "L1",
+      "ripple_count": 1,
+      "keyword_count": 10,
+      "ripple_threshold": 0.5,
+      "auto_associate": true,
+      "associate_threshold": 0.6,
+      "paths": {
+        "memory": "MEMORY.md",
+        "hotcache": "HOT_CACHE.md",
+        "daily": "memory/daily/",
+        "task": "TASK.md"
+      },
+      "confidence_threshold": 0.7,
+      "enable_qwen_fallback": true,
+      "auto_routing": true,
+      "auto_memory_trigger": true,
+      "upgrade_interval": 24,
+      "daily_threshold": 10
+    },
+    "search": {
+      "engine": "chroma",
+      "top_k": 10,
+      "min_score": 0.5,
+      "multi_source": true
+    },
+    "ai-behavior": {
+      "weights": {
+        "decision": 0.35,
+        "reuse": 0.25,
+        "timeliness": 0.20,
+        "emotion": 0.20
+      },
+      "thresholds": {
+        "l1": 0.60,
+        "l2": 0.40,
+        "l3": 0.20
+      },
+      "base_scores": {
+        "reuse": 0.30,
+        "timeliness": 0.50
+      },
+      "strong_marker": {
+        "count_threshold": 2,
+        "impact_threshold": 0.80
+      },
+      "agency": {
+        "auto_push_steps": 2,
+        "stuck_trigger": 2,
+        "budget": 3,
+        "enable_rehearsal": false,
+        "enable_tool_scorecard": false
+      },
+      "markers": {
+        "urgency_floor": 0.65,
+        "path_detect_score": 0.65,
+        "version_detect_score": 0.55
+      },
+      "optimization": {
+        "check_cycle": 20,
+        "l1_accuracy_target": 0.90,
+        "memory_rate_target": 0.88,
+        "enable_tool_stats": true
+      }
+    },
+    "templates": {
+      "active_template": null,
+      "custom_templates": []
+    }
+  }
+}

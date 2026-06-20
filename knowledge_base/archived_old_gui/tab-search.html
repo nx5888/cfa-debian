@@ -1,0 +1,20 @@
+<div class="search-config">
+    <h2 style="margin-bottom: 20px;">🔍 检索配置</h2>
+    <div class="form-group">
+        <label>Top-K (返回结果数)</label>
+        <input type="number" id="topK" value="5" min="1" max="20">
+    </div>
+    <div class="form-group">
+        <label>相似度阈值</label>
+        <input type="range" id="similarityThreshold" min="0" max="100" value="70" oninput="document.getElementById('simVal').textContent=this.value">
+        <span id="simVal">70</span>%
+    </div>
+    <div class="form-group">
+        <label>混合检索</label>
+        <label class="toggle-switch">
+            <input type="checkbox" id="hybridSearch" checked>
+            <span class="slider"></span>
+        </label>
+    </div>
+    <button class="save-btn" onclick="saveConfig('search')">💾 保存</button>
+</div>

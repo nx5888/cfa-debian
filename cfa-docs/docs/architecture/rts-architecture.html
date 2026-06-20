@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RTS实时信号处理架构详解</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #667eea; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        h2 { color: #667eea; margin: 30px 0 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        h3 { color: #764ba2; margin: 20px 0 10px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; }
+        pre { background: #f5f5f5; padding: 15px; border-radius: 8px; overflow-x: auto; margin: 15px 0; }
+        pre code { background: none; padding: 0; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge-success { background: #48bb78; color: white; }
+        .info-box { background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea; }
+        .arch-diagram { background: #1a202c; color: #68d391; padding: 20px; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.6; overflow-x: auto; margin: 15px 0; }
+        ul { margin-left: 20px; margin-bottom: 15px; }
+        li { margin-bottom: 8px; line-height: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/help/" class="back-link">← 返回文档站首页</a>
+        <h1>🏗️ RTS实时信号处理架构详解</h1>
+        <div class="subtitle">更新时间: 2026-06-18 | 代码规模: 2,815行（15个文件）+ 9,542行后台服务 | 双轨并行架构</div>
+        
+        <div class="arch-diagram">
+<pre>┌─────────────────────────────────────────────────────────────────┐
+│                    RTS信号处理架构                                │
+│                  (2,815行 + 9,542行后台)                         │
+└────────────────────────┬────────────────────────────────────────┘
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+    ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+    │盘古适配器 │ │数据采集器 │ │裁决引擎   │
+    │  (457行)  │ │  (428行)  │ │  (552行)  │
+    └─────┬─────┘ └─────┬─────┘ └─────┬─────┘
+          │              │              │
+    ┌─────▼──────────────▼──────────────▼─────┐
+    │      双轨并行信号架构（S0-P3改造）       │
+    │  ┌────────────────────────────────┐     │
+    │  │ live(实时) → 实盘交易          │     │
+    │  │ frozen(固化) → 永久保存        │     │
+    │  │ backtest(回测) → 历史验证      │     │
+    │  │ warmup(预热) → 系统启动        │     │
+    │  └────────────────────────────────┘     │
+    └─────────────────┬───────────────────────┘
+                      │
+    ┌─────▼────────────────────────────────▼─────┐
+    │         全域资源治理层                      │
+    │  向量库硬配额(10万条) + 级联清理            │
+    └────────────────────────────────────────────┘</pre>
+        </div>
+        
+        <h2>一、核心模块组成（15个文件）</h2>
+        
+        <h3>1. 盘古RTS管道适配器（457行）</h3>
+        <p><strong>文件</strong>: <code>_rts_pangu_adapter.py</code></p>
+        <ul>
+            <li><strong>24×7调度中枢</strong>: 信号管道巡检→自动裁决→推送→质量监控→异常恢复</li>
+            <li>在<code>cfa_agent.py</code>主循环中调用<code>run_cycle()</code></li>
+            <li>四大子模块：
+                <ul>
+                    <li>RTSBridge（信号桥接）</li>
+                    <li>ArbitrationEngine（裁决）</li>
+                    <li>SignalPusher（推送）</li>
+                    <li>QualityMonitor（质量）</li>
+                </ul>
+            </li>
+            <li>扫描清单管理：从<code>_scan_list.json</code>加载监控股票列表</li>
+        </ul>
+        
+        <h3>2. 多源数据采集器（428行）</h3>
+        <p><strong>文件</strong>: <code>_rts_source.py</code></p>
+        <ul>
+            <li><strong>全HTTP化，零GPU</strong>: 内置反爬+降级+缓存</li>
+            <li><strong>AntiCrawlSession</strong>: UA伪装+连接复用+令牌桶+指数退避</li>
+            <li>令牌桶限流：rate_limit_per_sec控制请求频率</li>
+            <li>指数退避：429/503自动退避，backoff_base → backoff_max</li>
+            <li>本地缓存：TTL默认300秒，最大1000条</li>
+        </ul>
+        
+        <h3>3. L4信号裁决引擎（552行）</h3>
+        <p><strong>文件</strong>: <code>_rts_arbitration.py</code></p>
+        <p><strong>多维融合裁决</strong>：</p>
+        <pre><code>权重计算 = fusion(0.4) + fcg(0.3*(1+trust)) + news(0.15) + history(0.15)
+时间衰减 = exp(-age_hours/time_decay_hours)</code></pre>
+        <ul>
+            <li>输出：HIGH/MEDIUM/LOW + 信号生命周期追踪</li>
+            <li>ChromaDB历史回测：查询相似历史信号，计算胜率</li>
+            <li>LLM情感分析：_rts_sentiment分析新闻情感得分</li>
+            <li>FCG语义验证：查询记忆库验证信号一致性</li>
+        </ul>
+        
+        <h2>二、双轨并行架构（S0-P3改造）</h2>
+        
+        <h3>信号三态隔离</h3>
+        <table>
+            <tr><th>信号状态</th><th>用途</th><th>说明</th></tr>
+            <tr><td><code>live(实时)</code></td><td>实盘交易</td><td>当前交易日产生的信号</td></tr>
+            <tr><td><code>frozen(固化)</code></td><td>永久保存</td><td>收盘后固化，永不重算</td></tr>
+            <tr><td><code>backtest(回测)</code></td><td>历史验证</td><td>历史数据回测验证</td></tr>
+            <tr><td><code>warmup(预热)</code></td><td>系统启动</td><td>从frozen复制初始化</td></tr>
+        </table>
+        
+        <h3>核心组件</h3>
+        <table>
+            <tr><th>组件</th><th>文件</th><th>行数</th><th>功能</th></tr>
+            <tr>
+                <td>SignalConsolidator</td>
+                <td><code>_rts_consolidator.py</code></td>
+                <td>85</td>
+                <td>实盘/回测信号合路器，双FIFO优先消费live</td>
+            </tr>
+            <tr>
+                <td>FrozenSignalStore</td>
+                <td><code>_rts_frozen_store.py</code></td>
+                <td>105</td>
+                <td>收盘信号永久固化，永不重算</td>
+            </tr>
+            <tr>
+                <td>FuquanPITStore</td>
+                <td><code>_rts_fuquan_pit.py</code></td>
+                <td>139</td>
+                <td>复权因子Point-in-Time存储，杜绝未来函数</td>
+            </tr>
+            <tr>
+                <td>BacktestWorker</td>
+                <td><code>_rts_backtest_worker.py</code></td>
+                <td>70</td>
+                <td>回测独立子进程，不干扰实盘</td>
+            </tr>
+        </table>
+        
+        <h3>安全闸门</h3>
+        <ul>
+            <li><strong>仲裁双层安全闸门</strong>: 入口signal_type断言 + 推送前live检查</li>
+            <li><strong>队列背压</strong>: >500条入口丢弃LOW，队列从11000降至0</li>
+            <li><strong>动态消费速率</strong>: 按积压20/40/80自适应</li>
+            <li><strong>优先级队列</strong>: 按星级+级别排序消费，HIGH永不丢失</li>
+        </ul>
+        
+        <h2>三、其他核心模块（8个）</h2>
+        
+        <table>
+            <tr><th>模块</th><th>文件</th><th>行数</th><th>功能</th></tr>
+            <tr><td>RTS配置中心</td><td><code>_rts_config.py</code></td><td>178</td><td>所有RTS参数集中管理</td></tr>
+            <tr><td>信号桥接</td><td><code>_rts_bridge.py</code></td><td>145</td><td>RTS信号队列管理+poll轮询</td></tr>
+            <tr><td>信号推送</td><td><code>_rts_signal_push.py</code></td><td>166</td><td>WebSocket推送到GUI</td></tr>
+            <tr><td>质量监控</td><td><code>_rts_quality.py</code></td><td>82</td><td>信号质量评分+异常检测</td></tr>
+            <tr><td>情感分析</td><td><code>_rts_sentiment.py</code></td><td>96</td><td>LLM新闻情感打分</td></tr>
+            <tr><td>信号清理</td><td><code>_rts_cleaner.py</code></td><td>83</td><td>过期信号清理</td></tr>
+            <tr><td>信用评分</td><td><code>_rts_credit.py</code></td><td>122</td><td>信号源信用评估</td></tr>
+            <tr><td>自检测试</td><td><code>_rts_self_test.py</code></td><td>107</td><td>RTS模块健康自检</td></tr>
+        </table>
+        
+        <h2>四、全域资源治理层</h2>
+        
+        <div class="info-box">
+            <h3>资源治理机制（_resource_governance.py）</h3>
+            <ul>
+                <li><strong>向量库硬配额</strong>: 10万条上限，8万触发线，自动清理最旧量化信号</li>
+                <li><strong>级联清理机制</strong>: 清向量库→清源数据→打时间戳→懒同步跳过</li>
+                <li><strong>备份治理</strong>: 最少7天一次，保留14天，<5GB跳过</li>
+                <li><strong>治理API</strong>: GET /api/governance/status + POST /api/governance/cleanup</li>
+                <li><strong>启动时检查</strong> + 每30分钟后台治理循环</li>
+            </ul>
+        </div>
+        
+        <h2>五、RTS后台服务（rts_core/ 9,542行）</h2>
+        
+        <p>RTS系统还包括<code>rts_core/</code>目录下的11个后台服务文件，总计9,542行代码，提供：</p>
+        <ul>
+            <li>实时数据采集与处理</li>
+            <li>信号生成与裁决</li>
+            <li>回测引擎</li>
+            <li>数据持久化</li>
+        </ul>
+        
+        <div class="info-box">
+            <p><strong>完整文档</strong>：请查看 <a href="/help/architecture/rts-architecture.md">Markdown源文件</a> 获取526行完整内容。</p>
+        </div>
+    </div>
+</body>
+</html>

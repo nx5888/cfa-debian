@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA - 意识流记忆系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #f5f5f5;
+        }
+        
+        /* 顶部导航 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 24px; }
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.3); }
+        
+        /* 内容区 */
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        
+        /* 搜索栏 */
+        .search-bar {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .search-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .search-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: transform 0.2s;
+        }
+        .search-btn:hover { transform: translateY(-2px); }
+        
+        /* 统计信息 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* 文件列表 - 可折叠式 */
+        .file-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .file-item {
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .file-item:last-child { border-bottom: none; }
+        
+        /* 文件头部（点击展开） */
+        .file-header {
+            padding: 18px 25px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+        .file-header:hover { background: #f8f9ff; }
+        .file-header.expanded { background: #f0f2ff; }
+        
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+        }
+        .file-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+        .file-meta {
+            font-size: 13px;
+            color: #888;
+        }
+        .level-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .level-L0 { background: #f5f5f5; color: #757575; }
+        .level-L1 { background: #e3f2fd; color: #1976d2; }
+        .level-L2 { background: #fff3e0; color: #f57c00; }
+        .level-L3 { background: #e8f5e9; color: #388e3c; }
+        .level-L4 { background: #fce4ec; color: #c2185b; }
+        .level-DISCARD { background: #ffebee; color: #d32f2f; }
+        
+        .expand-icon {
+            font-size: 18px;
+            color: #667eea;
+            transition: transform 0.3s;
+        }
+        .expand-icon.expanded { transform: rotate(180deg); }
+        
+        /* 导出按钮 */
+        .export-btn {
+            padding: 6px 14px;
+            border: 1px solid #667eea;
+            border-radius: 6px;
+            background: white;
+            color: #667eea;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .export-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        /* 文件内容（展开后显示） */
+        .file-content {
+            display: none;
+            padding: 0 25px 25px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .file-content.show { display: block; }
+        
+        /* Markdown样式 */
+        .markdown-body {
+            padding: 25px 0;
+            line-height: 1.8;
+        }
+        .markdown-body h1 { font-size: 26px; margin: 20px 0 15px; color: #333; }
+        .markdown-body h2 { font-size: 22px; margin: 18px 0 12px; color: #444; }
+        .markdown-body h3 { font-size: 18px; margin: 15px 0 10px; color: #555; }
+        .markdown-body p { margin: 12px 0; color: #444; }
+        .markdown-body code {
+            background: #f5f5f5;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #d32f2f;
+        }
+        .markdown-body pre {
+            background: #f8f9fa;
+            padding: 18px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        .markdown-body blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 18px;
+            margin: 15px 0;
+            color: #666;
+            font-style: italic;
+        }
+        .markdown-body ul, .markdown-body ol {
+            margin: 12px 0 12px 25px;
+        }
+        .markdown-body li {
+            margin: 6px 0;
+        }
+        
+        /* 搜索结果 */
+        .search-results {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .search-result-header {
+            padding: 18px 25px;
+            background: #f8f9ff;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+        .search-result-item {
+            padding: 15px 25px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .search-result-item:hover { background: #f8f9ff; }
+        .search-result-item:last-child { border-bottom: none; }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #888;
+            font-size: 15px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>CFA - 意识流记忆系统</h1>
+        <button class="back-btn" onclick="window.location.href='/'">← 返回Dashboard</button>
+    </div>
+    
+    <div class="container">
+        <!-- 搜索栏 -->
+        <div class="search-bar">
+            <input type="text" class="search-input" id="searchInput" placeholder="输入关键词搜索记忆文件...">
+            <button class="search-btn" onclick="searchMemory()">搜索</button>
+        </div>
+        
+        <!-- 统计信息 + 筛选标签 -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalFiles">-</div>
+                <div class="stat-label">总文件数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalSize">-</div>
+                <div class="stat-label">总大小 (MB)</div>
+            </div>
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByLevel('ALL')">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="stat-value" id="allCount">-</div>
+                    <span class="level-badge" style="background: #667eea; color: white;">全部</span>
+                </div>
+                <div class="stat-label">全部记忆</div>
+            </div>
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByLevel('L0')">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="stat-value" id="l0Count">-</div>
+                    <span class="level-badge level-L0">L0</span>
+                </div>
+                <div class="stat-label">缓冲</div>
+            </div>
+        </div>
+        
+        <!-- 第二行标签 -->
+        <div class="stats-grid" style="margin-top: -10px;">
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByLevel('L1')">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="stat-value" id="l1Count">-</div>
+                    <span class="level-badge level-L1">L1</span>
+                </div>
+                <div class="stat-label">日常</div>
+            </div>
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByLevel('L2')">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="stat-value" id="l2Count">-</div>
+                    <span class="level-badge level-L2">L2</span>
+                </div>
+                <div class="stat-label">高频</div>
+            </div>
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByLevel('L3')">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="stat-value" id="l3Count">-</div>
+                    <span class="level-badge level-L3">L3</span>
+                </div>
+                <div class="stat-label">核心</div>
+            </div>
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByLevel('L4')">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="stat-value" id="l4Count">-</div>
+                    <span class="level-badge level-L4">L4</span>
+                </div>
+                <div class="stat-label">杂物</div>
+            </div>
+            <div class="stat-card" style="cursor: pointer;" onclick="filterByLevel('DISCARD')">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="stat-value" id="discardCount">-</div>
+                    <span class="level-badge level-DISCARD">DISCARD</span>
+                </div>
+                <div class="stat-label">待删</div>
+            </div>
+        </div>
+        
+        <!-- 文件列表（可折叠） -->
+        <div id="fileSection" class="file-section">
+            <div class="loading">加载记忆文件中...</div>
+        </div>
+    </div>
+
+    <script>
+        let currentExpandedFile = null;
+        let currentFilter = 'ALL'; // 当前筛选等级
+        let allFiles = []; // 存储当前显示的文件
+        let statsData = null; // 存储统计数据
+
+        // 按等级筛选（调用后端API）
+        async function filterByLevel(level) {
+            currentFilter = level;
+            await loadFileList(level);
+        }
+
+        // 渲染文件列表
+        function renderFileList() {
+            const fileSection = document.getElementById('fileSection');
+            
+            if (allFiles.length === 0) {
+                fileSection.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <div>暂无${currentFilter === 'ALL' ? '' : currentFilter}记忆文件</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            fileSection.innerHTML = '';
+            
+            allFiles.forEach((file, index) => {
+                    // 使用后端返回的level字段
+                    const level = file.level || 'L1';
+                                
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                        <div class="file-header" data-file="${file.file}" data-index="${index}">
+                            <div class="file-info">
+                                <span class="file-name">${file.file}</span>
+                                <span class="level-badge level-${level}">${level}</span>
+                                <span class="file-meta">${(file.size / 1024).toFixed(1)} KB | ${file.modified}</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <button class="export-btn" onclick="event.stopPropagation(); exportFile('${file.file}')" title="导出为MD文件">📥 导出</button>
+                                <span class="expand-icon">▼</span>
+                            </div>
+                        </div>
+                        <div class="file-content" data-content="${index}">
+                            <div class="loading">加载中...</div>
+                        </div>
+                    `;
+                    fileSection.appendChild(fileItem);
+                            
+                    // 绑定点击事件
+                    const header = fileItem.querySelector('.file-header');
+                    header.addEventListener('click', function() {
+                        toggleFileByIndex(index, file.file);
+                    });
+                });
+        }
+        
+        // 加载文件列表
+        async function loadFileList(level = 'ALL') {
+            try {
+                const res = await fetch(`/api/memory/list?limit=1000&level=${level}`);
+                const data = await res.json();
+                allFiles = data.files;
+                renderFileList();
+            } catch (e) {
+                console.error('加载文件列表失败:', e);
+                document.getElementById('fileSection').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <div>加载失败: ${e.message}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // 切换文件展开/收起（新方式：使用索引）
+        async function toggleFileByIndex(index, file) {
+            const fileSection = document.getElementById('fileSection');
+            const fileItems = fileSection.querySelectorAll('.file-item');
+            const currentItem = fileItems[index];
+            
+            if (!currentItem) return;
+            
+            const header = currentItem.querySelector('.file-header');
+            const content = currentItem.querySelector('.file-content');
+            const icon = header.querySelector('.expand-icon');
+            
+            // 如果当前文件已展开，则收起
+            if (currentExpandedFile === file && content.classList.contains('show')) {
+                content.classList.remove('show');
+                header.classList.remove('expanded');
+                icon.classList.remove('expanded');
+                currentExpandedFile = null;
+                return;
+            }
+            
+            // 收起之前展开的文件
+            if (currentExpandedFile) {
+                const prevItems = fileSection.querySelectorAll('.file-item');
+                prevItems.forEach(item => {
+                    const prevHeader = item.querySelector('.file-header');
+                    const prevContent = item.querySelector('.file-content');
+                    const prevIcon = prevHeader.querySelector('.expand-icon');
+                    
+                    prevContent.classList.remove('show');
+                    prevHeader.classList.remove('expanded');
+                    prevIcon.classList.remove('expanded');
+                });
+            }
+            
+            // 展开当前文件
+            header.classList.add('expanded');
+            icon.classList.add('expanded');
+            content.classList.add('show');
+            currentExpandedFile = file;
+            
+            // 如果内容未加载，则加载
+            if (content.querySelector('.loading')) {
+                await loadFileDetail(file, content);
+            }
+        }
+
+        // 切换文件展开/收起（旧方式：兼容搜索功能）
+        async function toggleFile(header, file) {
+            const contentId = 'content-' + file.replace(/[^a-zA-Z0-9]/g, '_');
+            const content = document.getElementById(contentId);
+            const icon = header.querySelector('.expand-icon');
+            
+            // 如果当前文件已展开，则收起
+            if (currentExpandedFile === file && content.classList.contains('show')) {
+                content.classList.remove('show');
+                header.classList.remove('expanded');
+                icon.classList.remove('expanded');
+                currentExpandedFile = null;
+                return;
+            }
+            
+            // 收起之前展开的文件
+            if (currentExpandedFile) {
+                const prevContentId = 'content-' + currentExpandedFile.replace(/[^a-zA-Z0-9]/g, '_');
+                const prevContent = document.getElementById(prevContentId);
+                const prevHeader = prevContent?.parentElement.querySelector('.file-header');
+                const prevIcon = prevHeader?.querySelector('.expand-icon');
+                
+                if (prevContent) {
+                    prevContent.classList.remove('show');
+                    prevHeader?.classList.remove('expanded');
+                    prevIcon?.classList.remove('expanded');
+                }
+            }
+            
+            // 展开当前文件
+            header.classList.add('expanded');
+            icon.classList.add('expanded');
+            content.classList.add('show');
+            currentExpandedFile = file;
+            
+            // 如果内容未加载，则加载
+            if (content.querySelector('.loading')) {
+                await loadFileDetail(file, content);
+            }
+        }
+
+        // 加载文件详情
+        async function loadFileDetail(file, contentDiv) {
+            try {
+                const res = await fetch(`/api/memory/detail?file=${encodeURIComponent(file)}`);
+                const data = await res.json();
+                
+                if (data.error) {
+                    contentDiv.innerHTML = `<div class="empty-state">⚠️ ${data.error}</div>`;
+                    return;
+                }
+                
+                // 渲染Markdown
+                contentDiv.innerHTML = `
+                    <div class="markdown-body">
+                        ${marked.parse(data.content)}
+                    </div>
+                `;
+            } catch (e) {
+                console.error('加载文件详情失败:', e);
+                contentDiv.innerHTML = `<div class="empty-state">⚠️ 加载失败</div>`;
+            }
+        }
+
+        // 导出文件为MD
+        async function exportFile(file) {
+            try {
+                const res = await fetch(`/api/memory/detail?file=${encodeURIComponent(file)}`);
+                const data = await res.json();
+                
+                if (data.error) {
+                    alert('导出失败: ' + data.error);
+                    return;
+                }
+                
+                // 创建Blob对象
+                const blob = new Blob([data.content], { type: 'text/markdown;charset=utf-8' });
+                
+                // 创建下载链接
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                
+                // 提取文件名（从路径中）
+                const fileName = file.split('/').pop() || file.split('\\').pop() || 'memory.md';
+                link.download = fileName;
+                
+                // 触发下载
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                console.log('✅ 导出成功:', fileName);
+            } catch (e) {
+                console.error('导出失败:', e);
+                alert('导出失败: ' + e.message);
+            }
+        }
+
+        // 搜索记忆
+        async function searchMemory() {
+            const keyword = document.getElementById('searchInput').value.trim();
+            if (!keyword) {
+                alert('请输入搜索关键词');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/memory/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keyword })
+                });
+                const data = await res.json();
+                
+                const fileSection = document.getElementById('fileSection');
+                
+                if (data.results.length === 0) {
+                    fileSection.innerHTML = `
+                        <div class="search-results">
+                            <div class="search-result-header">未找到相关记忆</div>
+                            <div class="empty-state">
+                                <div class="empty-state-icon"></div>
+                                <div>尝试其他关键词</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    fileSection.innerHTML = `
+                        <div class="search-results">
+                            <div class="search-result-header">找到 ${data.total} 个结果</div>
+                            ${data.results.map(r => `
+                                <div class="search-result-item" onclick="loadFileDetailAndExpand('${r.file}')">
+                                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                                        <div style="display: flex; align-items: center; gap: 15px;">
+                                            <span class="file-name">${r.file}</span>
+                                            <span class="level-badge level-${r.level}">${r.level}</span>
+                                            <span class="file-meta">匹配度: ${(r.score * 100).toFixed(0)}% | 出现 ${r.match_count} 次</span>
+                                        </div>
+                                        <div style="font-size: 13px; color: #666; background: #f8f9fa; padding: 8px; border-radius: 4px; font-family: monospace; white-space: pre-wrap; max-height: 60px; overflow: hidden;">
+                                            ...${r.snippet}...
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                console.error('搜索失败:', e);
+            }
+        }
+
+        // 搜索结果点击后加载并展开
+        async function loadFileDetailAndExpand(file) {
+            // 先重新加载文件列表
+            await loadFileList();
+            
+            // 找到对应的文件并展开
+            setTimeout(() => {
+                const fileItems = document.querySelectorAll('.file-header');
+                fileItems.forEach(header => {
+                    const fileName = header.querySelector('.file-name').textContent;
+                    if (fileName === file) {
+                        header.click();
+                    }
+                });
+            }, 100);
+        }
+
+        // 加载统计信息
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/memory/stats');
+                const data = await res.json();
+                statsData = data; // 保存统计数据
+                
+                document.getElementById('totalFiles').textContent = data.total_files;
+                document.getElementById('totalSize').textContent = data.total_size_mb;
+                document.getElementById('allCount').textContent = data.total_files;
+                document.getElementById('l0Count').textContent = data.levels.L0 || 0;
+                document.getElementById('l1Count').textContent = data.levels.L1;
+                document.getElementById('l2Count').textContent = data.levels.L2 || 0;
+                document.getElementById('l3Count').textContent = data.levels.L3;
+                document.getElementById('l4Count').textContent = data.levels.L4 || 0;
+                document.getElementById('discardCount').textContent = data.levels.DISCARD || 0;
+            } catch (e) {
+                console.error('加载统计失败:', e);
+            }
+        }
+
+        // 初始化
+        loadFileList();
+        loadStats();
+        
+        // 回车搜索
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchMemory();
+        });
+    </script>
+<script src="/approval-notify.js?v=7"></script>
+</body>
+</html>

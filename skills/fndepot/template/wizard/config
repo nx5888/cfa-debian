@@ -1,0 +1,11 @@
+[
+    {
+        "stepTitle": "__DISPLAY_NAME__ 配置",
+        "items": [
+            {
+                "type": "tips",
+                "helpText": "安装后可通过应用设置页面修改配置"
+            }
+        ]
+    }
+]

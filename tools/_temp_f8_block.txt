@@ -1,0 +1,3 @@
+```bash
+if exist D:\_memory_\.git\hooks\pre-commit (echo "✅ Hook installed") else (echo "❌ Failed")
+```

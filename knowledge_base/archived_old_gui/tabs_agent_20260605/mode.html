@@ -1,0 +1,28 @@
+<div class="tab-content" id="tab-mode">
+            <div class="card">
+                <div class="card-title">运行模式 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadMode()">刷新</button></div>
+                <div id="modeDisplay"><div class="empty-msg">加载中...</div></div>
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:12px;">管理操作</div>
+                    <div class="config-row" style="margin-bottom:12px;">
+                        <label>切换模式:</label>
+                        <select id="modeSelect">
+                            <option value="full">🟢 全功能 FULL</option>
+                            <option value="degraded">🟡 降级 DEGRADED</option>
+                            <option value="local_only">🔴 仅本地 LOCAL_ONLY</option>
+                            <option value="locked">⚫ 锁定 LOCKED</option>
+                        </select>
+                        <button class="action-btn" onclick="switchMode()">应用</button>
+                    </div>
+                    <div class="config-row" style="margin-bottom:12px;">
+                        <label>架构师模式:</label>
+                        <button class="action-btn warn" id="archModeBtn" onclick="toggleArchMode()">获取状态</button>
+                        <span id="archModeStatus" style="font-size:12px;color:#888;"></span>
+                    </div>
+            <div class="config-row">
+                <label>风暴策略: <select id="stormPolicy" style="font-size:12px;padding:3px 6px;border-radius:6px;border:1px solid #ccc;"><option value="auto">自动</option><option value="drop">丢弃</option><option value="queue">排队</option><option value="overflow">溢出缓冲</option></select></label>
+                <button class="apply-btn" id="applyStormBtn" onclick="applyStormPolicy()">应用</button>
+                <span id="config-result" style="font-size:12px;"></span>
+            </div>
+                </div>
+            </div>

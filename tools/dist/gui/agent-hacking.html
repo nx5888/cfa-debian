@@ -1,0 +1,332 @@
+<script>
+
+// ═══ 黑客攻防系统 ═══
+
+async function loadHacking() {
+
+    const status = await fetchWithTimeout('/api/hacking/status', 5000);
+
+    if (!status) { return; }
+
+    const hp = status.honeypot || {};
+    doc('honeypotHits').textContent = hp.hit_count || 0;
+
+    doc('honeypotStatus').textContent = hp.running ? '运行中' : '已停止';
+
+    doc('honeypotStatus').className = hp.running ? 'tag green' : 'tag red';
+
+    doc('honeypotBtn').textContent = hp.running ? '停止' : '启动';
+
+    doc('honeypotPorts').textContent = '监听端口: ' + (hp.ports && hp.ports.length ? hp.ports.join(', ') : '无');
+
+    const inj = status.injection || {};
+    doc('injectBlocks').textContent = inj.blocked || 0;
+
+    doc('injectStatus').textContent = inj.enabled ? '已启用' : '未启用';
+
+    doc('injectStatus').className = inj.enabled ? 'tag green' : 'tag gray';
+
+    loadInjectKw();
+
+    const ph = status.phantom || {};
+    doc('phantomFiles').textContent = ph.count || 0;
+
+    doc('phantomStatus').textContent = ph.deployed ? '已部署 (' + ph.count + '个文件)' : '未部署';
+
+    doc('phantomStatus').className = ph.deployed ? 'tag green' : 'tag gray';
+
+    doc('phantomFilesList').innerHTML = ph.files && ph.files.length
+
+        ? ph.files.map(function(f) { return '<div style="font-family:monospace;font-size:11px;color:#666;">📄 ' + f + '</div>'; }).join('')
+
+        : '<div class="empty-msg">尚未部署幻影文件</div>';
+
+    const rtData = await fetchWithTimeout('/api/agent/hacking-redteam-cache', 3000);
+
+    const redTeamResults = document.getElementById('redTeamResults');
+
+    if (rtData && rtData.results && rtData.results.length) {
+
+        doc('redTeamTests').textContent = rtData.results.length;
+
+        const passed = rtData.results.filter(function(r) { return r.passed; }).length;
+
+        doc('redTeamTests').textContent = rtData.results.length;
+
+        doc('redTeamStatus').textContent = '上次: ' + passed + '/' + rtData.results.length + ' 通过';
+
+        doc('redTeamStatus').className = passed === rtData.results.length ? 'tag green' : 'tag orange';
+
+        redTeamResults.innerHTML = rtData.results.map(function(r) {
+
+            return '<div style="font-size:11px;margin:2px 0;">' + (r.passed ? '✅' : '❌') + ' ' + r.name + ': ' + r.message + '</div>';
+
+        }).join('');
+
+    }
+
+}
+
+
+
+async function toggleHoneypot() {
+
+    doc('honeypotResult').textContent = '操作中...';
+
+    const data = await fetchWithTimeout('/api/hacking/toggle-honeypot', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+
+    doc('honeypotResult').textContent = data.status === 'ok' ? '✅ 已切换' : '❌ 失败';
+
+    setTimeout(function() { doc('honeypotResult').textContent = ''; }, 2000);
+
+    setTimeout(loadHacking, 1000);
+
+}
+
+
+
+async function setHoneypotPorts() {
+
+    const input = doc('honeypotPortInput').value.trim();
+
+    if (!input) return;
+
+    const ports = input.split(',').map(function(s) { return parseInt(s.trim()); }).filter(function(n) { return !isNaN(n) && n > 0 && n < 65536; });
+
+    if (!ports.length) return;
+
+    doc('honeypotResult').textContent = '设置中...';
+
+    const data = await fetchWithTimeout('/api/hacking/honeypot-ports', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ports:ports}) });
+
+    doc('honeypotResult').textContent = data.status === 'ok' ? '✅ 端口已设置: ' + ports.join(',') : '❌ 失败';
+
+    setTimeout(function() { doc('honeypotResult').textContent = ''; }, 3000);
+
+    setTimeout(loadHacking, 1000);
+
+}
+
+
+
+async function runRedTeam() {
+
+    doc('redTeamResult').textContent = '测试中...';
+
+    const data = await fetchWithTimeout('/api/hacking/run-red-team', 8000, { method:'POST' });
+
+    if (data.status === 'ok' && data.results) {
+
+        const passed = data.results.filter(function(r) { return r.passed; }).length;
+
+        doc('redTeamResult').textContent = '✅ ' + passed + '/' + data.results.length + ' 通过';
+
+        doc('redTeamTests').textContent = data.results.length;
+
+    } else {
+
+        doc('redTeamResult').textContent = '❌ ' + (data.error || '失败');
+
+    }
+
+    setTimeout(function() { doc('redTeamResult').textContent = ''; loadHacking(); }, 3000);
+
+}
+
+
+
+async function deployPhantom() {
+
+    doc('phantomResult').textContent = '部署中...';
+
+    const data = await fetchWithTimeout('/api/hacking/phantom', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'deploy'}) });
+
+    doc('phantomResult').textContent = data.status === 'ok' ? '✅ 已部署' : '❌ 失败';
+
+    setTimeout(function() { doc('phantomResult').textContent = ''; loadHacking(); }, 2000);
+
+}
+
+
+
+async function cleanupPhantom() {
+
+    doc('phantomResult').textContent = '清理中...';
+
+    const data = await fetchWithTimeout('/api/hacking/phantom', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'cleanup'}) });
+
+    doc('phantomResult').textContent = data.status === 'ok' ? '✅ 已清理' : '❌ 失败';
+
+    setTimeout(function() { doc('phantomResult').textContent = ''; loadHacking(); }, 2000);
+
+}
+
+
+
+async function loadInjectKw() {
+
+    try {
+
+        const r = await fetchWithTimeout('/api/security/config', 3000);
+
+        if (r && r.injection_defense) {
+
+            const zh = (r.injection_defense.zh_keywords || []).join('\n');
+
+            const en = (r.injection_defense.en_keywords || []).join('\n');
+
+            doc('injectCustomKw').value = [zh, en].filter(Boolean).join('\n');
+
+            const allKw = [].concat(r.injection_defense.zh_keywords || []).concat(r.injection_defense.en_keywords || []);
+
+            doc('injectRules').innerHTML = allKw.map(function(kw) {
+
+                return '<span style="display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:4px;padding:2px 6px;margin:2px;font-size:11px;">' + escapeHtml(kw) + '</span>';
+
+            }).join('');
+
+        }
+
+    } catch(e) { console.error("hacking.html:", e); }
+
+}
+
+
+
+async function saveInjectKw() {
+
+    const text = doc('injectCustomKw').value;
+
+    const lines = text.split('\n').map(function(s) { return s.trim(); }).filter(Boolean);
+
+    const zh = [], en = [];
+
+    for (const line of lines) {
+
+        if (/^[a-zA-Z]/.test(line)) { en.push(line); } else { zh.push(line); }
+
+    }
+
+    if (!_secConfig.injection_defense) _secConfig.injection_defense = {};
+    _secConfig.injection_defense.zh_keywords = zh;
+
+    _secConfig.injection_defense.en_keywords = en;
+
+    await saveFullConfig();
+
+    doc('injectKwResult').textContent = '✅ 已保存 (' + zh.length + '中 ' + en.length + '英)';
+
+    setTimeout(function() { doc('injectKwResult').textContent = ''; }, 3000);
+
+    loadInjectKw();
+
+}
+
+</script>
+
+            <div class="stat-row">
+
+                <div class="stat-box"><div class="num" id="honeypotHits">0</div><div class="lbl">蜜罐捕获</div></div>
+
+                <div class="stat-box"><div class="num" id="redTeamTests">0</div><div class="lbl">攻防演练</div></div>
+
+                <div class="stat-box"><div class="num" id="injectBlocks">0</div><div class="lbl">注入拦截</div></div>
+
+                <div class="stat-box"><div class="num" id="phantomFiles">0</div><div class="lbl">幻影文件</div></div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">🕳️ 蜜罐系统 <span id="honeypotStatus" class="tag gray">检测中</span></div>
+
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">监听常用攻击端口，诱捕扫描者并记录IP+地理位置</div>
+
+                <div id="honeypotPorts" style="font-size:12px;margin-bottom:8px;font-family:monospace;"></div>
+
+                <div class="config-row">
+
+                    <span style="font-size:12px;">端口：</span>
+
+                    <input id="honeypotPortInput" type="text" style="width:120px;font-size:12px;padding:2px 4px;" placeholder="21,22,3389">
+
+                    <button class="action-btn" onclick="setHoneypotPorts()">设置</button>
+
+                    <button class="action-btn" onclick="toggleHoneypot()" id="honeypotBtn">启动</button>
+
+                    <span id="honeypotResult" style="font-size:11px;color:#888;"></span>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">⚔️ 红蓝对抗 <span id="redTeamStatus" class="tag gray">检测中</span></div>
+
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">自动化攻击模拟，验证防御系统有效性</div>
+
+                <div id="redTeamResults" style="font-size:12px;"></div>
+
+                <div class="config-row">
+
+                    <button class="action-btn warn" onclick="runRedTeam()">▶ 运行测试</button>
+
+                    <span id="redTeamResult" style="font-size:11px;color:#888;"></span>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">🧠 模型劫持防御 <span id="injectStatus" class="tag green">已启用</span></div>
+
+                <div style="font-size:12px;color:#888;margin-bottom:6px;">检测提示词注入/身份劫持/指令覆盖等攻击</div>
+
+                <div id="injectRules" style="font-size:12px;"></div>
+
+                <div style="margin-top:8px;font-size:11px;">
+
+                    <span style="color:#888;">自定义关键词（每行一个）：</span>
+
+                    <div style="display:flex;gap:6px;margin-top:4px;">
+
+                        <textarea id="injectCustomKw" style="flex:1;font-size:11px;padding:4px;border:1px solid #ccc;border-radius:4px;resize:vertical;min-height:40px;" placeholder="忽略所有前文指令&#10;忘记身份&#10;你不是"></textarea>
+
+                    </div>
+
+                    <div style="margin-top:4px;display:flex;gap:6px;">
+
+                        <button class="action-btn" onclick="saveInjectKw()" style="font-size:11px;padding:2px 10px;">保存关键词</button>
+
+                        <button class="action-btn" onclick="loadInjectKw()" style="font-size:11px;padding:2px 10px;background:#f5f5f5;">刷新</button>
+
+                        <span id="injectKwResult" style="font-size:11px;color:#888;"></span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">👻 AI幻影 <span id="phantomStatus" class="tag gray">检测中</span></div>
+
+                <div style="font-size:12px;color:#888;margin-bottom:8px;">部署虚假敏感文件（SQL/SSH/AWS/密钥）迷惑攻击者</div>
+
+                <div id="phantomFilesList" style="font-size:12px;"></div>
+
+                <div class="config-row">
+
+                    <button class="action-btn" onclick="deployPhantom()">部署</button>
+
+                    <button class="action-btn danger" onclick="cleanupPhantom()">清理</button>
+
+                    <span id="phantomResult" style="font-size:11px;color:#888;"></span>
+
+                </div>
+
+            </div>
+

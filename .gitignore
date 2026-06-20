@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+/dist/
+build/
+# P2：deps_tools/ 整体排除（依赖工具链，非项目源码，详见备份清单）
+/deps_tools/
+
+# 向量数据库(太大,不提交)
+vector_db/
+*.chroma
+
+# 日志文件
+*.log
+logs/
+
+# 临时文件
+*.bak*
+*.swp
+*~
+*.tmp
+
+# OS文件
+.DS_Store
+Thumbs.db
+
+# 敏感文件
+.env
+*.key
+*.pem
+LICENSE_KEY*
+.qwen_login_state
+
+# GUI缓存
+# P0：只排除PyInstaller打包产物，gui/ HTML/JS需推送
+tools/dist/CFA-GUI/
+tools/*.pyc
+
+# 备份目录(已有备份策略)
+.backup/
+backups/
+DEVELOP_backup_restore/
+*_backup*
+
+# Node模块(如果有)
+node_modules/
+
+# Cache 全部排除（运行时文件，变不停）
+_cache/
+_cache_/
+
+# SQLite 缓存（运行时生成）
+*.db
+*.db-shm
+*.db-wal
+
+# RTS 缓存
+rts_core/*cache*.json
+
+# buffer/ 临时调试脚本（清单只要求核心交接文件）
+buffer/_*.py
+buffer/_*.png
+buffer/_*.js
+buffer/_*.html
+buffer/_*.txt
+buffer/solution_*.md
+buffer/detail_*.md
+buffer/tab_*.json
+
+# PaddleOCR运行时DLL(太大,仅本地使用,不推送仓库)
+skills/PaddleOCR/*.dll
+
+# AI 模型文件（太大，不推送 GitHub）
+*.onnx
+*.pth
+*.pt
+

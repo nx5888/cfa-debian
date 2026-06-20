@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFA工具链详解</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #667eea; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        .subtitle { color: #666; margin-bottom: 30px; }
+        h2 { color: #667eea; margin: 30px 0 15px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        h3 { color: #764ba2; margin: 20px 0 10px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px; text-align: left; }
+        th { background: #f0f4ff; color: #667eea; font-weight: 600; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; color: #667eea; }
+        .info-box { background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #667eea; }
+        .tool-card { background: #f8f9fa; border-left: 4px solid #667eea; padding: 15px; margin: 15px 0; border-radius: 8px; }
+        ul { margin-left: 20px; margin-bottom: 15px; }
+        li { margin-bottom: 8px; line-height: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/help/" class="back-link">← 返回文档站首页</a>
+        <h1>🛠️ CFA工具链详解</h1>
+        <div class="subtitle">更新时间: 2026-06-18 | 工具总数: 400+ | 分类: 核心业务+诊断测试+辅助维护</div>
+        
+        <h2>一、核心业务模块（275个.py工具文件）</h2>
+        
+        <div class="tool-card">
+            <h3>📊 向量化系统工具</h3>
+            <ul>
+                <li><code>_auto_index.py</code> - 自动索引构建</li>
+                <li><code>_vectorize_config.json</code> - 向量化配置</li>
+                <li><code>cnx_chroma.py</code> - ChromaDB连接管理</li>
+                <li> ripple检索工具 - 两跳检索（向量→实体→关键词）</li>
+            </ul>
+        </div>
+        
+        <div class="tool-card">
+            <h3>🧠 记忆管理工具</h3>
+            <ul>
+                <li><code>_forget_memory_v2.py</code> - 主动遗忘（500行，四级评分，五级降级）</li>
+                <li><code>_predictive_memory.py</code> - 预测性记忆（415行）</li>
+                <li><code>_memory_tags.py</code> - 记忆标签系统（365行）</li>
+                <li><code>_memory_trigger.py</code> - 记忆触发器（297行）</li>
+            </ul>
+        </div>
+        
+        <div class="tool-card">
+            <h3>🔄 FCG认知循环工具</h3>
+            <ul>
+                <li><code>_fcg_engine.py</code> - FCG执行引擎（316行）</li>
+                <li><code>_fcg_gate.py</code> - 双通道准入闸门（579行）</li>
+                <li><code>_fcg_conflict_handler.py</code> - 矛盾状态处理（523行）</li>
+                <li><code>_fcg_rule_engine.py</code> - 规则引擎（387行）</li>
+            </ul>
+        </div>
+        
+        <h2>二、诊断与验证工具体系（40个.py/6,568行）</h2>
+        
+        <table>
+            <tr><th>类别</th><th>工具</th><th>用途</th></tr>
+            <tr>
+                <td><strong>系统检查</strong></td>
+                <td><code>_check_all.py</code><br><code>_check_agent.py</code><br><code>_check_encoding_health.py</code></td>
+                <td>全面系统健康检查、Agent状态检查、编码健康检查</td>
+            </tr>
+            <tr>
+                <td><strong>专项诊断</strong></td>
+                <td><code>_diag_nan.py</code><br><code>_diag_weights.py</code><br><code>_check_lazysync.py</code></td>
+                <td>NaN值诊断、权重诊断、懒同步性能诊断</td>
+            </tr>
+            <tr>
+                <td><strong>功能验证</strong></td>
+                <td><code>_verify_phase2.py</code><br><code>_verify_archive_system.py</code></td>
+                <td>Phase2模块验证、归档系统验证</td>
+            </tr>
+            <tr>
+                <td><strong>回归测试</strong></td>
+                <td><code>_visual_regression.py</code><br>v2/v3版本</td>
+                <td>GUI视觉回归测试</td>
+            </tr>
+            <tr>
+                <td><strong>模型验证</strong></td>
+                <td><code>_fix_model_nan.py</code><br>v2/v3版本</td>
+                <td>模型NaN值修复</td>
+            </tr>
+        </table>
+        
+        <h2>三、测试脚本体系</h2>
+        
+        <table>
+            <tr><th>测试类型</th><th>工具</th><th>覆盖范围</th></tr>
+            <tr>
+                <td><strong>单元测试</strong></td>
+                <td><code>_test_rts.py</code><br><code>_test_fcg.py</code><br><code>_test_backup.py</code></td>
+                <td>RTS/FCG/备份系统单元测试</td>
+            </tr>
+            <tr>
+                <td><strong>集成测试</strong></td>
+                <td><code>_test_full.py</code><br><code>_test_pangu_visual.py</code></td>
+                <td>全系统集成测试、盘古视觉测试</td>
+            </tr>
+            <tr>
+                <td><strong>性能测试</strong></td>
+                <td><code>_test_sync_performance.py</code><br><code>_test_q4_full.py</code></td>
+                <td>同步性能测试、Q4全量测试</td>
+            </tr>
+            <tr>
+                <td><strong>专项测试</strong></td>
+                <td><code>_test_mg_gate.py</code><br><code>_test_config_offline.py</code></td>
+                <td>MG闸门测试、配置离线测试</td>
+            </tr>
+        </table>
+        
+        <h2>四、辅助维护工具</h2>
+        
+        <div class="tool-card">
+            <h3>📄 文档同步工具</h3>
+            <ul>
+                <li><code>_sync_documents.py</code> - 文档同步</li>
+                <li><code>_sync_gui_docs.py</code> - GUI文档同步</li>
+                <li><code>_update_develop.py</code> - DEVELOP.md更新管理</li>
+            </ul>
+        </div>
+        
+        <div class="tool-card">
+            <h3>📦 归档管理工具</h3>
+            <ul>
+                <li><code>_archive_tasks.py</code> - 任务归档</li>
+                <li><code>_separate_overdue_tasks.py</code> - 逾期任务分离</li>
+                <li><code>_auto_archive.py</code> - 自动触发归档（373行）</li>
+            </ul>
+        </div>
+        
+        <div class="tool-card">
+            <h3>🧹 系统清理工具</h3>
+            <ul>
+                <li><code>_clean_scan.py</code> - 清理扫描</li>
+                <li><code>_vector_cleanup.py</code> - 向量库清理</li>
+                <li><code>_cleanup_develop_backups.py</code> - DEVELOP备份清理</li>
+            </ul>
+        </div>
+        
+        <div class="tool-card">
+            <h3>💾 缓存管理工具</h3>
+            <ul>
+                <li><code>_update_search_cache.py</code> - 搜索缓存更新</li>
+                <li><code>_vector_stats.py</code> - 向量统计</li>
+                <li><code>_hot_cache_loader.py</code> - 热缓存加载器（463行）</li>
+            </ul>
+        </div>
+        
+        <div class="info-box">
+            <h3>💡 工具使用提示</h3>
+            <ul>
+                <li>所有工具统一使用依赖自举机制（<code>deps_tools/_bootstrap.py</code>）</li>
+                <li>诊断工具通常在<code>buffer/</code>目录输出结果</li>
+                <li>测试工具覆盖核心功能：RTS/FCG/配置/同步/审批/向量化</li>
+            </ul>
+        </div>
+        
+        <div class="info-box">
+            <p><strong>完整文档</strong>：请查看 <a href="/help/develop/tools.md">Markdown源文件</a> 获取244行完整内容。</p>
+        </div>
+    </div>
+</body>
+</html>

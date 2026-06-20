@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAB 14: 备份中心 - CFA GUI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #1e293b;
+        }
+        .header h1 { font-size: 28px; color: #38bdf8; }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            margin: 0 5px;
+        }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-success { background: #22c55e; color: white; }
+        .btn-success:hover { background: #16a34a; }
+        .btn-warning { background: #f59e0b; color: white; }
+        .btn-warning:hover { background: #d97706; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: #1e293b;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #334155;
+            margin-bottom: 20px;
+        }
+        .card h3 {
+            color: #38bdf8;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .backup-item {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .backup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .backup-id {
+            font-family: monospace;
+            font-size: 14px;
+            color: #38bdf8;
+        }
+        .backup-type {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .type-full { background: #3b82f6; color: white; }
+        .type-incremental { background: #8b5cf6; color: white; }
+        .backup-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .backup-metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+        }
+        .metric-label { color: #94a3b8; }
+        .metric-value { font-weight: bold; }
+        .backup-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #38bdf8;
+            margin: 10px 0;
+        }
+        .stat-label {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        .toast-success { background: #22c55e; }
+        .toast-error { background: #ef4444; }
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💾 备份中心</h1>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">总备份数</div>
+                <div class="stat-value" id="totalBackups">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">最新备份</div>
+                <div class="stat-value" id="latestBackup">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">备份大小</div>
+                <div class="stat-value" id="totalSize">--</div>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="card">
+            <h3>备份操作</h3>
+            <div class="actions">
+                <button class="btn btn-success" onclick="doFullBackup()">全量备份</button>
+                <button class="btn btn-primary" onclick="doIncrementalBackup()">增量备份</button>
+                <button class="btn btn-warning" onclick="refreshBackups()">刷新</button>
+                <button class="btn btn-danger" onclick="doCleanup()">清理旧备份</button>
+            </div>
+        </div>
+
+        <!-- 备份列表 -->
+        <div class="card">
+            <h3>备份列表</h3>
+            <div id="loading" class="loading">加载中...</div>
+            <div id="backupList"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        async function refreshBackups() {
+            try {
+                const res = await fetch(`${API_BASE}/api/backup/list`);
+                const data = await res.json();
+
+                document.getElementById('loading').style.display = 'none';
+                updateStats(data.backups);
+                renderBackupList(data.backups);
+            } catch (error) {
+                console.error('加载失败:', error);
+                document.getElementById('loading').textContent = '加载失败: ' + error.message;
+            }
+        }
+
+        function updateStats(backups) {
+            document.getElementById('totalBackups').textContent = backups.length;
+
+            if (backups.length > 0) {
+                const latest = backups[0];
+                const age = calculateAge(latest.created_at);
+                document.getElementById('latestBackup').textContent = age;
+
+                const totalSize = backups.reduce((sum, b) => sum + (b.size_mb || 0), 0);
+                document.getElementById('totalSize').textContent = totalSize.toFixed(1) + ' MB';
+            } else {
+                document.getElementById('latestBackup').textContent = '无';
+                document.getElementById('totalSize').textContent = '0 MB';
+            }
+        }
+
+        function renderBackupList(backups) {
+            const container = document.getElementById('backupList');
+
+            if (backups.length === 0) {
+                container.innerHTML = '<p style="color: #94a3b8; padding: 20px; text-align: center;">暂无备份</p>';
+                return;
+            }
+
+            container.innerHTML = backups.map(backup => `
+                <div class="backup-item">
+                    <div class="backup-header">
+                        <span class="backup-id">${backup.id}</span>
+                        <span class="backup-type type-${backup.type || 'full'}">${backup.type === 'incremental' ? '增量' : '全量'}</span>
+                    </div>
+                    <div class="backup-metrics">
+                        <div class="backup-metric">
+                            <span class="metric-label">文件数</span>
+                            <span class="metric-value">${backup.file_count || 0}</span>
+                        </div>
+                        <div class="backup-metric">
+                            <span class="metric-label">大小</span>
+                            <span class="metric-value">${(backup.size_mb || 0).toFixed(2)} MB</span>
+                        </div>
+                        <div class="backup-metric">
+                            <span class="metric-label">时间</span>
+                            <span class="metric-value">${new Date(backup.created_at).toLocaleString('zh-CN')}</span>
+                        </div>
+                        <div class="backup-metric">
+                            <span class="metric-label">耗时</span>
+                            <span class="metric-value">${(backup.duration || 0).toFixed(1)}s</span>
+                        </div>
+                    </div>
+                    <div class="backup-actions">
+                        <button class="btn btn-primary" onclick="verifyBackup('${backup.id}')">验证</button>
+                        <button class="btn btn-success" onclick="restoreBackup('${backup.id}')">恢复</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function doFullBackup() {
+            showToast('开始全量备份...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/api/backup/full`, { method: 'POST' });
+                const result = await res.json();
+
+                if (result.status === 'ok') {
+                    showToast('全量备份完成!', 'success');
+                    refreshBackups();
+                } else {
+                    showToast('备份失败: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showToast('备份失败: ' + error.message, 'error');
+            }
+        }
+
+        async function doIncrementalBackup() {
+            showToast('开始增量备份...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/api/backup/incremental`, { method: 'POST' });
+                const result = await res.json();
+
+                if (result.status === 'ok') {
+                    showToast('增量备份完成!', 'success');
+                    refreshBackups();
+                } else {
+                    showToast('备份失败: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showToast('备份失败: ' + error.message, 'error');
+            }
+        }
+
+        async function verifyBackup(backupId) {
+            showToast('正在验证备份...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/api/backup/verify?backup_id=${backupId}`, { method: 'POST' });
+                const result = await res.json();
+
+                if (result.status === 'ok') {
+                    showToast('验证通过!', 'success');
+                } else {
+                    showToast('验证失败: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showToast('验证失败: ' + error.message, 'error');
+            }
+        }
+
+        async function restoreBackup(backupId) {
+            if (!confirm('确定要恢复此备份吗？（当前为模拟模式）')) {
+                return;
+            }
+
+            showToast('正在恢复备份...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/api/backup/restore?backup_id=${backupId}&dry_run=true`, { method: 'POST' });
+                const result = await res.json();
+
+                if (result.status === 'ok') {
+                    showToast(`模拟恢复完成: ${result.files_restored} 个文件`, 'success');
+                } else {
+                    showToast('恢复失败: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showToast('恢复失败: ' + error.message, 'error');
+            }
+        }
+
+        async function doCleanup() {
+            if (!confirm('确定要清理旧备份吗？（保留最新5个）')) {
+                return;
+            }
+
+            showToast('正在清理...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/api/backup/cleanup?keep_count=5`, { method: 'POST' });
+                const result = await res.json();
+
+                if (result.status === 'ok') {
+                    showToast(`已清理 ${result.removed} 个旧备份`, 'success');
+                    refreshBackups();
+                } else {
+                    showToast('清理失败: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showToast('清理失败: ' + error.message, 'error');
+            }
+        }
+
+        function calculateAge(dateStr) {
+            const date = new Date(dateStr);
+            const now = new Date();
+            const hours = (now - date) / (1000 * 60 * 60);
+
+            if (hours < 1) {
+                return '刚刚';
+            } else if (hours < 24) {
+                return Math.floor(hours) + '小时前';
+            } else {
+                return Math.floor(hours / 24) + '天前';
+            }
+        }
+
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // 初始加载
+        refreshBackups();
+    </script>
+<script src="/approval-notify.js?v=7"></script>
+</body>
+</html>

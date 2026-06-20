@@ -1,0 +1,18 @@
+{
+  "2026-06-08": {
+    "signals": [
+      {
+        "symbol": "sz002415",
+        "direction": "BUY",
+        "price": 30.0,
+        "signal_type": "live",
+        "stars": 0,
+        "date": "2026-06-08",
+        "period": "1d",
+        "_consolidated_at": 1780985840.260561,
+        "_signal_type": "live"
+      }
+    ],
+    "frozen_at": 1780985840.2615523
+  }
+}

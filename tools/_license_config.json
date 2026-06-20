@@ -1,0 +1,86 @@
+{
+  "version": "1.0",
+  "description": "CFA许可证配置",
+  "public_key": {
+    "description": "Ed25519公钥(16段分段,用于验签)",
+    "segments": [
+      "a0e73a93",
+      "0b04f00c",
+      "80d3a52f",
+      "46bdd629",
+      "60a6eb2f",
+      "fa45cab2",
+      "8363b49b",
+      "bd36624f",
+      "c1d2e3f4",
+      "a5b6c7d8",
+      "e9f0a1b2",
+      "c3d4e5f6",
+      "a7b8c9d0",
+      "e1f2a3b4",
+      "c5d6e7f8",
+      "a9b0c1d2"
+    ],
+    "assembly_order": [1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15, 4, 8, 12, 16],
+    "note": "请运行 python issue_cfa_license.py gen-key 生成真实密钥对后替换此配置"
+  },
+  "tier_definitions": {
+    "TRIAL": {
+      "description": "试用版",
+      "duration_days": 10,
+      "max_vectors": 500,
+      "features": ["memory"],
+      "commercial_use": false,
+      "support_level": "none"
+    },
+    "BASIC": {
+      "description": "基础版",
+      "duration_days": 365,
+      "max_vectors": 2000,
+      "features": ["memory", "scorer"],
+      "commercial_use": false,
+      "support_level": "community"
+    },
+    "PRO": {
+      "description": "专业版",
+      "duration_days": 365,
+      "max_vectors": 10000,
+      "features": ["memory", "scorer", "fcg", "predict", "trend"],
+      "commercial_use": true,
+      "support_level": "priority"
+    },
+    "ENTERPRISE": {
+      "description": "企业版",
+      "duration_days": 365,
+      "max_vectors": -1,
+      "features": ["memory", "scorer", "fcg", "predict", "trend", "self_heal", "preference", "multi_device"],
+      "commercial_use": true,
+      "support_level": "dedicated",
+      "max_devices": 5
+    }
+  },
+  "feature_requirements": {
+    "memory": "TRIAL",
+    "scorer": "BASIC",
+    "fcg": "PRO",
+    "predict": "PRO",
+    "trend": "PRO",
+    "self_heal": "ENTERPRISE",
+    "preference": "ENTERPRISE",
+    "multi_device": "ENTERPRISE"
+  },
+  "migration_policy": {
+    "max_migrations": 3,
+    "min_interval_days": 30,
+    "require_signature": true
+  },
+  "security": {
+    "fingerprint_dimensions": 4,
+    "fingerprint_components": ["motherboard_uuid", "disk_serial", "mac_address", "cpu_id"],
+    "anti_tampering": {
+      "time_rollback_threshold_hours": 1,
+      "anchor_locations": ["appdata", "temp", "registry"],
+      "detection_action": "cracked"
+    }
+  }
+}

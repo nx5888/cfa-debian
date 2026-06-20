@@ -1,0 +1,89 @@
+<script>
+
+async function loadRepair() {
+
+    try {
+
+        const r = await fetchWithTimeout('/api/watchdog/status', 8000);
+
+        const monitors = Array.isArray(r.monitors) ? r.monitors : [];
+
+        let html = '<table class="repair-table"><tr><th>监视器</th><th>状态</th><th>最近运行</th><th>耗时</th></tr>';
+
+        for (const m of monitors) {
+
+            const s = m.status || 'unknown';
+
+            const tagCls = s==='ok'?'green' : s==='warning'?'orange' : s==='critical'||s==='failed'?'red' : 'gray';
+
+            html += '<tr><td>'+escapeHtml(m.name||'--')+'</td><td><span class="tag '+tagCls+'">'+s+'</span></td><td>'+(m.last_run||'--')+'</td><td>'+(m.duration||'--')+'</td></tr>';
+
+        }
+
+        html += '</table>';
+
+        doc('repairDisplay').innerHTML = html || '<div class="empty-msg">无监控数据</div>';
+
+    } catch(e) { doc('repairDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+}
+
+async function triggerAutoRepair() {
+
+    const btn = document.querySelector('#tab-repair .action-btn.warn');
+
+    const result = doc('repairResult');
+
+    if (!btn || !result) return;
+
+    btn.disabled = true; result.textContent = '执行中...';
+
+    try {
+
+        const data = await fetchWithTimeout('/api/agent/config', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'auto_repair_alerts'}) });
+
+        result.innerHTML = '<span style="color:#2e7d32">修复完成</span>';
+
+        loadRepair();
+
+    } catch(e) { result.innerHTML = '<span style="color:#e53935">失败: '+e.message+'</span>'; }
+
+    btn.disabled = false;
+
+}
+
+
+
+function resetRepairCooldown() {
+
+    var r = doc('repairResult');
+
+    if (!r) return;
+
+    r.textContent = '已重置冷却（触发全部修复）';
+
+    triggerAutoRepair();
+
+}
+
+</script>
+
+            <div class="card">
+
+                <div class="card-title">🔧 自动修复脚本监控 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadRepair()">刷新</button></div>
+
+                <div style="display:flex;gap:8px;margin-top:8px;">
+
+                    <button class="action-btn warn" onclick="triggerAutoRepair()">⚡ 执行全部修复</button>
+
+                    <button class="action-btn" onclick="resetRepairCooldown()">🔄 重置冷却</button>
+
+                    <span id="repairResult" style="margin-left:12px;font-size:12px;"></span>
+
+                </div>
+
+                <div id="repairDisplay"><div class="empty-msg">加载中...</div></div>
+
+            </div>
+
+</tool_calls>

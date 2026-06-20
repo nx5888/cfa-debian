@@ -1,0 +1,43 @@
+{
+  "version": "2.0",
+  "enabled": true,
+  "description": "CFA 主动遗忘功能配置 v2.0",
+  
+  "weights": {
+    "recency": 0.25,
+    "access_frequency": 0.35,
+    "importance": 0.25,
+    "relevance": 0.15
+  },
+  
+  "thresholds": {
+    "L0_min": 0.7,
+    "L1_min": 0.5,
+    "L2_min": 0.3,
+    "L3_min": 0.15
+  },
+  
+  "protected_patterns": [
+    "MEMORY.md",
+    "USER.md",
+    "SOUL.md",
+    "TASK.md",
+    "AGENTS.md",
+    "CHEATSHEET.md",
+    "PROFILE.md"
+  ],
+  
+  "trigger": {
+    "on_session_start": true,
+    "interval_hours": 24,
+    "memory_threshold": 100
+  },
+  
+  "dry_run": false,
+  
+  "notes": [
+    "v2.0 完全基于评分驱动，废弃 14/30 天时间规则",
+    "权重说明：访问频率最重要（35%），时间仅占 25%",
+    "L4 待删除级有 30 天缓冲期，用户可恢复"
+  ]
+}

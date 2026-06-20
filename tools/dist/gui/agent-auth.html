@@ -1,0 +1,364 @@
+<script>
+
+// ═══ 授权 tab ═══
+
+async function loadAuth() {
+
+    updateAuthBadge();
+
+    try {
+
+        const r = await fetchWithTimeout('/api/perception/observed', 8000);
+
+        const prom = r.promoted || [];
+
+        doc('wlCount').textContent = prom.length;
+
+        let html = '';
+
+        if (prom.length) {
+
+            prom.forEach(p => {
+
+                html += `<span class="tag blue" style="margin:3px;cursor:pointer;" onclick="removeWhitelist('${p}')" title="点击移除">${escapeHtml(p)} ✕</span>`;
+
+            });
+
+        } else { html = '<div class="empty-msg">暂无已学习白名单</div>'; }
+
+        doc('whitelistDisplay').innerHTML = html;
+
+    } catch(e) { doc('whitelistDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+
+
+    try {
+
+        const r = await fetchWithTimeout('/api/approve/pending', 8000);
+
+        const pending = r.pending || [];
+
+        doc('pendingCount').textContent = '(' + pending.length + '条)';
+
+        let html = '';
+
+        if (pending.length) {
+
+            for (const p of pending) {
+
+                const gates = (p.missing_gates || []).join(', ');
+
+                html += `<div class="proc-item">
+
+                    <div class="info"><strong>${escapeHtml(p.operation||'操作')}</strong><span class="sub">目标: ${escapeHtml(p.target||'')} | 闸门: ${gates}</span></div>
+
+                    <div><button class="action-btn" style="font-size:11px;padding:3px 10px;" onclick="approveGate('${p.request_id}')">通过</button></div>
+
+                </div>`;
+
+            }
+
+        } else { html = '<div class="empty-msg">无待审批请求</div>'; }
+
+        doc('pendingDisplay').innerHTML = html;
+
+    } catch(e) { doc('pendingDisplay').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+
+
+    try {
+
+        const r = await fetchWithTimeout('/api/agent/full-status', 8000);
+
+        doc('capsuleCount').textContent = (r.knowledge||{}).capsule_count ?? '--';
+
+    } catch(e) { console.error("auth.html:", e); }
+
+}
+
+
+
+function updateAuthBadge() {
+
+    const badge = doc('authBadge');
+
+    if (badge) {
+
+        badge.className = 'auth-badge ' + (_authorized ? 'auth' : 'unauth');
+
+        badge.textContent = _authorized ? '✅ 已认证' : '🔒 未认证';
+
+    }
+
+    var el = doc('authStatus');
+
+    if (el) el.textContent = _authorized ? '已认证' : '未认证';
+
+    el = doc('authDetail');
+
+    if (el) el.textContent = _authorized ? '✅ 已认证' : '🔒 未认证';
+
+}
+
+
+
+async function authViaPage() {
+
+    const pwd = doc('authPwd').value.trim();
+
+    if (!pwd) return;
+
+    doc('authPwd').value = '';
+
+    try {
+
+        const data = await fetchWithTimeout('/api/agent/ask', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'认证 '+pwd}) });
+
+        if (data.authorized) { _authorized = true; updateAuthBadge(); alert('✅ 认证成功'); }
+
+        else { alert('❌ 认证失败: ' + (data.answer||'')); }
+
+    } catch(e) { alert('请求失败'); }
+
+}
+
+
+
+async function addWhitelist() {
+
+    const pid = doc('wlPid').value.trim();
+
+    if (!pid) return;
+
+    doc('wlPid').value = '';
+
+    try {
+
+        const data = await fetchWithTimeout('/api/agent/ask', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'白名单 '+pid}) });
+
+        doc('wlResult').innerHTML = data.answer ? '<span style="color:#2e7d32">'+escapeHtml(data.answer)+'</span>' : '<span style="color:#e53935">添加失败</span>';
+
+        loadAuth();
+
+    } catch(e) { doc('wlResult').innerHTML = '<span style="color:#e53935">请求失败</span>'; }
+
+}
+
+
+
+async function removeWhitelist(name) {
+
+    if (!confirm('确认从白名单移除 ' + name + ' ？')) return;
+
+    try {
+
+        const d = await fetchWithTimeout('/api/agent/config', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type:'whitelist_remove', name:name}) });
+
+        if (d.status === 'ok') loadAuth();
+
+        else alert('移除失败: ' + (d.error||'unknown'));
+
+    } catch(e) { alert('请求失败'); }
+
+}
+
+
+
+async function approveGate(requestId) {
+
+    try {
+
+        const d = await fetchWithTimeout('/api/approve/text', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({request_id:requestId, action:'allow'}) });
+
+        if (d.success) { loadAuth(); }
+
+        else { alert('审批失败: ' + (d.message||'unknown')); }
+
+    } catch(e) { alert('请求失败'); }
+
+}
+
+
+
+async function loadTokens() {
+
+    try {
+
+        const d = await fetchWithTimeout('/api/agent/ask', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'查看授权'}), timeout:15 });
+
+        const answer = d.answer || '';
+
+        let html = '';
+
+        if (answer.includes('有效授权令牌')) {
+
+            const lines = answer.split('\n');
+
+            for (const line of lines) {
+
+                const m = line.match(/\s{2}(\S+)\.\.\.\s*→\s*(.+?)\s+剩余(\d+)分钟/);
+
+                if (m) {
+
+                    html += `<div class="proc-item" style="padding:6px 10px;">
+
+                        <div class="info" style="font-size:12px;"><strong>${escapeHtml(m[2])}</strong><span class="sub">令牌: ${escapeHtml(m[1])}... | 剩余${m[3]}分钟</span></div>
+
+                        <button class="action-btn danger" style="font-size:11px;padding:2px 8px;" onclick="revokeToken('${m[1]}')">撤销</button>
+
+                    </div>`;
+
+                }
+
+            }
+
+        }
+
+        doc('tokenList').innerHTML = html || '<div class="empty-msg">无有效授权令牌</div>';
+
+    } catch(e) { doc('tokenList').innerHTML = '<div class="empty-msg">加载失败</div>'; }
+
+}
+
+
+
+function quickCmd(cmd) {
+
+    doc('chatInput').value = cmd;
+
+    doc('chatInput').focus();
+
+}
+
+
+
+async function createToken() {
+
+    const holder = doc('tokenHolder').value.trim();
+
+    const minutes = doc('tokenMinutes').value || '60';
+
+    const note = doc('tokenNote').value.trim();
+
+    if (!holder) return;
+
+    doc('tokenHolder').value = ''; doc('tokenNote').value = '';
+
+    try {
+
+        const q = `授权 ${holder} ${minutes}${note ? ' '+note : ''}`;
+
+        const d = await fetchWithTimeout('/api/agent/ask', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:q}), timeout:15 });
+
+        doc('tokenResult').innerHTML = d.token_id ? '✅ 已授权，令牌: '+d.token_id : '❌ '+(d.answer||'');
+
+        loadTokens();
+
+    } catch(e) { doc('tokenResult').innerHTML = '❌ 请求失败'; }
+
+}
+
+
+
+async function revokeToken(shortId) {
+
+    if (!confirm('撤销此令牌？')) return;
+
+    try {
+
+        const d = await fetchWithTimeout('/api/agent/ask', 8000, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:'撤销 '+shortId}), timeout:15 });
+
+        loadTokens();
+
+    } catch(e) { console.error("auth.html:", e); }
+
+}
+
+</script>
+
+            <div class="stat-row">
+
+                <div class="stat-box"><div class="num" id="authStatus">--</div><div class="lbl">认证状态</div></div>
+
+                <div class="stat-box"><div class="num" id="wlCount">--</div><div class="lbl">白名单数</div></div>
+
+                <div class="stat-box"><div class="num" id="capsuleCount">--</div><div class="lbl">胶囊已加载</div></div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">认证管理</div>
+
+                <p style="font-size:13px;color:#888;margin-bottom:12px;">当前状态：<strong id="authDetail">未认证</strong></p>
+
+                <div class="config-row">
+
+                    <input type="password" id="authPwd" placeholder="输入管理密码" style="width:200px">
+
+                    <button class="action-btn" onclick="authViaPage()">认证</button>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">待审批请求 <span id="pendingCount" style="font-size:12px;color:#888;"></span></div>
+
+                <div id="pendingDisplay"><div class="empty-msg">加载中...</div></div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">已学习白名单 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadAuth()">刷新</button></div>
+
+                <div id="whitelistDisplay"><div class="empty-msg">加载中...</div></div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">添加白名单</div>
+
+                <div class="config-row">
+
+                    <input type="number" id="wlPid" placeholder="输入PID" style="width:120px">
+
+                    <button class="action-btn" onclick="addWhitelist()">添加</button>
+
+                </div>
+
+                <div id="wlResult" style="margin-top:8px;font-size:12px;"></div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-title">授权令牌管理 <button class="action-btn" style="margin-left:8px;font-size:11px;padding:3px 10px;" onclick="loadTokens()">刷新</button></div>
+
+                <div class="config-row">
+
+                    <label>持有人:</label>
+
+                    <input id="tokenHolder" style="width:120px;font-size:12px;padding:4px;border:1px solid #ddd;border-radius:4px;" placeholder="用户名">
+
+                    <label>有效期(分钟):</label>
+
+                    <input id="tokenMinutes" style="width:60px;font-size:12px;padding:4px;border:1px solid #ddd;border-radius:4px;" value="60">
+
+                    <label>备注:</label>
+
+                    <input id="tokenNote" style="width:100px;font-size:12px;padding:4px;border:1px solid #ddd;border-radius:4px;" placeholder="可选">
+
+                    <button class="action-btn" onclick="createToken()">创建</button>
+
+                </div>
+
+                <div id="tokenResult" style="margin-top:6px;font-size:12px;"></div>
+
+                <div id="tokenList" style="margin-top:8px;font-size:12px;"></div>
+
+            </div>
+
